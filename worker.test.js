@@ -1763,3 +1763,58 @@ describe("the answer works, but not the controls", () => {
     assert.deepEqual(game.issues, { no_controls: 1 });
   });
 });
+
+describe("run figures sent with an answer", () => {
+  const fresh = (schema) => {
+    const db = new DatabaseSync(":memory:");
+    db.exec(schema ?? readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
+    return { db, env: { DB: d1(db), VOTER_SALT: "salt", ADMIN_TOKEN: "the-developer-token" } };
+  };
+  const run = { soc: "SM8550", ramMb: 11800, osBuild: "TQ3A.230901.001", sizeMode: "custom", sizePercent: 140, drawnW: 3024, drawnH: 3024, givenW: 3024, givenH: 3024, fpsMedian: 72, fpsLow: 68, fpsTarget: 72, fpsSamples: 400, peakMb: 3100, minFreeMb: 900, startupS: 12, runSeconds: 600 };
+  const read = (path, token = "the-developer-token") => new Request(`https://relay.example.invalid${path}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+
+  it("keeps the known numbers within their bounds and names that are plain, and leaves out the rest", async () => {
+    const { vote } = validate(goodMessage({ run: { ...run, fpsMedian: -1, ramMb: 5.5, drawnW: 99999, soc: "bad;name", sizeMode: "huge", extra: 1 } }));
+    assert.deepEqual(vote.run, {
+      osBuild: "TQ3A.230901.001", sizePercent: 140, drawnH: 3024, givenW: 3024, givenH: 3024, fpsLow: 68, fpsTarget: 72, fpsSamples: 400, peakMb: 3100, minFreeMb: 900, startupS: 12, runSeconds: 600,
+    });
+    for (const value of [null, 7, "x", [1], {}, { soc: "bad;name" }]) assert.equal("run" in validate(goodMessage({ run: value })).vote, false, JSON.stringify(value));
+  });
+
+  it("stores one line per answer, readable by the developer only, and the vote itself is unchanged", async () => {
+    const { db, env } = fresh();
+    assert.equal((await worker.fetch(post(goodMessage({ run, model: "Quest 3" })), env)).status, 204);
+    const stored = db.prepare("SELECT * FROM run_figures").all();
+    assert.equal(stored.length, 1);
+    assert.equal(stored[0].soc, "SM8550");
+    assert.equal(stored[0].size_percent, 140);
+    assert.equal(stored[0].model, "Quest 3");
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM run_figures_test").get().n, 0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM votes").get().n, 1);
+    const all = await (await worker.fetch(read("/admin/run-figures"), env)).json();
+    assert.equal(all.runs.length, 1);
+    assert.equal(all.runs[0].fpsMedian, 72);
+    assert.equal("voter" in all.runs[0], false);
+    assert.equal((await (await worker.fetch(read("/admin/run-figures?app=1125240"), env)).json()).runs.length, 1);
+    assert.equal((await (await worker.fetch(read("/admin/run-figures?app=5"), env)).json()).runs.length, 0);
+    assert.equal((await worker.fetch(read("/admin/run-figures?app=x"), env)).status, 400);
+    assert.equal((await worker.fetch(read("/admin/run-figures", null), env)).status, 404);
+    assert.equal((await worker.fetch(read("/admin/run-figures", "wrong"), env)).status, 404);
+  });
+
+  it("an answer without figures stores none, and the test set keeps its own", async () => {
+    const { db, env } = fresh();
+    assert.equal((await worker.fetch(post(goodMessage()), env)).status, 204);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM run_figures").get().n, 0);
+    assert.equal((await worker.fetch(post(goodMessage({ run }), "/test/vote"), env)).status, 204);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM run_figures_test").get().n, 1);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM run_figures").get().n, 0);
+  });
+
+  it("a database without the tables still saves the vote", async () => {
+    const schema = readFileSync(new URL("./schema.sql", import.meta.url), "utf8").split("CREATE TABLE IF NOT EXISTS run_figures (")[0];
+    const { db, env } = fresh(schema);
+    assert.equal((await worker.fetch(post(goodMessage({ run })), env)).status, 204);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM votes").get().n, 1);
+  });
+});

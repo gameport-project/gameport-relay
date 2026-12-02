@@ -111,12 +111,24 @@ async function labelOf(env, player, environment) {
   }
 }
 
+/** The Discord name the player gave (kept apart from the votes, one per player), or null: none given, or the table is not there yet. */
+async function contactOf(env, player, environment) {
+  if (!player || !env.DB) return null;
+  try {
+    const [row] = (await env.DB.prepare(`SELECT discord FROM ${environment === "test" ? "player_contacts_test" : "player_contacts"} WHERE voter = ?`).bind(player).all()).results;
+    return row?.discord || null;
+  } catch {
+    return null;
+  }
+}
+
 /** The player as the channel shows them: the name and the code, or the code alone, with the link to their page in the console. Nothing when the relay has no hash for them. */
 async function playerOf(env, origin, player, environment) {
   if (!player) return { fields: [], link: "" };
   const label = await labelOf(env, player, environment);
+  const discord = await contactOf(env, player, environment);
   return {
-    fields: [field("Player", label ? `${label} (${player})` : player)],
+    fields: [field("Player", label ? `${label} (${player})` : player), ...(discord ? [field("Discord", discord)] : [])],
     link: ` · [Player](${origin}/console/${environment === "test" ? "test" : "prod"}/player/${player})`,
   };
 }

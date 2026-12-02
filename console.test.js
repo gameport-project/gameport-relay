@@ -194,6 +194,23 @@ describe("the page", () => {
 });
 
 describe("reading the votes", () => {
+  it("gives each vote the figures its player sent with it, and none to a player who sent none", async () => {
+    vote(5, "aaaaaaaaaaaa");
+    vote(5, "bbbbbbbbbbbb");
+    db.prepare("INSERT INTO run_figures (app_id, voter, voted_at, verdict, app, device, soc, size_mode, size_percent, drawn_w, drawn_h, fps_median, fps_target) VALUES (5, 'aaaaaaaaaaaa', '2026-12-03T00:00:00Z', 'works', '0.9.6', 'pico', 'SM8550', 'custom', 140, 3024, 3024, 72, 72)").run();
+    const { votes } = await (await ask("/console/api/votes?env=prod&appId=5")).json();
+    const of = (voter) => votes.find((v) => v.voter === voter);
+    assert.deepEqual(of("aaaaaaaaaaaa").run, { soc: "SM8550", sizeMode: "custom", sizePercent: 140, drawnW: 3024, drawnH: 3024, fpsMedian: 72, fpsTarget: 72 });
+    assert.equal("run" in of("bbbbbbbbbbbb"), false);
+  });
+
+  it("serves a page whose script is valid, with the performance badge in it", async () => {
+    const html = await (await ask("/console")).text();
+    assert.ok(html.includes("perf-badge"));
+    const script = html.match(/<script[^>]*>([\s\S]*?)<\/script>/g).map((tag) => tag.replace(/<\/?script[^>]*>/g, "")).join("\n");
+    assert.doesNotThrow(() => new Function(script));
+  });
+
   it("lists the votes of a game in the real set or the test set, and nothing from another game", async () => {
     vote(5, "aaaaaaaaaaaa");
     vote(6, "bbbbbbbbbbbb");
@@ -1613,5 +1630,71 @@ describe("the feedback on the controllers in the console", () => {
   it("shows the page its card of controllers", async () => {
     const html = await (await ask("/console")).text();
     assert.ok(html.includes("/console/api/controllers?env="));
+  });
+});
+
+describe("the messages shown on the page of a game", () => {
+  const post = (path, body) => ask(`/console/api/${path}`, { method: "POST", body });
+  const message = { id: "post-processing", tone: "warning", title: { en: "Turn off post-processing", fr: "Désactiver le post-traitement" }, text: { en: "the game works, but its post-processing causes visual artifacts.", fr: "le jeu fonctionne, mais son post-traitement provoque des artefacts." } };
+  const setNotice = (extra = {}, environment = "prod") => post("notice-set", { env: environment, appId: 1215950, name: "Getaway Storm", ...message, ...extra });
+  const publicList = async (path = "/notices") => (await worker.fetch(new Request(`${ORIGIN}${path}`), env)).json();
+
+  it("is empty until the developer adds a message, and the list is public", async () => {
+    assert.deepEqual(await publicList(), { v: 1, notices: [] });
+    assert.equal((await setNotice()).status, 200);
+    assert.deepEqual(await publicList(), {
+      v: 1,
+      notices: [{ appId: 1215950, id: "post-processing", name: "Getaway Storm", tone: "warning", devices: [], codes: [], title: message.title, text: message.text }],
+    });
+  });
+
+  it("never marks the game as incompatible", async () => {
+    assert.equal((await setNotice()).status, 200);
+    assert.deepEqual((await publicList("/incompatible?v=2")).games, []);
+    assert.deepEqual((await (await ask("/console/api/incompatible?env=prod")).json()).games, []);
+  });
+
+  it("keeps the real set and the test set apart", async () => {
+    assert.equal((await setNotice({}, "test")).status, 200);
+    assert.deepEqual((await publicList("/notices")).notices, []);
+    assert.equal((await publicList("/test/notices")).notices.length, 1);
+  });
+
+  it("gives, for a message limited to a named device, the model codes of that device", async () => {
+    assert.equal((await setNotice({ devices: ["Pico 4"] })).status, 200);
+    const [notice] = (await publicList()).notices;
+    assert.deepEqual(notice.devices, ["Pico 4"]);
+    assert.ok(notice.codes.includes("A8110"));
+  });
+
+  it("changes the words of a message in place, and an identifier that changes replaces the old line", async () => {
+    await setNotice();
+    await setNotice({ text: { en: "changed.", fr: "changé." } });
+    let list = (await publicList()).notices;
+    assert.equal(list.length, 1);
+    assert.equal(list[0].text.en, "changed.");
+    await setNotice({ id: "turn-it-off", was: "post-processing" });
+    list = (await publicList()).notices;
+    assert.deepEqual(list.map((n) => n.id), ["turn-it-off"]);
+  });
+
+  it("takes a message off, and refuses what is not a message", async () => {
+    await setNotice();
+    assert.equal((await post("notice-remove", { env: "prod", appId: 1215950, id: "post-processing" })).status, 200);
+    assert.deepEqual((await publicList()).notices, []);
+    assert.equal((await post("notice-remove", { env: "prod", appId: 1215950, id: "post-processing" })).status, 404);
+    assert.equal((await setNotice({ id: "Bad Id" })).status, 400);
+    assert.equal((await setNotice({ tone: "loud" })).status, 400);
+    assert.equal((await setNotice({ title: { en: "only english" } })).status, 400);
+    assert.equal((await setNotice({ text: { en: "a; b", fr: "c" } })).status, 400);
+    assert.equal((await setNotice({ appId: -1 })).status, 400);
+  });
+
+  it("lists the messages in the console, and the page opens", async () => {
+    await setNotice();
+    const answer = await (await ask("/console/api/notices?env=prod")).json();
+    assert.equal(answer.notices[0].id, "post-processing");
+    assert.equal((await ask("/console/api/notices?env=nope")).status, 400);
+    assert.equal((await ask("/console/prod/notices")).status, 200);
   });
 });

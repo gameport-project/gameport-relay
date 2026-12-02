@@ -120,6 +120,34 @@ CREATE TABLE IF NOT EXISTS incompatible_test (
   PRIMARY KEY (app_id, reason)
 );
 
+-- The messages shown on the page of a game, apart from its compatibility (see migration 0030), for the real set and the test one.
+CREATE TABLE IF NOT EXISTS game_notices (
+  app_id   INTEGER NOT NULL,
+  id       TEXT NOT NULL,           -- the message: changing it shows it again to everyone, changing its words does not
+  name     TEXT NOT NULL,
+  tone     TEXT NOT NULL DEFAULT 'warning', -- warning: in orange, something to do or to know first; info: said without alarm
+  devices  TEXT NOT NULL DEFAULT '', -- empty: every device; else the kinds (quest, pico, phone, tablet, other) and model names it holds for, comma-separated
+  title_en TEXT NOT NULL,
+  title_fr TEXT NOT NULL,
+  text_en  TEXT NOT NULL,
+  text_fr  TEXT NOT NULL,
+  updated  TEXT NOT NULL,           -- the day, YYYY-MM-DD
+  PRIMARY KEY (app_id, id)
+);
+CREATE TABLE IF NOT EXISTS game_notices_test (
+  app_id   INTEGER NOT NULL,
+  id       TEXT NOT NULL,
+  name     TEXT NOT NULL,
+  tone     TEXT NOT NULL DEFAULT 'warning',
+  devices  TEXT NOT NULL DEFAULT '',
+  title_en TEXT NOT NULL,
+  title_fr TEXT NOT NULL,
+  text_en  TEXT NOT NULL,
+  text_fr  TEXT NOT NULL,
+  updated  TEXT NOT NULL,
+  PRIMARY KEY (app_id, id)
+);
+
 -- What the developer's console has already shown: one row per list ('votes-prod', 'votes-test', 'games'), with the hour (or, for the games, the day) of the last time
 -- the news were opened. Only the console reads and writes it.
 CREATE TABLE IF NOT EXISTS console_seen (
@@ -275,3 +303,52 @@ CREATE TABLE IF NOT EXISTS controller_feedback_history_test (
 );
 CREATE INDEX IF NOT EXISTS controller_feedback_game ON controller_feedback (app_id, device);
 CREATE INDEX IF NOT EXISTS controller_feedback_test_game ON controller_feedback_test (app_id, device);
+
+CREATE TABLE IF NOT EXISTS run_figures (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  app_id INTEGER NOT NULL,
+  voter TEXT NOT NULL,
+  voted_at TEXT NOT NULL,
+  verdict TEXT NOT NULL,
+  app TEXT NOT NULL,
+  device TEXT NOT NULL,
+  model TEXT,
+  soc TEXT,
+  ram_mb INTEGER,
+  os_build TEXT,
+  size_mode TEXT,
+  size_percent INTEGER,
+  drawn_w INTEGER, drawn_h INTEGER,
+  given_w INTEGER, given_h INTEGER,
+  recommended_w INTEGER, recommended_h INTEGER,
+  fps_median INTEGER, fps_low INTEGER, fps_target INTEGER, fps_samples INTEGER,
+  slowest_stretch INTEGER,
+  peak_mb INTEGER, min_free_mb INTEGER,
+  startup_s INTEGER,
+  run_seconds INTEGER
+);
+CREATE INDEX IF NOT EXISTS run_figures_game ON run_figures (app_id, id);
+CREATE TABLE IF NOT EXISTS run_figures_test (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  app_id INTEGER NOT NULL,
+  voter TEXT NOT NULL,
+  voted_at TEXT NOT NULL,
+  verdict TEXT NOT NULL,
+  app TEXT NOT NULL,
+  device TEXT NOT NULL,
+  model TEXT,
+  soc TEXT,
+  ram_mb INTEGER,
+  os_build TEXT,
+  size_mode TEXT,
+  size_percent INTEGER,
+  drawn_w INTEGER, drawn_h INTEGER,
+  given_w INTEGER, given_h INTEGER,
+  recommended_w INTEGER, recommended_h INTEGER,
+  fps_median INTEGER, fps_low INTEGER, fps_target INTEGER, fps_samples INTEGER,
+  slowest_stretch INTEGER,
+  peak_mb INTEGER, min_free_mb INTEGER,
+  startup_s INTEGER,
+  run_seconds INTEGER
+);
+CREATE INDEX IF NOT EXISTS run_figures_test_game ON run_figures_test (app_id, id);

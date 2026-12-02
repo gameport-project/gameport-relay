@@ -14,7 +14,7 @@ import { DEVICE_CHOICES, deviceName as nameOf, knownModel, searchModels } from "
 import { ISSUE_SET } from "./issues.js";
 import { consolePage } from "./console_page.js";
 import { notifyVote } from "./notify.js";
-import { GAME_SETTINGS, HISTORY, WORKS_CODE, controllerMappings, deviceName, readReport, readTurns, thisHour, voterHash } from "./worker.js";
+import { GAME_SETTINGS, HISTORY, RUN_COLUMNS, RUN_FIGURES, WORKS_CODE, controllerMappings, deviceName, readReport, readTurns, thisHour, voterHash } from "./worker.js";
 
 const VERDICTS = new Set(["works", "offline_only", "fails"]);
 const DEVICES = new Set(["quest", "pico", "phone", "tablet", "other"]);
@@ -45,6 +45,9 @@ const MAX_LABEL = 40;
 const CONTACT_TABLES = { prod: "player_contacts", test: "player_contacts_test" };
 // The games confirmed as incompatible, for the same two sets.
 const INCOMPATIBLE_TABLES = { prod: { games: "incompatible", reasons: "incompatible_reasons" }, test: { games: "incompatible_test", reasons: "incompatible_reasons_test" } };
+// The messages shown on the page of a game, apart from its compatibility (see migration 0030), for the same two sets.
+const NOTICE_TABLES = { prod: "game_notices", test: "game_notices_test" };
+const NOTICE_TONES = new Set(["warning", "info"]);
 // The feedback of players on the controllers (see migration 0029), for the same two sets.
 const CONTROLLER_TABLES = { prod: "controller_feedback", test: "controller_feedback_test" };
 const CONSOLE_MAPPINGS = 5;
@@ -201,7 +204,15 @@ async function list(url, env) {
   } catch {
     trails = new Map();
   }
-  return json(200, { synth, deviceChoices: DEVICE_CHOICES, votes: rows.map((row) => ({ ...row, offline: row.offline === 1, deviceName: nameOf(row.model, row.codename, row.device), ...(trails.has(row.voter) ? { trail: trails.get(row.voter).map(({ voter, ...line }) => line) } : {}) })) });
+  // What the run measured, sent with the answer when the player agreed (migration 0031): the latest line of each player for the game. A database without the table shows none.
+  const runs = new Map();
+  try {
+    const lines = (await env.DB.prepare(`SELECT voter, ${RUN_COLUMNS.map(([column, key]) => `${column} AS ${key}`).join(", ")} FROM ${RUN_FIGURES[TABLES[url.searchParams.get("env")]]} WHERE app_id = ? ORDER BY id`).bind(appId).all()).results;
+    for (const { voter, ...figures } of lines) runs.set(voter, Object.fromEntries(Object.entries(figures).filter(([, value]) => value !== null)));
+  } catch {
+    // No table for it yet.
+  }
+  return json(200, { synth, deviceChoices: DEVICE_CHOICES, votes: rows.map((row) => ({ ...row, ...(runs.has(row.voter) ? { run: runs.get(row.voter) } : {}), offline: row.offline === 1, deviceName: nameOf(row.model, row.codename, row.device), ...(trails.has(row.voter) ? { trail: trails.get(row.voter).map(({ voter, ...line }) => line) } : {}) })) });
 }
 
 async function add(message, env, table, environment, ctx, origin) {
@@ -900,6 +911,61 @@ async function removeIncompatible(message, env, _table, environment) {
   return json(200, { ok: true });
 }
 
+/** The messages shown on the page of a game, for the chosen set. Nothing to do with the compatibility list: a game with a message is neither incompatible nor flagged. */
+async function listNotices(url, env) {
+  const table = NOTICE_TABLES[url.searchParams.get("env")];
+  if (!table) return json(400, { error: "bad env" });
+  let rows;
+  try {
+    rows = (await env.DB.prepare(`SELECT app_id AS appId, id, name, tone, devices, title_en, title_fr, text_en, text_fr, updated FROM ${table} ORDER BY name, id`).all()).results;
+  } catch {
+    // The database did not run migration 0030 yet: the page says so instead of failing.
+    return json(200, { notices: [], missingTable: true });
+  }
+  return json(200, {
+    notices: rows.map((r) => ({ appId: r.appId, id: r.id, name: r.name, tone: r.tone, devices: r.devices ? r.devices.split(",") : [], title: { en: r.title_en, fr: r.title_fr }, text: { en: r.text_en, fr: r.text_fr }, updated: r.updated })),
+  });
+}
+
+/** Adds a message to a game, or changes it. The same id changes the words without showing the message again; another id is a new message, shown again to everyone. */
+async function setNotice(message, env, _table, environment) {
+  const table = NOTICE_TABLES[environment];
+  if (!validId(message.appId)) return json(400, { error: "bad appId" });
+  const name = typeof message.name === "string" ? message.name.trim() : "";
+  if (!name || name.length > 200 || /[<>]/.test(name)) return json(400, { error: "bad name" });
+  if (!validReasonId(message.id)) return json(400, { error: "bad id" });
+  const tone = message.tone === undefined ? "warning" : message.tone;
+  if (!NOTICE_TONES.has(tone)) return json(400, { error: "bad tone" });
+  const devices = checkDevices(message.devices);
+  if (!devices) return json(400, { error: "bad devices" });
+  const title = checkTexts(message.title, 80);
+  if (!title) return json(400, { error: "bad title" });
+  const text = checkTexts(message.text, 400);
+  if (!text) return json(400, { error: "bad text" });
+  if (message.was !== undefined && !validReasonId(message.was)) return json(400, { error: "bad previous id" });
+  const today = new Date().toISOString().slice(0, 10);
+  await env.DB.prepare(`INSERT INTO ${table} (app_id, id, name, tone, devices, title_en, title_fr, text_en, text_fr, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT (app_id, id) DO UPDATE SET name = excluded.name, tone = excluded.tone, devices = excluded.devices, title_en = excluded.title_en, title_fr = excluded.title_fr,
+      text_en = excluded.text_en, text_fr = excluded.text_fr, updated = excluded.updated`)
+    .bind(message.appId, message.id, name, tone, devices.join(","), title.en, title.fr, text.en, text.fr, today).run();
+  // Changing the id of a message: the line it had before is taken off right after the new one is in, so a failure in between leaves one too many, never one too few.
+  if (message.was !== undefined && message.was !== message.id) await env.DB.prepare(`DELETE FROM ${table} WHERE app_id = ? AND id = ?`).bind(message.appId, message.was).run();
+  log("notice-set", { env: environment, appId: message.appId, name, id: message.id, tone, devices });
+  return json(200, { ok: true });
+}
+
+/** Takes a message off a game: from then on the app no longer says it. */
+async function removeNotice(message, env, _table, environment) {
+  const table = NOTICE_TABLES[environment];
+  if (!validId(message.appId)) return json(400, { error: "bad appId" });
+  if (!validReasonId(message.id)) return json(400, { error: "bad id" });
+  const [row] = (await env.DB.prepare(`SELECT name FROM ${table} WHERE app_id = ? AND id = ?`).bind(message.appId, message.id).all()).results;
+  if (!row) return json(404, { error: "no such message" });
+  await env.DB.prepare(`DELETE FROM ${table} WHERE app_id = ? AND id = ?`).bind(message.appId, message.id).run();
+  log("notice-remove", { env: environment, appId: message.appId, name: row.name, id: message.id });
+  return json(200, { ok: true });
+}
+
 // What is new since the console was last opened on it. The votes are told apart by the hour the relay saved them; a vote saved before that hour existed has no time, and
 // is told apart by its day instead. The games are told apart by day, and come from the catalog, which the page reads itself: the relay only keeps the day last seen.
 const SEEN_VOTES = { prod: "votes-prod", test: "votes-test" };
@@ -966,10 +1032,10 @@ async function setDefault(message, env, _table, environment) {
   return json(200, { ok: true });
 }
 
-const WRITES = { "/console/api/game-default-set": setDefault, "/console/api/add": add, "/console/api/change": change, "/console/api/remove": remove, "/console/api/report-handled": handleReport, "/console/api/report-remove": removeReport, "/console/api/reports-purge": purgeReports, "/console/api/incompatible-set": setIncompatible, "/console/api/reason-set": setReason, "/console/api/reason-remove": removeReason, "/console/api/incompatible-remove": removeIncompatible, "/console/api/seen": seen, "/console/api/player-label": setLabel };
+const WRITES = { "/console/api/game-default-set": setDefault, "/console/api/add": add, "/console/api/change": change, "/console/api/remove": remove, "/console/api/report-handled": handleReport, "/console/api/report-remove": removeReport, "/console/api/reports-purge": purgeReports, "/console/api/incompatible-set": setIncompatible, "/console/api/reason-set": setReason, "/console/api/reason-remove": removeReason, "/console/api/incompatible-remove": removeIncompatible, "/console/api/notice-set": setNotice, "/console/api/notice-remove": removeNotice,"/console/api/seen": seen, "/console/api/player-label": setLabel };
 
 /** The page answers at /console and at an address that names the set and what is open: /console/prod, /console/test/1125240, /console/prod/version/0.9.4, /console/prod/reports, /console/prod/news, /console/test/reasons. */
-const PAGE_PATH = /^\/console\/?$|^\/console\/(test|prod)(\/(\d{1,10}|reports|news|reasons|incompatible|defaults|players|player\/[0-9a-f]{12}|version\/\d{1,3}\.\d{1,3}\.\d{1,3}(?:-alpha\.\d{1,5})?|device\/[\w%.\-:]{1,80}))?\/?$/;
+const PAGE_PATH = /^\/console\/?$|^\/console\/(test|prod)(\/(\d{1,10}|reports|news|reasons|incompatible|notices|defaults|players|player\/[0-9a-f]{12}|version\/\d{1,3}\.\d{1,3}\.\d{1,3}(?:-alpha\.\d{1,5})?|device\/[\w%.\-:]{1,80}))?\/?$/;
 
 /** The routes of the console. Returns a response, or null when the path is not one of the console's. */
 export async function handleConsole(request, env, ctx) {
@@ -998,6 +1064,7 @@ export async function handleConsole(request, env, ctx) {
     if (url.pathname === "/console/api/price") return request.method === "GET" ? await appPrice(url) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/news") return request.method === "GET" ? await news(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/incompatible") return request.method === "GET" ? await listIncompatible(url, env) : json(405, { error: "use GET" });
+    if (url.pathname === "/console/api/notices") return request.method === "GET" ? await listNotices(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/reports") return request.method === "GET" ? await listReports(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/game-defaults") return request.method === "GET" ? await listDefaults(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/players") return request.method === "GET" ? await playersList(url, env) : json(405, { error: "use GET" });

@@ -129,7 +129,25 @@ details.incompat.is-incompatible > summary { color:#ff9a9a; }
 .ico { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; vertical-align:middle; }
 .ico-warn { color:#f0b24a; } .ico-report-sent { color:#ef6b6b; } .ico-report-waiting { color:#f0b24a; } .ico-report-refused { color:#f0b24a; } .ico-report-none { color:var(--muted); }
 .tip { position:fixed; z-index:60; max-width:320px; padding:8px 12px; border-radius:10px; background:#1f2633; border:1px solid var(--line); box-shadow:0 10px 28px rgba(0,0,0,.45); font-size:13px; line-height:1.45; white-space:pre-line; pointer-events:none; opacity:0; transition:opacity .12s; }
+.tip.rich { white-space:normal; max-width:400px; min-width:300px; padding:14px 16px; }
+.ptip { display:flex; flex-direction:column; gap:12px; }
+.ptip-head { display:flex; align-items:center; gap:10px; }
+.ptip-big { font-size:26px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; } .ptip-sub { color:var(--muted); font-size:12px; }
+.ptip-grow { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.ptip-chip { padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700; background:rgba(255,255,255,.08); border:1px solid var(--line); white-space:nowrap; }
+.ptip-bar { height:6px; border-radius:999px; background:rgba(255,255,255,.1); overflow:hidden; } .ptip-fill { height:100%; border-radius:999px; }
+.ptip-fill.good { background:#4cc38a; } .ptip-fill.ok { background:#f0b24a; } .ptip-fill.bad { background:#ef6b6b; } .ptip-fill.none { background:var(--muted); }
+.ptip-rows { display:flex; flex-direction:column; gap:9px; padding-top:10px; border-top:1px solid var(--line); }
+.ptip-row { display:grid; grid-template-columns:22px 1fr; column-gap:10px; align-items:start; }
+.ptip-label { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:600; }
+.ptip-value { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; font-size:13px; } .ptip-value b { font-weight:700; font-size:14px; } .ptip-value span { color:var(--muted); }
+.ptip-value .ptip-chip { color:inherit; }
+.ptip .t-size { color:#6aa9ff; } .ptip .t-mem { color:#b48bff; } .ptip .t-time { color:#f0b24a; } .ptip .t-device { color:#4cc3d9; }
+.ptip .ico-perf-good { color:#4cc38a; } .ptip .ico-perf-ok { color:#f0b24a; } .ptip .ico-perf-bad { color:#ef6b6b; }
 .tip.on { opacity:1; } .tip .tone-works { color:#4cc38a; } .tip .tone-offline_only { color:#f0b24a; } .tip .tone-fails { color:#ef6b6b; }
+.ico-perf-good { color:#4cc38a; } .ico-perf-ok { color:#f0b24a; } .ico-perf-bad { color:#ef6b6b; } .ico-perf-none { color:var(--muted); }
+.perf-badge { display:inline-flex; align-items:center; gap:8px; padding:3px 12px 3px 8px; border-radius:999px; font-size:13px; font-weight:600; background:rgba(255,255,255,.08); border:1px solid var(--line); cursor:help; }
+.perf-badge .perf-fps { font-variant-numeric:tabular-nums; } .perf-badge .perf-size { color:var(--muted); font-weight:500; font-variant-numeric:tabular-nums; }
 .icon-cell { text-align:center; width:1%; white-space:nowrap; } .ico-tip { display:inline-block; cursor:help; line-height:0; }
 .ico-ans { stroke-width:3; } .ico-ans-works { color:#4cc38a; } .ico-ans-offline_only { color:#f0b24a; } .ico-ans-fails { color:#ef6b6b; } .ico-ans-none { color:var(--muted); }
 .mk-works { color:#4cc38a; } .mk-offline_only { color:#f0b24a; } .mk-fails { color:#ef6b6b; }
@@ -326,6 +344,32 @@ td { white-space:nowrap; }
 .check { display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
 @media (max-width:700px) { .langs { grid-template-columns:1fr; } }
 .stack { flex-direction:column; align-items:stretch; }
+.tabs { display:flex; gap:6px; margin:0 0 16px; border-bottom:1px solid var(--line); }
+.tab { background:none; border:0; border-bottom:2px solid transparent; color:inherit; font:inherit; font-size:15px; padding:8px 14px; cursor:pointer; opacity:.65; margin-bottom:-1px; }
+.tab:hover { opacity:1; }
+.tab[aria-selected="true"] { opacity:1; font-weight:600; border-bottom-color:var(--text); }
+details.fold > summary { cursor:pointer; list-style:none; display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:6px 0; }
+details.fold > summary::-webkit-details-marker { display:none; }
+details.fold > summary::before { content:"\\25B8"; display:inline-block; width:1em; opacity:.7; transition:transform .15s; }
+details.fold[open] > summary::before { transform:rotate(90deg); }
+details.fold[hidden] { display:none; }
+details.fold.entry { display:block; padding:4px 0; }
+details.fold.entry > summary { font-size:14px; }
+details.fold.entry > :not(summary) { margin-top:10px; }
+details.fold.entry > .entry-controls { margin-top:12px; }
+details.reason.fold > summary strong { font-size:16px; }
+details.reason.fold[open] > summary { border-bottom:1px solid var(--line); margin-bottom:6px; padding-bottom:10px; }
+.entry-sum .spacer { flex:1; }
+.list-tools { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px; }
+.list-filter { flex:1; min-width:240px; box-sizing:border-box; font:inherit; font-size:14px; color:inherit; background:rgba(255,255,255,.06); border:1px solid var(--line); border-radius:99px; padding:8px 14px; }
+.chip.tone-warning { color:#ffb86b; }
+.chip.tone-info { color:#8ec5ff; }
+.notice-fields { display:flex; flex-direction:column; gap:12px; width:100%; }
+.notice-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; }
+.notice-field { display:flex; flex-direction:column; gap:4px; min-width:0; font-size:13px; }
+.notice-field input, .notice-field textarea, .notice-field select { width:100%; box-sizing:border-box; font:inherit; font-size:14px; color:inherit; background:rgba(255,255,255,.06); border:1px solid var(--line); border-radius:8px; padding:7px 10px; }
+.notice-field textarea { resize:vertical; }
+.notice-add { align-items:stretch; }
 .stack input, .stack textarea { font:inherit; color:inherit; background:rgba(255,255,255,.06); border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
 .pill { display:inline-flex; align-items:center; gap:6px; padding:2px 10px; border-radius:999px; font-size:13px; font-weight:600; background:rgba(255,255,255,.08); border:1px solid var(--line); }
 .pill.v-works { color:#4cc38a; } .pill.v-offline_only { color:#f0b24a; } .pill.v-fails { color:#ef6b6b; } .pill.v-none { color:var(--muted); font-weight:500; }
@@ -360,12 +404,11 @@ a.btn { display:inline-flex; align-items:center; text-decoration:none; }
     <button type="button" id="b-prod" aria-pressed="false">PRODUCTION</button>
   </div>
   <nav class="pages" aria-label="Pages">
-    <a class="banner-btn" id="home" href="/console/test"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</a>
     <a class="banner-btn" id="latest" href="/console/test/reports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg>Reports<span class="badge" id="latest-count" hidden></span></a>
     <a class="banner-btn" id="news" href="/console/test/news"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>What is new<span class="badge" id="news-count" hidden></span></a>
     <a class="banner-btn" id="players" href="/console/test/players"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 2 4.5 5"/></svg>Players</a>
     <a class="banner-btn" id="incompatible" href="/console/test/incompatible"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Incompatible games</a>
-    <a class="banner-btn" id="reasons" href="/console/test/reasons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Incompatibility reasons</a>
+    <a class="banner-btn" id="notices" href="/console/test/notices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Messages on a game</a>
     <a class="banner-btn" id="defaults" href="/console/test/defaults"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Game settings</a>
   </nav>
   <div class="seg-fine lang-pick" id="lang" role="group" aria-label="Language">
@@ -426,6 +469,16 @@ var FR = {
   "Identifier, e.g. anti-tamper": "Identifiant, par ex. anti-tamper", "Explanation, for any reader": "Explication, pour tout lecteur", "Title": "Titre", "Save the reason": "Enregistrer la raison", "Blocks the game": "Bloque le jeu", "Warns only": "Prévient seulement",
   "New reason, or change one by its identifier": "Nouvelle raison, ou en modifier une par son identifiant", "English": "Anglais", "Français": "Français", "No reason yet.": "Aucune raison pour l'instant.",
   "Games still name this reason": "Des jeux citent encore cette raison", "The first 200 are listed": "Les 200 premiers sont listés", "not in the catalog": "pas dans le catalogue", "Not in the catalog": "Pas dans le catalogue",
+  "Messages: none": "Messages : aucun", "Add another message": "Ajouter un autre message", "Add a message": "Ajouter un message",
+  "Expand all": "Tout déplier", "Collapse all": "Tout replier", "Filter the list by game name or app id": "Filtrer la liste par nom de jeu ou identifiant",
+  "Filter the messages by game, identifier or title": "Filtrer les messages par jeu, identifiant ou titre", "All devices": "Tous les appareils", "Information": "Information", "Warning": "Avertissement",
+  "Messages on a game": "Messages sur un jeu", "Add a message to games": "Ajouter un message à des jeux", "Add the message": "Ajouter le message", "Add to both sets": "Ajouter aux deux environnements",
+  "Identifier (lowercase letters, digits, hyphens)": "Identifiant (minuscules, chiffres, tirets)", "Tone": "Ton", "Title (français)": "Titre (français)", "Title (English)": "Titre (anglais)",
+  "Text (français), starts with a lowercase letter": "Texte (français), commence par une minuscule", "Text (English), starts with a lowercase letter": "Texte (anglais), commence par une minuscule",
+  "Warning: in orange, something to do or to know first": "Avertissement : en orange, quelque chose à faire ou à savoir d'abord", "Information: said without alarm": "Information : dite sans alarme",
+  "No message yet.": "Aucun message pour l'instant.", "Remove": "Retirer", "Removed": "Retiré", "Choose a game first.": "Choisir d'abord un jeu.",
+  "A message is shown on the page of the game and when it is started, until the player presses Understood. It never marks the game as incompatible. Changing the identifier shows the message again to everyone, changing only its words does not.": "Un message s'affiche sur la page du jeu et quand il est lancé, jusqu'à ce que le joueur appuie sur Compris. Il ne marque jamais le jeu comme incompatible. Changer l'identifiant remontre le message à tout le monde, changer seulement ses mots ne le remontre pas.",
+  "The database has no table for these messages yet: run migration 0030_game_notices.sql.": "La base n'a pas encore la table de ces messages : jouer la migration 0030_game_notices.sql.",
   "Incompatible games": "Jeux incompatibles", "Add a game to a reason": "Ajouter un jeu à une raison", "Search a game by name or app id": "Rechercher un jeu par nom ou identifiant",
   "No game found.": "Aucun jeu trouvé.", "No game is marked as incompatible.": "Aucun jeu n'est marqué comme incompatible.", "No game": "Aucun jeu", "Choose a game first.": "Choisir d'abord un jeu.",
   "Limited to these devices": "Limité à ces appareils", "Add another reason": "Ajouter une autre raison", "Add a brand or a model": "Ajouter une marque ou un modèle", "No match: Enter adds what is typed.": "Aucun résultat : Entrée ajoute ce qui est saisi.", "Nothing to suggest.": "Rien à proposer.",
@@ -492,6 +545,7 @@ var FR_RULES = [
   [/^Automatic mapping (\\d+) \u00b7 chosen (\\d+)$/, "Mapping automatique $1 \u00b7 choisi $2"],
   [/^(players?) on (\\d+) games?$/, function (m, a, b) { return (a === "player" ? "joueur" : "joueurs") + " sur " + b + (b === "1" ? " jeu" : " jeux"); }],
   [/^Partly (\\d+)$/, "En partie $1"],
+  [/\\bSend to (test|production)/g, "Envoyer vers $1"], [/\\bMessages: (.+)/g, "Messages : $1"], [/\\bSent to (test|production)/g, "Envoyé vers $1"],
   [/\\bMark (\\d+) games as incompatible/g, "Marquer $1 jeux comme incompatibles"],
   [/^New games \\((\\d+) in (?:the month|(\\d+) days)\\)$/, function (m, n, d) { return "Nouveaux jeux (" + n + " en " + (d ? d + " jours" : "1 mois") + ")"; }],
   [/^(\\d+) of (\\d+) players$/, "$1 joueurs sur $2"],
@@ -674,7 +728,7 @@ function confirmRemoval(text) {
   return window.confirm((state.env === "prod" ? "PRODUCTION\\n\\n" : "") + text + "\\n\\nThis cannot be undone.");
 }
 
-var NAV_PATHS = { home: "", latest: "/reports", news: "/news", players: "/players", incompatible: "/incompatible", reasons: "/reasons", defaults: "/defaults" };
+var NAV_PATHS = { latest: "/reports", news: "/news", players: "/players", incompatible: "/incompatible", notices: "/notices", defaults: "/defaults" };
 
 /** A click on a link of the bar opens the page here; with a key held or the middle button, the browser opens the link as it does for any link. */
 function navClick(show) {
@@ -698,11 +752,13 @@ function setEnv(env) {
   loadNews();
   loadIncompatible();
   loadDefaults();
+  loadNotices();
   loadCounts().then(function () {
     drawGames();
     if (state.view === "reports") showLatestReports();
     else if (state.view === "news") showNews();
     else if (state.view === "defaults") showDefaults();
+    else if (state.view === "notices") showNotices();
     else if (state.view === "players") showPlayers();
     else if (state.view === "home") showHome();
     else if (state.view === "player" && state.playerId) showPlayer(state.playerId);
@@ -1009,6 +1065,42 @@ function openGame(appId) {
 }
 
 /** The page of the incompatible games: the games by reason, a game moved to another reason or taken off in place, and a game added to a reason without opening its page. */
+/**
+ * The bar above a list of folds: a filter that narrows the lines (by what each carries in data-find) and opens the groups that still have one, and two buttons that open or close
+ * every fold. It is put in [panel] where it is called; [ready]() is called once the list is drawn, to apply what is typed.
+ */
+function listTools(panel, placeholder) {
+  var filter = el("input", { type: "search", class: "list-filter", placeholder: placeholder, "aria-label": placeholder });
+  function setAll(open) { Array.prototype.forEach.call(panel.querySelectorAll("details.fold"), function (d) { d.open = open; }); }
+  panel.appendChild(el("div", { class: "list-tools" }, [
+    filter,
+    el("button", { type: "button", class: "btn", text: "Expand all", onclick: function () { setAll(true); } }),
+    el("button", { type: "button", class: "btn", text: "Collapse all", onclick: function () { setAll(false); } }),
+  ]));
+  function apply() {
+    var text = filter.value.trim().toLowerCase();
+    Array.prototype.forEach.call(panel.querySelectorAll("[data-find]"), function (line) {
+      line.hidden = !!text && (line.getAttribute("data-find") || "").indexOf(text) < 0;
+    });
+    // A group with no line left is hidden, and a group that still has one is opened so the match is seen.
+    Array.prototype.forEach.call(panel.querySelectorAll("details.fold:not([data-find])"), function (group) {
+      var inside = group.querySelectorAll("[data-find]");
+      if (!inside.length) return;
+      var visible = Array.prototype.filter.call(inside, function (line) { return !line.hidden; }).length;
+      group.hidden = !!text && visible === 0;
+      if (text && visible) group.open = true;
+    });
+  }
+  filter.addEventListener("input", apply);
+  return { ready: apply };
+}
+
+/** The two tabs of the incompatibility page: the games on the list, and the reasons they name. */
+function incompatTabs(active) {
+  function tab(key, text, show) { return el("button", { type: "button", class: "tab", role: "tab", "aria-selected": String(active === key), text: text, onclick: show }); }
+  return el("div", { class: "tabs", role: "tablist" }, [tab("games", "Incompatible games", showIncompatible), tab("reasons", "Incompatibility reasons", showReasons)]);
+}
+
 function showIncompatible() {
   state.current = null;
   state.view = "incompatible";
@@ -1019,6 +1111,7 @@ function showIncompatible() {
 function drawIncompatibleList() {
   var panel = document.getElementById("detail");
   panel.textContent = "";
+  panel.appendChild(incompatTabs("games"));
   panel.appendChild(el("h2", { text: "Incompatible games (" + (state.env === "prod" ? "production" : "test") + ")" }));
   if (!state.reasons.length) {
     panel.appendChild(el("div", { class: "add stack" }, [el("p", { class: "muted", text: "No reason yet: add one first, then a game can be marked as incompatible." }), el("button", { type: "button", class: "btn", text: "Add a reason", onclick: showReasons })]));
@@ -1048,16 +1141,23 @@ function drawIncompatibleList() {
   });
   panel.appendChild(el("div", { class: "add stack" }, [el("strong", { text: "Add games to a reason" }), chosen.node, reason, el("small", { class: "muted", text: "Limited to these devices (none chosen: every device)" }), where.node, mark]));
 
-  // The list, by reason.
+  // The list, by reason: each reason folds, each game is one line that opens to its form. A filter narrows the lines, and the folds can be opened or closed at once.
+  state.folds = state.folds || {};
+  var tools = listTools(panel, "Filter the list by game name or app id");
   var any = false;
   state.reasons.forEach(function (r) {
     var games = [].concat.apply([], Object.keys(state.incompat).map(function (id) { return state.incompat[id]; })).filter(function (g) { return g.reason === r.id; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
     any = any || games.length > 0;
-    var head = el("div", { class: "reason-head" }, [el("strong", { text: title(r) }), el("span", { class: "chip", text: games.length + (games.length === 1 ? " game" : " games") })]);
+    var key = "reason:" + r.id;
+    var box = el("details", { class: "reason fold" }, [
+      el("summary", {}, [el("strong", { text: title(r) }), el("span", { class: "chip", text: games.length + (games.length === 1 ? " game" : " games") }), r.kind === "warns" ? el("span", { class: "chip", text: "Warns only" }) : null]),
+    ]);
+    box.open = state.folds[key] === undefined ? games.length > 0 && games.length <= 6 : state.folds[key];
+    box.addEventListener("toggle", function () { state.folds[key] = box.open; });
     var rows = games.length ? games.map(function (g) {
       var move = select(ids, g.reason, labels);
       var where = devicesField(g.devices);
-      var open = el("a", { href: "/console/" + state.env + "/" + g.appId, class: "game-link", text: g.name, onclick: function (event) { event.preventDefault(); openGame(g.appId); } });
+      var open = el("a", { href: "/console/" + state.env + "/" + g.appId, class: "game-link", text: g.name, onclick: function (event) { event.preventDefault(); event.stopPropagation(); openGame(g.appId); } });
       var save = el("button", { type: "button", class: "btn fill", text: "Save", onclick: function () {
         if (!confirmWrite("Change the reason for " + g.name + " (" + labels[move.value] + "). The app and the site show it at once.")) return;
         call("/console/api/incompatible-set", { env: state.env, appId: g.appId, name: g.name, reason: move.value, devices: where.value(), was: g.reason }).then(function () { toast("Saved"); loadIncompatible(); }).catch(function (e) { toast(e.message, true); });
@@ -1066,14 +1166,185 @@ function drawIncompatibleList() {
         if (!confirmWrite("Take " + g.name + " off the incompatible list.")) return;
         call("/console/api/incompatible-remove", { env: state.env, appId: g.appId, reason: g.reason }).then(function () { toast("Taken off the list"); loadIncompatible(); }).catch(function (e) { toast(e.message, true); });
       } });
-      return el("div", { class: "entry" }, [
-        el("div", { class: "entry-top" }, [el("b", {}, [open]), el("span", { class: "muted", text: String(g.appId) })]),
+      var row = el("details", { class: "entry fold" }, [
+        el("summary", { class: "entry-sum" }, [el("b", {}, [open]), el("span", { class: "muted", text: String(g.appId) }), el("span", { class: "chip", text: g.devices.length ? g.devices.join(", ") : "All devices" })]),
         el("div", { class: "entry-controls" }, [move, where.node, el("span", { class: "spacer" }), save, off]),
       ]);
+      row.setAttribute("data-find", (g.name + " " + g.appId).toLowerCase());
+      return row;
     }) : [el("p", { class: "muted", text: "None yet" })];
-    panel.appendChild(el("div", { class: "reason" }, [head].concat(rows)));
+    rows.forEach(function (row) { box.appendChild(row); });
+    panel.appendChild(box);
   });
+  tools.ready();
   if (!any) panel.appendChild(el("p", { class: "muted", text: "No game is marked as incompatible." }));
+}
+
+/** The messages shown on the page of a game, apart from its compatibility: a form to add one and the list of those that exist, each line editable. */
+function showNotices() {
+  state.current = null;
+  state.view = "notices";
+  drawGames();
+  loadNotices();
+}
+
+/** Reads the messages of the set again, and draws them where they are open: their page, or the block of the open game. */
+function loadNotices() {
+  return call("/console/api/notices?env=" + state.env).then(function (data) {
+    state.notices = data.notices;
+    state.noticesMissing = !!data.missingTable;
+  }).catch(function (e) {
+    state.notices = [];
+    state.noticesMissing = false;
+    toast(e.message, true);
+  }).then(function () {
+    if (state.view === "notices") drawNotices();
+    else if (state.current && state.view === "game") drawGameNotices();
+  });
+}
+
+/** The fields of one message: its identifier, tone, title and text in each language and the devices it holds for, each with its label. [initial] is the message to change, none for a new one. */
+function noticeFields(initial) {
+  var n = initial || { id: "", tone: "warning", title: { en: "", fr: "" }, text: { en: "", fr: "" }, devices: [] };
+  function labelled(caption, control) { return el("label", { class: "notice-field" }, [el("span", { class: "muted", text: caption }), control]); }
+  var id = el("input", { type: "text", maxlength: "40", placeholder: "post-processing", value: n.id });
+  var tone = select(["warning", "info"], n.tone, { warning: "Warning: in orange, something to do or to know first", info: "Information: said without alarm" });
+  var titleFr = el("input", { type: "text", maxlength: "80", value: n.title.fr });
+  var titleEn = el("input", { type: "text", maxlength: "80", value: n.title.en });
+  var textFr = el("textarea", { rows: "4", maxlength: "400", text: n.text.fr });
+  var textEn = el("textarea", { rows: "4", maxlength: "400", text: n.text.en });
+  var where = devicesField(n.devices);
+  return {
+    node: el("div", { class: "notice-fields" }, [
+      el("div", { class: "notice-grid" }, [labelled("Identifier (lowercase letters, digits, hyphens)", id), labelled("Tone", tone)]),
+      el("div", { class: "notice-grid" }, [labelled("Title (français)", titleFr), labelled("Title (English)", titleEn)]),
+      el("div", { class: "notice-grid" }, [labelled("Text (français), starts with a lowercase letter", textFr), labelled("Text (English), starts with a lowercase letter", textEn)]),
+      labelled("Limited to these devices (none chosen: every device)", where.node),
+    ]),
+    value: function () {
+      return { id: id.value.trim(), tone: tone.value, title: { fr: titleFr.value.trim(), en: titleEn.value.trim() }, text: { fr: textFr.value.trim(), en: textEn.value.trim() }, devices: where.value() };
+    },
+  };
+}
+
+/** The confirmation before a write in [env], which may not be the set that is shown (a message sent to the other one). */
+function confirmWriteIn(env, text) {
+  return window.confirm((env === "prod" ? "PRODUCTION\\n\\n" : "") + text + "\\n\\nThis cannot be undone.");
+}
+
+/** Saves a message for a game in [env]; [was] is the identifier it had before when it changes. */
+function saveNotice(env, appId, name, message, was) {
+  return call("/console/api/notice-set", Object.assign({ env: env, appId: appId, name: name }, message, was ? { was: was } : {}));
+}
+
+/** One message of a game, folded to a line (game, identifier, tone, title) that opens to its form: save, send to the other set as it is typed now, remove. */
+function noticeRow(n, withGame) {
+  var other = state.env === "prod" ? "test" : "prod";
+  var otherName = other === "prod" ? "production" : "test";
+  var fields = noticeFields(n);
+  var save = el("button", { type: "button", class: "btn fill", text: "Save", onclick: function () {
+    var message = fields.value();
+    if (!confirmWrite("Change the message " + n.id + " of " + n.name + ". The app shows it at once.")) return;
+    saveNotice(state.env, n.appId, n.name, message, n.id).then(function () { toast("Saved"); loadNotices(); }).catch(function (e) { toast(e.message, true); });
+  } });
+  // The same message, as it is typed now, in the other set: the words are not typed twice.
+  var send = el("button", { type: "button", class: "btn", text: "Send to " + otherName, onclick: function () {
+    var message = fields.value();
+    if (!confirmWriteIn(other, "Put the message " + message.id + " of " + n.name + " in " + otherName + " as it is now. The app shows it at once.")) return;
+    saveNotice(other, n.appId, n.name, message).then(function () { toast("Sent to " + otherName); }).catch(function (e) { toast(e.message, true); });
+  } });
+  var off = el("button", { type: "button", class: "btn danger", text: "Remove", onclick: function () {
+    if (!confirmWrite("Take the message " + n.id + " off " + n.name + ".")) return;
+    call("/console/api/notice-remove", { env: state.env, appId: n.appId, id: n.id }).then(function () { toast("Removed"); loadNotices(); }).catch(function (e) { toast(e.message, true); });
+  } });
+  var summary = [];
+  if (withGame) summary.push(el("b", {}, [el("a", { href: "/console/" + state.env + "/" + n.appId, class: "game-link", text: n.name, onclick: function (event) { event.preventDefault(); event.stopPropagation(); openGame(n.appId); } })]));
+  summary.push(el("span", { class: "chip", text: n.id }));
+  summary.push(el("span", { class: "chip tone-" + n.tone, text: n.tone === "info" ? "Information" : "Warning" }));
+  summary.push(el("span", { class: "muted", text: n.title[LANG] || n.title.en }));
+  summary.push(el("span", { class: "spacer" }));
+  summary.push(el("span", { class: "muted", text: n.updated }));
+  var key = "notice:" + n.appId + ":" + n.id;
+  state.folds = state.folds || {};
+  var box = el("details", { class: "entry fold" }, [
+    el("summary", { class: "entry-sum" }, summary),
+    fields.node,
+    el("div", { class: "entry-controls" }, [el("span", { class: "spacer" }), save, send, off]),
+  ]);
+  box.open = !!state.folds[key];
+  box.addEventListener("toggle", function () { state.folds[key] = box.open; });
+  box.setAttribute("data-find", (n.name + " " + n.appId + " " + n.id + " " + (n.title.fr || "") + " " + (n.title.en || "")).toLowerCase());
+  return box;
+}
+
+/** The buttons that add the message typed in [fresh] to the games [getGames] gives: in the set that is shown, or in both. */
+function noticeAdder(fresh, getGames) {
+  function addTo(envs) {
+    var picked = getGames();
+    if (!picked.length) { toast("Choose a game first.", true); return; }
+    var message = fresh.value();
+    var where = envs.map(function (e) { return e === "prod" ? "production" : "test"; }).join(" and ");
+    if (!confirmWriteIn(envs.indexOf("prod") >= 0 ? "prod" : "test", "Add the message " + message.id + " to " + picked.map(function (g) { return g.name; }).join(", ") + " in " + where + ". The app shows it at once.")) return;
+    var jobs = [];
+    envs.forEach(function (e) { picked.forEach(function (game) { jobs.push({ env: e, game: game }); }); });
+    jobs.reduce(function (chain, job) { return chain.then(function () { return saveNotice(job.env, job.game.appid, job.game.name, message); }); }, Promise.resolve())
+      .then(function () { toast("Saved"); loadNotices(); }).catch(function (e) { toast(e.message, true); loadNotices(); });
+  }
+  var add = el("button", { type: "button", class: "btn fill", text: "Add the message", onclick: function () { addTo([state.env]); } });
+  var both = el("button", { type: "button", class: "btn", text: "Add to both sets", onclick: function () { addTo(["test", "prod"]); } });
+  return el("div", { class: "entry-controls" }, [add, both]);
+}
+
+function drawNotices() {
+  var panel = document.getElementById("detail");
+  panel.textContent = "";
+  panel.appendChild(el("h2", { text: "Messages on a game (" + (state.env === "prod" ? "production" : "test") + ")" }));
+  panel.appendChild(el("p", { class: "muted", text: "A message is shown on the page of the game and when it is started, until the player presses Understood. It never marks the game as incompatible. Changing the identifier shows the message again to everyone, changing only its words does not." }));
+  if (state.noticesMissing) {
+    panel.appendChild(el("p", { class: "muted", text: "The database has no table for these messages yet: run migration 0030_game_notices.sql." }));
+    return;
+  }
+  // Adding: the games chosen by their name, then the message. Every game chosen gets the same message, here or here and in the other set.
+  var fresh = noticeFields(null);
+  var chosen = gamesField(function () {});
+  var any = !!(state.notices && state.notices.length);
+  var adding = el("details", { class: "reason fold" }, [
+    el("summary", {}, [el("strong", { text: "Add a message to games" })]),
+    el("div", { class: "add stack notice-add" }, [chosen.node, fresh.node, noticeAdder(fresh, function () { return chosen.value(); })]),
+  ]);
+  adding.open = !any;
+  panel.appendChild(adding);
+  if (!any) {
+    panel.appendChild(el("p", { class: "muted", text: "No message yet." }));
+    return;
+  }
+  var tools = listTools(panel, "Filter the messages by game, identifier or title");
+  var list = el("div", { class: "reason" }, []);
+  state.notices.forEach(function (n) { list.appendChild(noticeRow(n, true)); });
+  panel.appendChild(list);
+  tools.ready();
+}
+
+/** The messages of the open game, in a folded block like the compatibility one: the line says where the game stands, then its messages and a form to add one. */
+function drawGameNotices() {
+  var g = state.current;
+  var holder = document.getElementById("game-notices");
+  if (!holder || !g) return;
+  var before = holder.querySelector("details");
+  var wasOpen = !!before && before.open;
+  holder.textContent = "";
+  if (state.noticesMissing) return;
+  var own = (state.notices || []).filter(function (n) { return n.appId === g.appid; });
+  var fresh = noticeFields(null);
+  var children = [];
+  own.forEach(function (n) { children.push(noticeRow(n, false)); });
+  children.push(el("strong", { text: own.length ? "Add another message" : "Add a message" }));
+  children.push(fresh.node);
+  children.push(noticeAdder(fresh, function () { return [{ appid: g.appid, name: g.name }]; }));
+  var summary = el("summary", { text: own.length ? "Messages: " + own.map(function (n) { return n.id; }).join(", ") : "Messages: none" });
+  var box = el("details", { class: "incompat" }, [summary, el("div", { class: "incompat-body" }, children)]);
+  box.open = wasOpen;
+  holder.appendChild(box);
 }
 
 /** The table of reasons: a form to add one (or change one, its texts reach every game that names it) and the list of those that exist. */
@@ -1087,6 +1358,7 @@ function showReasons() {
 function drawReasons() {
   var panel = document.getElementById("detail");
   panel.textContent = "";
+  panel.appendChild(incompatTabs("reasons"));
   panel.appendChild(el("h2", { text: "Reasons for incompatibility (" + (state.env === "prod" ? "production" : "test") + ")" }));
   var id = textField("Identifier, e.g. anti-tamper");
   var titleEn = textField("Title");
@@ -1214,7 +1486,7 @@ function majority(c) {
 function syncUrl() {
   document.body.setAttribute("data-view", state.view || "");
   if (!state.ready) return;
-  var tail = state.view === "player" && state.playerId ? "/player/" + state.playerId : state.view === "group" && state.groupKind ? "/" + state.groupKind + "/" + encodeURIComponent(state.groupValue) : state.view === "game" && state.current ? "/" + state.current.appid : state.view === "reports" || state.view === "news" || state.view === "reasons" || state.view === "incompatible" || state.view === "defaults" || state.view === "players" ? "/" + state.view : "";
+  var tail = state.view === "player" && state.playerId ? "/player/" + state.playerId : state.view === "group" && state.groupKind ? "/" + state.groupKind + "/" + encodeURIComponent(state.groupValue) : state.view === "game" && state.current ? "/" + state.current.appid : state.view === "reports" || state.view === "news" || state.view === "reasons" || state.view === "incompatible" || state.view === "notices" || state.view === "defaults" || state.view === "players" ? "/" + state.view : "";
   var path = "/console/" + state.env + tail + (state.onlyVoted ? "?voted" : "");
   if (location.pathname + location.search !== path) history.pushState(null, "", path);
 }
@@ -1430,13 +1702,92 @@ function reportPill(state) {
   return info ? el("span", { class: "pill " + info[1], text: info[0], title: info[2] }) : document.createTextNode("");
 }
 
-/** How steadily the game ran for the player who sent it: the share of the measured seconds that held the frame rate the screen asked for, in the colour of an answer (nothing when not sent). */
+var ICON_GAUGE = ["M4 17a8 8 0 1116 0", "M12 17l4-5", "M12 17h.01"];
+var ICON_IMAGE = ["M3 5h18v14H3z", "M3 16l5-5 4 4 3-3 6 6"];
+var ICON_CHIP = ["M7 7h10v10H7z", "M9 3v4", "M15 3v4", "M9 17v4", "M15 17v4", "M3 9h4", "M3 15h4", "M17 9h4", "M17 15h4"];
+var ICON_CLOCK = ["M12 3a9 9 0 100 18 9 9 0 000-18", "M12 7v5l3 2"];
+var ICON_HEADSET = ["M4 9c0-1 1-2 2-2h12c1 0 2 1 2 2v6c0 1-1 2-2 2h-3l-2-3h-2l-2 3H6c-1 0-2-1-2-2z"];
+
+/** A text in the language of the page: the English one, or the French one when the console is read in French. */
+function L(en, fr) { return LANG === "fr" ? fr : en; }
+
+/** A size in megabytes, in gigabytes from one of them (3.1 GB), as the figures of a memory are read. */
+function memoryText(mb) { return mb >= 1024 ? (Math.round(mb / 102.4) / 10) + " " + L("GB", "Go") : mb + " " + L("MB", "Mo"); }
+
+/** One line of the laid-out tooltip: an icon in a colour, a small name, and the values after it (each a bold figure or a muted word). */
+function perfRow(paths, tone, name, values) {
+  return el("div", { class: "ptip-row" }, [
+    iconSvg(paths, 20, tone),
+    el("div", {}, [el("div", { class: "ptip-label", text: name }), el("div", { class: "ptip-value" }, values)]),
+  ]);
+}
+function strong(text) { return el("b", { text: text }); }
+function muted(text) { return el("span", { text: text }); }
+
+/** The tooltip of the performance badge, laid out: the frame rate and how steady it was on top, then one line each for the image, the memory, the time and the device. */
+function perfTip(v, run, pct, target, level) {
+  var head = [iconSvg(ICON_GAUGE, 30, "ico-perf-" + level)];
+  var main = [];
+  if (run.fpsMedian) {
+    main.push(el("div", { class: "ptip-big ico-perf-" + level, text: run.fpsMedian + " fps" }));
+    main.push(el("div", { class: "ptip-sub", text: [target ? L("of ", "sur ") + target + L(" asked", " demandés") : "", run.fpsLow ? L("slowest tenth ", "10 % les plus lents ") + run.fpsLow : ""].filter(Boolean).join(" · ") }));
+  } else if (pct !== null) {
+    main.push(el("div", { class: "ptip-big ico-perf-" + level, text: pct + " %" }));
+  }
+  head.push(el("div", { class: "ptip-grow" }, main));
+  if (pct !== null) head.push(el("span", { class: "ptip-chip ico-perf-" + level, text: pct + " % " + L("steady", "stable") }));
+  var parts = [el("div", { class: "ptip-head" }, head)];
+  if (pct !== null) {
+    var fill = el("div", { class: "ptip-fill " + level });
+    fill.style.width = Math.max(2, pct) + "%";
+    parts.push(el("div", {}, [el("div", { class: "ptip-bar" }, [fill]), el("div", { class: "ptip-sub", text: v.perfHeld + L(" of ", " sur ") + v.perfSeconds + L(" measured seconds held ", " secondes mesurées tenaient ") + v.perfTarget + " fps" })]));
+  }
+  var rows = [];
+  if (run.drawnW) {
+    var sizeValues = [strong(run.drawnW + " × " + run.drawnH)];
+    if (run.recommendedW) sizeValues.push(muted(L("recommended ", "recommandée ") + run.recommendedW + " × " + run.recommendedH));
+    if (run.sizeMode) sizeValues.push(el("span", { class: "ptip-chip t-size", text: run.sizeMode === "custom" ? L("Custom ", "Personnalisée ") + (run.sizePercent ? run.sizePercent + " %" : "") : L("Default", "Par défaut") }));
+    rows.push(perfRow(ICON_IMAGE, "t-size", L("Image", "Image"), sizeValues));
+  }
+  if (run.peakMb || run.minFreeMb) {
+    var memory = [];
+    if (run.peakMb) memory.push(strong(memoryText(run.peakMb)), muted(L("peak", "pic")));
+    if (run.minFreeMb) memory.push(strong(memoryText(run.minFreeMb)), muted(L("least free", "libre au plus bas")));
+    rows.push(perfRow(ICON_CHIP, "t-mem", L("Memory", "Mémoire"), memory));
+  }
+  var time = [];
+  if (run.startupS !== undefined) time.push(strong(run.startupS + " s"), muted(L("to the first frame", "avant la première image")));
+  if (run.slowestStretch) time.push(strong(run.slowestStretch + " s"), muted(L("longest slow stretch", "plus long passage lent")));
+  var minutes = Math.round((run.runSeconds || v.perfSeconds || 0) / 60);
+  if (minutes) time.push(strong(minutes + " min"), muted(L("counted", "comptées")));
+  if (time.length) rows.push(perfRow(ICON_CLOCK, "t-time", L("Time", "Durée"), time));
+  var device = [];
+  if (run.soc) device.push(strong(run.soc));
+  if (run.ramMb) device.push(muted(Math.round(run.ramMb / 1024) + " " + L("GB RAM", "Go de RAM")));
+  if (run.osBuild) device.push(muted("OS build " + run.osBuild));
+  if (device.length) rows.push(perfRow(ICON_HEADSET, "t-device", L("Device", "Appareil"), device));
+  if (rows.length) parts.push(el("div", { class: "ptip-rows" }, rows));
+  return el("div", { class: "ptip" }, parts);
+}
+
+/**
+ * How the game ran for the player who sent it, as one badge: a gauge icon in the colour of how steady it was (green from 90 %, orange from 70 %), the frame rate and the size of the image
+ * next to it. The tooltip lays out everything measured (see [perfTip]). Nothing when the player sent neither.
+ */
 function perfPill(v) {
-  if (!v.perfSeconds) return document.createTextNode("");
-  var pct = Math.round(100 * v.perfHeld / v.perfSeconds);
-  var minutes = Math.round(v.perfSeconds / 60);
-  var level = pct >= 90 ? "v-works" : pct >= 70 ? "v-offline_only" : "v-fails";
-  return el("span", { class: "pill " + level, text: "Steady " + pct + " %", title: v.perfHeld + " of " + v.perfSeconds + " measured seconds (" + minutes + " min) held " + v.perfTarget + " frames a second without old frames shown again" });
+  var run = v.run || {};
+  if (!v.perfSeconds && !run.fpsMedian && !run.drawnW) return document.createTextNode("");
+  var pct = v.perfSeconds ? Math.round(100 * v.perfHeld / v.perfSeconds) : null;
+  var target = v.perfTarget || run.fpsTarget || 0;
+  var share = pct !== null ? pct : (run.fpsMedian && target ? Math.round(100 * Math.min(run.fpsMedian, target) / target) : null);
+  var level = share === null ? "none" : share >= 90 ? "good" : share >= 70 ? "ok" : "bad";
+  var shown = run.fpsMedian ? run.fpsMedian + " fps" : pct !== null ? pct + " %" : "";
+  var parts = [iconSvg(ICON_GAUGE, 22, "ico-perf-" + level), el("span", { class: "perf-fps", text: shown })];
+  if (run.drawnW) parts.push(el("span", { class: "perf-size", text: run.drawnW + "×" + run.drawnH }));
+  var summary = [shown, run.drawnW ? run.drawnW + " x " + run.drawnH : "", pct !== null ? pct + " % " + L("steady", "stable") : ""].filter(Boolean).join(", ");
+  var badge = el("span", { class: "perf-badge", tabindex: "0", "data-tip": summary, "aria-label": summary }, parts);
+  badge.tipRich = function () { return perfTip(v, run, pct, target, level); };
+  return badge;
 }
 
 /** What the player answered for the game the report is about: the colour says which answer, "no vote" when there is none. */
@@ -1582,6 +1933,12 @@ function tipShow(target) {
   var text = target.getAttribute("data-tip");
   if (!text) return;
   if (!tipBox) { tipBox = el("div", { class: "tip", role: "tooltip" }); document.body.appendChild(tipBox); }
+  // A tooltip may be laid out: the element carries a function that draws it (the performance badge does), and the text stays what is read aloud.
+  tipBox.classList.toggle("rich", typeof target.tipRich === "function");
+  if (typeof target.tipRich === "function") {
+    tipBox.textContent = "";
+    tipBox.appendChild(target.tipRich());
+  } else {
   var tones = (target.getAttribute("data-tip-tones") || "").split(",");
   if (tones.length > 1 || tones[0]) {
     // A line may take the colour of its answer: data-tip-tones names one tone per line (empty for none), drawn by the classes tone-works, tone-offline_only and tone-fails.
@@ -1595,6 +1952,7 @@ function tipShow(target) {
     });
   } else {
     tipBox.textContent = text.split("\\n").map(function (line) { return LANG === "fr" ? trText(line) : line; }).join("\\n");
+  }
   }
   tipBox.style.left = "0px";
   tipBox.style.top = "0px";
@@ -2755,6 +3113,8 @@ function drawDetail() {
 
   panel.appendChild(el("div", { id: "incompat" }));
   drawIncompatible();
+  panel.appendChild(el("div", { id: "game-notices" }));
+  drawGameNotices();
   panel.appendChild(el("div", { id: "game-defaults" }));
   drawGameDefaults();
 
@@ -2993,7 +3353,7 @@ function row(v) {
         : el("span", { class: "ver", title: "Version of GamePort that sent this vote: opens every answer of this version" }, [document.createTextNode("- "), versionLink(v.app)])]),
       codes.length ? issuePills(codes) : document.createTextNode(""),
       v.reportState ? el("div", { class: "report-state" }, [reportPill(v.reportState)]) : document.createTextNode(""),
-      v.perfSeconds ? el("div", { class: "report-state" }, [perfPill(v)]) : document.createTextNode(""),
+      (v.perfSeconds || v.run) ? el("div", { class: "report-state" }, [perfPill(v)]) : document.createTextNode(""),
       trailLine(v),
       el("div", { class: "vote-meta" }, details.map(function (piece, i) {
         var part = piece === v.voter ? el("span", {}, [playerLink(v.voter, v.label), document.createTextNode(v.app === "admin" ? " (admin)" : "")]) : document.createTextNode(piece);
@@ -3088,11 +3448,10 @@ document.getElementById("device").addEventListener("change", function () {
   if (state.view === "game" && state.current) drawDetail();
 });
 document.getElementById("latest").addEventListener("click", navClick(showLatestReports));
-document.getElementById("reasons").addEventListener("click", navClick(showReasons));
 document.getElementById("incompatible").addEventListener("click", navClick(showIncompatible));
+document.getElementById("notices").addEventListener("click", navClick(showNotices));
 document.getElementById("defaults").addEventListener("click", navClick(showDefaults));
 document.getElementById("players").addEventListener("click", navClick(showPlayers));
-document.getElementById("home").addEventListener("click", navClick(showHome));
 Array.prototype.forEach.call(document.querySelectorAll("#lang button"), function (b) { b.addEventListener("click", function () { setLang(b.getAttribute("data-lang")); }); });
 document.getElementById("brand").addEventListener("click", function (event) { event.preventDefault(); showHome(); });
 document.getElementById("news").addEventListener("click", navClick(showNews));
@@ -3124,7 +3483,7 @@ fetch(CATALOG).then(function (r) { return r.json(); }).then(function (data) {
   state.games = data.apps.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
   // The address says what to open: /console/prod/1125240 a game in production, /console/test/reports or /news or /reasons a page, ?voted only the games with votes.
   // The old addresses (#1125240/prod, #reports, #voted) still open the same thing, and are rewritten.
-  var route = location.pathname.match(/^\\/console\\/(test|prod)(?:\\/(\\d+|reports|news|reasons|incompatible|defaults|players|player\\/[0-9a-f]{12}|version\\/\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}(?:-alpha\\.\\d{1,5})?|device\\/[\\w%.\\-:]{1,80}))?\\/?$/);
+  var route = location.pathname.match(/^\\/console\\/(test|prod)(?:\\/(\\d+|reports|news|reasons|incompatible|notices|defaults|players|player\\/[0-9a-f]{12}|version\\/\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}(?:-alpha\\.\\d{1,5})?|device\\/[\\w%.\\-:]{1,80}))?\\/?$/);
   var env = route ? route[1] : "test";
   var section = route ? route[2] : null;
   var old = location.hash.match(/^#(?:(\\d+)|(reports))(\\/prod)?$/);
@@ -3135,6 +3494,7 @@ fetch(CATALOG).then(function (r) { return r.json(); }).then(function (data) {
   else if (section === "news") showNews();
   else if (section === "reasons") showReasons();
   else if (section === "incompatible") showIncompatible();
+  else if (section === "notices") showNotices();
   else if (section === "defaults") showDefaults();
   else if (section === "players") showPlayers();
   else if (!section) showHome();

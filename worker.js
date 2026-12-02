@@ -81,7 +81,36 @@ export function validate(message) {
     && perf.seconds >= MIN_PERF_SECONDS && perf.seconds <= 86_400 && perf.held >= 0 && perf.held <= perf.seconds && perf.target >= 24 && perf.target <= 240) {
     vote.perf = { seconds: perf.seconds, held: perf.held, target: perf.target };
   }
+  const run = cleanRun(message.run);
+  if (run) vote.run = run;
   return { vote };
+}
+
+/** The whole numbers a run may carry, with their bounds (a value outside them, or not whole, is left out). Sizes are pixels of one eye, memories megabytes, times seconds. */
+const RUN_NUMBERS = {
+  ramMb: [256, 1_000_000], sizePercent: [10, 1000],
+  drawnW: [64, 16384], drawnH: [64, 16384], givenW: [64, 16384], givenH: [64, 16384], recommendedW: [64, 16384], recommendedH: [64, 16384],
+  fpsMedian: [0, 1000], fpsLow: [0, 1000], fpsTarget: [0, 1000], fpsSamples: [0, 86_400], slowestStretch: [0, 86_400],
+  peakMb: [0, 1_000_000], minFreeMb: [0, 1_000_000], startupS: [0, 3600], runSeconds: [0, 86_400],
+};
+const SIZE_MODES = new Set(["default", "custom"]);
+
+/**
+ * What a run measured, as the app sends it with the answer: known whole numbers within their bounds, the chip and the system build as short plain names, and whether a size was chosen.
+ * Anything else is left out. Null when nothing is left, so an answer without figures stores none.
+ */
+export function cleanRun(run) {
+  if (run === null || typeof run !== "object" || Array.isArray(run)) return null;
+  const out = {};
+  for (const [key, [low, high]] of Object.entries(RUN_NUMBERS)) {
+    if (Number.isInteger(run[key]) && run[key] >= low && run[key] <= high) out[key] = run[key];
+  }
+  const soc = deviceName(run.soc);
+  const osBuild = deviceName(run.osBuild);
+  if (soc) out.soc = soc;
+  if (osBuild) out.osBuild = osBuild;
+  if (SIZE_MODES.has(run.sizeMode)) out.sizeMode = run.sizeMode;
+  return Object.keys(out).length ? out : null;
 }
 
 /**
@@ -226,6 +255,8 @@ const ROUTES = {
   "/test/controllers": { table: "controller_feedback_test", controllers: true },
   "/incompatible": { table: "incompatible", reasons: "incompatible_reasons", list: true },
   "/test/incompatible": { table: "incompatible_test", reasons: "incompatible_reasons_test", list: true },
+  "/notices": { table: "game_notices", notices: true },
+  "/test/notices": { table: "game_notices_test", notices: true },
 };
 // The reports of one game, listed for its details: the route says which table (the real votes or the test ones).
 const GAME_REPORTS = { "/reports": "votes", "/test/reports": "votes_test" };
@@ -234,6 +265,7 @@ const GAME_CONTROLLERS = { "/controllers": "controller_feedback", "/test/control
 // Every send is also a line of the history of its set, where nothing is replaced.
 export const CONTROLLER_HISTORY = { controller_feedback: "controller_feedback_history", controller_feedback_test: "controller_feedback_history_test" };
 // What only the developer reads: the list of reports and each report. The route says which table (the real one or the test one).
+const ADMIN_RUNS = { "/admin/run-figures": "run_figures", "/admin/test/run-figures": "run_figures_test" };
 const ADMIN = { "/admin/reports": "reports", "/admin/test/reports": "reports_test" };
 
 // The columns a database may or may not have yet: level 3 has the state of the report too (migration 0017), level 2 the model and the codename (0013), level 1 the issues (0011), level 0 none.
@@ -243,6 +275,7 @@ const upsert = (table, level = 3) => `INSERT INTO ${table} (app_id, voter, verdi
 // Where each set of votes is written: every answer is a line of its history; what is read is the view of the same name as the set (the last line of each player and game).
 export const HISTORY = { votes: "vote_history", votes_test: "vote_history_test" };
 // The Discord name each player typed, for the same two sets: read by the console only.
+export const RUN_FIGURES = { votes: "run_figures", votes_test: "run_figures_test" };
 export const CONTACTS = { votes: "player_contacts", votes_test: "player_contacts_test" };
 
 /**
@@ -319,6 +352,29 @@ async function alignDevice(env, table, voter, device, model, codename) {
     ).bind(model, codename ?? null, voter, device, voter, device).run();
   } catch {
     // Nothing to align.
+  }
+}
+
+export const RUN_COLUMNS = [
+  ["soc", "soc"], ["ram_mb", "ramMb"], ["os_build", "osBuild"], ["size_mode", "sizeMode"], ["size_percent", "sizePercent"],
+  ["drawn_w", "drawnW"], ["drawn_h", "drawnH"], ["given_w", "givenW"], ["given_h", "givenH"], ["recommended_w", "recommendedW"], ["recommended_h", "recommendedH"],
+  ["fps_median", "fpsMedian"], ["fps_low", "fpsLow"], ["fps_target", "fpsTarget"], ["fps_samples", "fpsSamples"], ["slowest_stretch", "slowestStretch"],
+  ["peak_mb", "peakMb"], ["min_free_mb", "minFreeMb"], ["startup_s", "startupS"], ["run_seconds", "runSeconds"],
+];
+
+/**
+ * Keeps what a run measured, one line per answer that carries it, in a table of its own that only the developer reads: never in the votes the site and the totals are made from. A database
+ * that has not had migration 0031 has no such table: nothing is kept, and the answer is never lost for it.
+ */
+async function saveRunFigures(env, table, voter, checked) {
+  const run = checked.run;
+  if (!run) return;
+  try {
+    const columns = ["app_id", "voter", "voted_at", "verdict", "app", "device", "model", ...RUN_COLUMNS.map(([column]) => column)];
+    const values = [checked.appId, voter, new Date().toISOString(), checked.verdict, checked.app, checked.device, checked.model ?? null, ...RUN_COLUMNS.map(([, key]) => run[key] ?? null)];
+    await env.DB.prepare(`INSERT INTO ${RUN_FIGURES[table]} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`).bind(...values).run();
+  } catch {
+    // No table for it yet.
   }
 }
 
@@ -399,6 +455,7 @@ async function vote(request, env, table, ctx) {
   // What the database said stays here: the player only learns that it did not work.
   if (!saved) return reply(500, { error: "not saved" });
   if (checked.discord !== undefined) await saveContact(env, table, voter, checked.discord);
+  await saveRunFigures(env, table, voter, checked);
   if (checked.model) await alignDevice(env, table, voter, checked.device, checked.model, checked.codename);
   // Each set tells its own channel: the real votes the real one, the test set the one for tries.
   if (table === "votes" || table === "votes_test") {
@@ -564,6 +621,21 @@ async function isDeveloper(request, env) {
   if (!env.ADMIN_TOKEN || !given.startsWith("Bearer ")) return false;
   const [a, b] = await Promise.all([given.slice(7), env.ADMIN_TOKEN].map(async (t) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))));
   return a.every((byte, i) => byte === b[i]);
+}
+
+/** The figures runs sent with their answers, newest first, for one game (?app=<id>) or all of them (at most 500 lines). Developer only: the voter is a hash, never shown. */
+async function adminRunFigures(request, env, table) {
+  if (!(await isDeveloper(request, env))) return reply(404, { error: "not found" });
+  const app = new URL(request.url).searchParams.get("app");
+  if (app !== null && !/^\d{1,10}$/.test(app)) return reply(400, { error: "bad app" });
+  try {
+    const columns = ["app_id AS appId", "voted_at AS votedAt", "verdict", "app", "device", "model", ...RUN_COLUMNS.map(([column, key]) => `${column} AS ${key}`)];
+    const statement = env.DB.prepare(`SELECT ${columns.join(", ")} FROM ${table} ${app === null ? "" : "WHERE app_id = ?"} ORDER BY id DESC LIMIT 500`);
+    const rows = (await (app === null ? statement.all() : statement.bind(Number(app)).all())).results;
+    return reply(200, { runs: rows });
+  } catch {
+    return reply(500, { error: "not read" });
+  }
 }
 
 async function admin(request, env, table, id) {
@@ -811,6 +883,32 @@ async function gameDefaults(env, table) {
   return reply(200, { v: 1, games }, { "cache-control": "public, max-age=300" });
 }
 
+/**
+ * The messages shown on the page of a game, apart from its compatibility: one line for each message, with the game, its tone, the devices it holds for (none: every device, and
+ * the model codes of the named devices, so the app keeps no list of names) and its title and text in each language. A game with a message is neither incompatible nor flagged.
+ * Nothing about any player.
+ */
+async function noticesList(env, table) {
+  let rows;
+  try {
+    rows = (await env.DB.prepare(`SELECT app_id AS appId, id, name, tone, devices, title_en, title_fr, text_en, text_fr FROM ${table} ORDER BY app_id, id`).all()).results;
+  } catch {
+    // A database that did not run migration 0030 has no such table: nothing to say, never an error that stops the app.
+    return reply(200, { v: 1, notices: [] }, { "cache-control": "public, max-age=300" });
+  }
+  const notices = rows.map((row) => ({
+    appId: row.appId,
+    id: row.id,
+    name: row.name,
+    tone: row.tone === "info" ? "info" : "warning",
+    devices: row.devices ? row.devices.split(",") : [],
+    codes: row.devices ? codesOf(row.devices.split(",")) : [],
+    title: { en: row.title_en, fr: row.title_fr },
+    text: { en: row.text_en, fr: row.text_fr },
+  }));
+  return reply(200, { v: 1, notices }, { "cache-control": "public, max-age=300" });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
@@ -833,6 +931,10 @@ export default {
       if (!env.DB) return reply(500, { error: "relay not configured" });
       return request.method === "GET" ? gameControllers(env, GAME_CONTROLLERS[controllersRoute], Number(appId), new URL(request.url).searchParams.get("device")) : reply(405, { error: "use GET" });
     }
+    if (ADMIN_RUNS[path]) {
+      if (!env.DB) return reply(500, { error: "relay not configured" });
+      return request.method === "GET" ? adminRunFigures(request, env, ADMIN_RUNS[path]) : reply(405, { error: "use GET" });
+    }
     const developerRoute = Object.keys(ADMIN).find((base) => path === base || path.startsWith(`${base}/`));
     if (developerRoute) {
       if (!env.DB) return reply(500, { error: "relay not configured" });
@@ -845,6 +947,7 @@ export default {
     if (!route) return reply(404, { error: "not found" });
     if (!env.DB) return reply(500, { error: "relay not configured" });
     if (route.defaults) return request.method === "GET" ? gameDefaults(env, route.table) : reply(405, { error: "use GET" });
+    if (route.notices) return request.method === "GET" ? noticesList(env, route.table) : reply(405, { error: "use GET" });
     if (route.list) return request.method === "GET" ? incompatibleList(env, route.table, route.reasons, new URL(request.url).searchParams.get("v") === "2") : reply(405, { error: "use GET" });
     if (route.controllers) return request.method === "POST" ? controllers(request, env, route.table) : reply(405, { error: "use POST" });
     if (route.report) return request.method === "POST" ? report(request, env, route.table, ctx) : reply(405, { error: "use POST" });
