@@ -352,3 +352,19 @@ CREATE TABLE IF NOT EXISTS run_figures_test (
   run_seconds INTEGER
 );
 CREATE INDEX IF NOT EXISTS run_figures_test_game ON run_figures_test (app_id, id);
+
+-- What an answer says of a game besides its verdict (migration 0032): whether the game carries Valve's Unreal plugin for the Steam Frame and whether its extensions were offered.
+CREATE TABLE IF NOT EXISTS vote_features (
+  app_id       INTEGER NOT NULL,
+  voter        TEXT    NOT NULL,
+  frame_plugin INTEGER NOT NULL CHECK (frame_plugin IN (0, 1)),
+  updated      TEXT    NOT NULL,
+  PRIMARY KEY (app_id, voter)
+);
+CREATE TABLE IF NOT EXISTS vote_features_test (
+  app_id       INTEGER NOT NULL,
+  voter        TEXT    NOT NULL,
+  frame_plugin INTEGER NOT NULL CHECK (frame_plugin IN (0, 1)),
+  updated      TEXT    NOT NULL,
+  PRIMARY KEY (app_id, voter)
+);

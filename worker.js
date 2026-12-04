@@ -83,6 +83,8 @@ export function validate(message) {
   }
   const run = cleanRun(message.run);
   if (run) vote.run = run;
+  // Whether the game carries Valve's Unreal plugin for the Steam Frame and GamePort offered it the plugin's extensions: a boolean, else left out (never a reason to lose the vote).
+  if (typeof message.framePlugin === "boolean") vote.framePlugin = message.framePlugin;
   return { vote };
 }
 
@@ -277,6 +279,8 @@ export const HISTORY = { votes: "vote_history", votes_test: "vote_history_test" 
 // The Discord name each player typed, for the same two sets: read by the console only.
 export const RUN_FIGURES = { votes: "run_figures", votes_test: "run_figures_test" };
 export const CONTACTS = { votes: "player_contacts", votes_test: "player_contacts_test" };
+// What an answer says of a game besides its verdict (the plugin of the Steam Frame), for the same two sets: read by the developer only.
+export const FEATURES = { votes: "vote_features", votes_test: "vote_features_test" };
 
 /**
  * Records an answer in the history of the player for the game: a new line when the answer, the version of GamePort or the build of the game is not what the last line says, else the
@@ -392,6 +396,20 @@ async function saveContact(env, table, voter, discord) {
   }
 }
 
+/**
+ * Keeps what the answer says of the game's plugin for the Steam Frame, one line for each player and game, renewed by the next answer. A database that has not had migration 0032 has no
+ * such table: nothing is kept, and the answer is never lost for it. An answer that says nothing about it leaves the line as it is.
+ */
+async function saveFeatures(env, table, voter, checked) {
+  if (typeof checked.framePlugin !== "boolean") return;
+  try {
+    await env.DB.prepare(`INSERT INTO ${FEATURES[table]} (app_id, voter, frame_plugin, updated) VALUES (?, ?, ?, ?) ON CONFLICT (app_id, voter) DO UPDATE SET frame_plugin = excluded.frame_plugin, updated = excluded.updated`)
+      .bind(checked.appId, voter, checked.framePlugin ? 1 : 0, new Date().toISOString()).run();
+  } catch {
+    // No table for it yet.
+  }
+}
+
 /** The relay's own clock, UTC, rounded down to the hour: the app never sends a time, and none of a player's is used. */
 export const thisHour = (now = new Date()) => `${now.toISOString().slice(0, 13)}:00:00Z`;
 // A vote marked as fixed counts as "works": the problem it reported was solved, whatever it said.
@@ -456,6 +474,7 @@ async function vote(request, env, table, ctx) {
   if (!saved) return reply(500, { error: "not saved" });
   if (checked.discord !== undefined) await saveContact(env, table, voter, checked.discord);
   await saveRunFigures(env, table, voter, checked);
+  await saveFeatures(env, table, voter, checked);
   if (checked.model) await alignDevice(env, table, voter, checked.device, checked.model, checked.codename);
   // Each set tells its own channel: the real votes the real one, the test set the one for tries.
   if (table === "votes" || table === "votes_test") {

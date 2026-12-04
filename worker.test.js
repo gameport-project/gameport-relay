@@ -487,6 +487,27 @@ describe("the reports", () => {
     assert.throws(() => db.prepare("SELECT discord FROM votes").all());
   });
 
+  it("keeps whether the game's plugin for the Steam Frame was offered, once per player and game, and never loses the answer for it", async () => {
+    const give = (extra) => worker.fetch(post(goodMessage({ appId: 2081470, ...extra })), env);
+    const kept = () => db.prepare("SELECT app_id, frame_plugin FROM vote_features").all().map((row) => [row.app_id, row.frame_plugin]);
+    assert.equal((await give({ framePlugin: true })).status, 204);
+    assert.deepEqual(kept(), [[2081470, 1]]);
+    // The next answer renews the line, and one that says nothing leaves it as it is.
+    assert.equal((await give({ framePlugin: false })).status, 204);
+    assert.deepEqual(kept(), [[2081470, 0]]);
+    assert.equal((await give({})).status, 204);
+    assert.deepEqual(kept(), [[2081470, 0]]);
+    // Something that is not a boolean is left out, and the answer is kept all the same.
+    assert.equal((await give({ framePlugin: "yes" })).status, 204);
+    assert.equal((await give({ framePlugin: 1 })).status, 204);
+    assert.deepEqual(kept(), [[2081470, 0]]);
+    // Nothing of it reaches the votes.
+    assert.throws(() => db.prepare("SELECT frame_plugin FROM votes").all());
+    // A database that has not had the migration saves the answer without it.
+    db.exec("DROP TABLE vote_features");
+    assert.equal((await give({ framePlugin: true })).status, 204);
+  });
+
   it("keeps the day a line began, and a renewed answer does not move it", async () => {
     const today = new Date().toISOString().slice(0, 10);
     assert.equal((await worker.fetch(post(goodMessage()), env)).status, 204);
