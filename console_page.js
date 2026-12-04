@@ -137,6 +137,7 @@ details.incompat.is-incompatible > summary { color:#ff9a9a; }
 .ptip-chip { padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700; background:rgba(255,255,255,.08); border:1px solid var(--line); white-space:nowrap; }
 .ptip-bar { height:6px; border-radius:999px; background:rgba(255,255,255,.1); overflow:hidden; } .ptip-fill { height:100%; border-radius:999px; }
 .ptip-fill.good { background:#4cc38a; } .ptip-fill.ok { background:#f0b24a; } .ptip-fill.bad { background:#ef6b6b; } .ptip-fill.none { background:var(--muted); }
+.ptip-pair { white-space:nowrap; margin-right:10px; display:inline-block; }
 .ptip-rows { display:flex; flex-direction:column; gap:9px; padding-top:10px; border-top:1px solid var(--line); }
 .ptip-row { display:grid; grid-template-columns:22px 1fr; column-gap:10px; align-items:start; }
 .ptip-label { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:600; }
@@ -1718,8 +1719,19 @@ function memoryText(mb) { return mb >= 1024 ? (Math.round(mb / 102.4) / 10) + " 
 function perfRow(paths, tone, name, values) {
   return el("div", { class: "ptip-row" }, [
     iconSvg(paths, 20, tone),
-    el("div", {}, [el("div", { class: "ptip-label", text: name }), el("div", { class: "ptip-value" }, values)]),
+    el("div", {}, [el("div", { class: "ptip-label", text: name }), el("div", { class: "ptip-value" }, pairUp(values))]),
   ]);
+}
+/** Keeps each bold figure with the word that follows it on one line, so a figure never ends up next to the wrong word when the tooltip wraps. */
+function pairUp(values) {
+  var groups = [];
+  values.forEach(function (node) {
+    // A figure (bold) starts a group; the words that follow it (spans) stay with it; anything else is left alone.
+    if (node.tagName === "B" || !groups.length || groups[groups.length - 1].fixed) groups.push({ nodes: [node], fixed: node.tagName !== "B" && node.tagName !== "SPAN" });
+    else if (node.tagName === "SPAN") groups[groups.length - 1].nodes.push(node);
+    else { groups.push({ nodes: [node], fixed: true }); }
+  });
+  return groups.map(function (g) { return el("span", { class: "ptip-pair" }, g.nodes); });
 }
 function strong(text) { return el("b", { text: text }); }
 function muted(text) { return el("span", { text: text }); }
@@ -1730,7 +1742,7 @@ function perfTip(v, run, pct, target, level) {
   var main = [];
   if (run.fpsMedian) {
     main.push(el("div", { class: "ptip-big ico-perf-" + level, text: run.fpsMedian + " fps" }));
-    main.push(el("div", { class: "ptip-sub", text: [target ? L("of ", "sur ") + target + L(" asked", " demandés") : "", run.fpsLow ? L("slowest tenth ", "10 % les plus lents ") + run.fpsLow : ""].filter(Boolean).join(" · ") }));
+    main.push(el("div", { class: "ptip-sub", text: [target ? L("of ", "sur ") + target + L(" asked", " demandés") : "", run.fpsLow ? L("slowest 10 %: ", "10 % les plus lents : ") + run.fpsLow + " fps" : ""].filter(Boolean).join(" · ") }));
   } else if (pct !== null) {
     main.push(el("div", { class: "ptip-big ico-perf-" + level, text: pct + " %" }));
   }
