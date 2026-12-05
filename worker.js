@@ -14,14 +14,43 @@ const VERDICTS = new Set(["works", "offline_only", "fails"]);
 // What became of the report that goes with an answer, as the app tells it: `sent` (the relay has it), `waiting` (kept on the device, no network or the relay busy), `refused` (the relay will
 // not take it) and `none` (there is none: the game is not installed, or the report is too large).
 export const REPORT_STATES = new Set(["sent", "waiting", "refused", "none"]);
-// What the developer can tell the app about a game, from the console: the setting, and the values it takes. The app reads them on a public route (ids and words only) and applies them
-// where the player did not choose; a setting that is not here is refused by the console and never published.
-export const GAME_SETTINGS = { passthrough: new Set(["on"]) };
+// The arguments a game is started with: one line of at most MAX_LAUNCH_ARGS characters, letters, digits, spaces and . _ - = : , + / only. An empty text is "no argument at all".
+export const MAX_LAUNCH_ARGS = 120;
+const LAUNCH_ARGS = /^[A-Za-z0-9 ._:=,+\/-]*$/;
+/** Where the arguments of an answer came from: the player's own choice, the developer's list, Steam's launch options, or nowhere (no argument was given). */
+const LAUNCH_SOURCES = new Set(["player", "list", "steam", "none"]);
+/** What an app sends in place of the text a player typed, which never leaves the device. */
+const TYPED_ARGS = "custom";
+/** The arguments with the spaces at the ends taken off and the runs of spaces made one, or null when they are not a short line of the characters allowed. */
+export function cleanLaunchArgs(raw) {
+  if (typeof raw !== "string" || !LAUNCH_ARGS.test(raw)) return null;
+  const args = raw.trim().replace(/ {2,}/g, " ");
+  return args.length <= MAX_LAUNCH_ARGS ? args : null;
+}
+/** The arguments an answer was given with, as {args, source}, or null when they are not understood: the answer is then saved without them. */
+export function cleanLaunch(launch) {
+  if (launch === null || typeof launch !== "object" || Array.isArray(launch) || !LAUNCH_SOURCES.has(launch.source)) return null;
+  const args = cleanLaunchArgs(launch.args);
+  if (args === null || (launch.source === "none" && args !== "")) return null;
+  return { args, source: launch.source };
+}
+// The flags of Unity that make a game load code or data from somewhere else, with or without "=value" (or ":value") after them.
+const LOADING_FLAGS = /(?:^| )-+(?:xrsdk-pre-init-library|datafolder|overridemonosearchpath|monoprofiler)(?=$|[ =:])/i;
+/**
+ * A default of the arguments as the developer gives it, which every player's app applies: already clean, never the word that stands for a text a player typed, and held to more than
+ * the arguments an answer reports: no "/" (so no path) and none of the flags that load code or data.
+ */
+const isLaunchDefault = (value) => typeof value === "string" && value !== TYPED_ARGS && cleanLaunchArgs(value) === value && !value.includes("/") && !LOADING_FLAGS.test(value);
+
+// What the developer can tell the app about a game, from the console: the setting, and the values it takes (a list of words, or a check of a text). The app reads them on a public
+// route (ids and short texts) and applies them where the player did not choose; a setting that is not here is refused by the console and never published.
+export const GAME_SETTINGS = { passthrough: new Set(["on"]), launch_args: { has: isLaunchDefault } };
 const DEVICES = new Set(["quest", "pico", "phone", "tablet", "other"]);
 export { ISSUES };
 /** The one code of incident an answer "works" may carry: the game works, but the controls do not. */
 export const WORKS_CODE = "no_controls";
-const MAX_BODY_BYTES = 1024;
+// An answer with everything it may carry (the figures of a run, the arguments, the problems, the names) is a little over 1 KB.
+const MAX_BODY_BYTES = 1536;
 // A report is a zip of text. A row of the database holds 2 MB at most and the zip is stored as base64 (a third larger), so a zip of more than CHUNK_BYTES is cut into parts,
 // each in a row of its own: the largest report accepted still fits.
 // A release is "0.9.1"; a test build of the CI adds its own mark, "0.9.1-alpha.2".
@@ -85,6 +114,9 @@ export function validate(message) {
   if (run) vote.run = run;
   // Whether the game carries Valve's Unreal plugin for the Steam Frame and GamePort offered it the plugin's extensions: a boolean, else left out (never a reason to lose the vote).
   if (typeof message.framePlugin === "boolean") vote.framePlugin = message.framePlugin;
+  // The arguments the game was started with when the player answered, and where they came from; absent for an older app, left out when not understood.
+  const launch = cleanLaunch(message.launch);
+  if (launch) vote.launch = launch;
   return { vote };
 }
 
@@ -281,6 +313,10 @@ export const RUN_FIGURES = { votes: "run_figures", votes_test: "run_figures_test
 export const CONTACTS = { votes: "player_contacts", votes_test: "player_contacts_test" };
 // What an answer says of a game besides its verdict (the plugin of the Steam Frame), for the same two sets: read by the developer only.
 export const FEATURES = { votes: "vote_features", votes_test: "vote_features_test" };
+// The arguments a game was started with, one line per answer that says them, for the same two sets: read by the console only.
+export const LAUNCHES = { votes: "vote_launch", votes_test: "vote_launch_test" };
+/** The source of the line that marks an answer that said no arguments, after one that did: the relay writes it, an app cannot send it. */
+export const UNKNOWN_LAUNCH = "unknown";
 
 /**
  * Records an answer in the history of the player for the game: a new line when the answer, the version of GamePort or the build of the game is not what the last line says, else the
@@ -410,6 +446,24 @@ async function saveFeatures(env, table, voter, checked) {
   }
 }
 
+/**
+ * Keeps the arguments the game was started with, one line per answer that says them, in a table of its own that only the console reads: never in the votes the site and the totals are
+ * made from. An answer that says none, from a player who has such a line for the game, adds a line of source UNKNOWN_LAUNCH, so it never inherits what an earlier answer said. A
+ * database that has not had migration 0033 has no such table: nothing is kept, and the answer is never lost for it.
+ */
+async function saveLaunch(env, table, voter, checked) {
+  const lines = LAUNCHES[table];
+  const { args, source } = checked.launch ?? { args: "", source: UNKNOWN_LAUNCH };
+  const values = [checked.appId, voter, new Date().toISOString(), checked.verdict, checked.app, checked.device, checked.model ?? null, args, source];
+  const onlyAfterOne = checked.launch ? "" : ` WHERE EXISTS (SELECT 1 FROM ${lines} WHERE app_id = ? AND voter = ?)`;
+  try {
+    await env.DB.prepare(`INSERT INTO ${lines} (app_id, voter, voted_at, verdict, app, device, model, args, source) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?${onlyAfterOne}`)
+      .bind(...values, ...(checked.launch ? [] : [checked.appId, voter])).run();
+  } catch {
+    // No table for it yet.
+  }
+}
+
 /** The relay's own clock, UTC, rounded down to the hour: the app never sends a time, and none of a player's is used. */
 export const thisHour = (now = new Date()) => `${now.toISOString().slice(0, 13)}:00:00Z`;
 // A vote marked as fixed counts as "works": the problem it reported was solved, whatever it said.
@@ -475,6 +529,7 @@ async function vote(request, env, table, ctx) {
   if (checked.discord !== undefined) await saveContact(env, table, voter, checked.discord);
   await saveRunFigures(env, table, voter, checked);
   await saveFeatures(env, table, voter, checked);
+  await saveLaunch(env, table, voter, checked);
   if (checked.model) await alignDevice(env, table, voter, checked.device, checked.model, checked.codename);
   // Each set tells its own channel: the real votes the real one, the test set the one for tries.
   if (table === "votes" || table === "votes_test") {
@@ -886,7 +941,7 @@ async function incompatibleList(env, table, reasonsTable, withDevices) {
   return reply(200, { v: 1, reasons: byId, games: listed }, { "cache-control": "public, max-age=300" });
 }
 
-/** What the developer told the app about each game: `{ "804530": { "passthrough": "on" } }`. Nothing about any player; a setting this version does not know is left out. */
+/** What the developer told the app about each game: `{ "804530": { "passthrough": "on", "launch_args": "-vrmode oculus" } }`. Nothing about any player; a setting this version does not know is left out. */
 async function gameDefaults(env, table) {
   let rows;
   try {

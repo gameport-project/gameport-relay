@@ -368,3 +368,33 @@ CREATE TABLE IF NOT EXISTS vote_features_test (
   updated      TEXT    NOT NULL,
   PRIMARY KEY (app_id, voter)
 );
+
+-- The arguments a game was started with when a player answered (migration 0033), one line per answer that says them, and one of source "unknown" for a later answer that says none: read by the console only.
+CREATE TABLE IF NOT EXISTS vote_launch (
+  id       INTEGER PRIMARY KEY AUTOINCREMENT,
+  app_id   INTEGER NOT NULL,
+  voter    TEXT    NOT NULL,
+  voted_at TEXT    NOT NULL,
+  verdict  TEXT    NOT NULL,
+  app      TEXT    NOT NULL,
+  device   TEXT    NOT NULL,
+  model    TEXT,
+  args     TEXT    NOT NULL,
+  source   TEXT    NOT NULL CHECK (source IN ('player', 'list', 'steam', 'none', 'unknown'))
+);
+CREATE INDEX IF NOT EXISTS vote_launch_game ON vote_launch (app_id, id);
+CREATE INDEX IF NOT EXISTS vote_launch_player ON vote_launch (voter);
+CREATE TABLE IF NOT EXISTS vote_launch_test (
+  id       INTEGER PRIMARY KEY AUTOINCREMENT,
+  app_id   INTEGER NOT NULL,
+  voter    TEXT    NOT NULL,
+  voted_at TEXT    NOT NULL,
+  verdict  TEXT    NOT NULL,
+  app      TEXT    NOT NULL,
+  device   TEXT    NOT NULL,
+  model    TEXT,
+  args     TEXT    NOT NULL,
+  source   TEXT    NOT NULL CHECK (source IN ('player', 'list', 'steam', 'none', 'unknown'))
+);
+CREATE INDEX IF NOT EXISTS vote_launch_test_game ON vote_launch_test (app_id, id);
+CREATE INDEX IF NOT EXISTS vote_launch_test_player ON vote_launch_test (voter);

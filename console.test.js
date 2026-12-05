@@ -229,6 +229,87 @@ describe("reading the votes", () => {
   });
 });
 
+describe("the arguments the answers were given with", () => {
+  const give = (voter, extra = {}) => worker.fetch(new Request(`${ORIGIN}/vote`, { method: "POST", body: JSON.stringify({ v: 1, appId: 5, verdict: "works", app: "0.9.6", device: "quest", voter, ...extra }) }), env);
+  const votes = async () => (await ask("/console/api/votes?env=prod&appId=5")).json();
+  const sorted = (lines) => lines.map((line) => JSON.stringify(line)).sort();
+  const counted = (data) => sorted(data.launches.map((l) => [l.args, l.verdict]));
+  const A = VOTER;
+  const B = "b".repeat(32);
+
+  it("gives each vote its arguments, and counts each player once for each set they answered with", async () => {
+    await give(A, { verdict: "fails", launch: { args: "", source: "none" } });
+    await give(A, { launch: { args: "-vrmode oculus", source: "list" } });
+    await give(A, { launch: { args: "-vrmode oculus", source: "list" } });
+    await give(B, { verdict: "offline_only" });
+    const data = await votes();
+    assert.deepEqual(data.votes.map((v) => v.launch).filter(Boolean), [{ args: "-vrmode oculus", source: "list" }]);
+    assert.deepEqual(counted(data), sorted([["", "fails"], ["-vrmode oculus", "works"], [null, "offline_only"]]));
+    assert.equal(data.launches.some((l) => "voter" in l), false);
+    // The same arguments are given on the page of the player, of the version and of the device.
+    const hash = data.votes.find((v) => v.launch).voter;
+    for (const path of [`/console/api/player?env=prod&voter=${hash}`, "/console/api/version?env=prod&app=0.9.6", "/console/api/device?env=prod&name=kind%3Aquest"]) {
+      const listed = (await (await ask(path)).json()).votes.filter((v) => v.voter === hash);
+      assert.deepEqual(listed.map((v) => v.launch), [{ args: "-vrmode oculus", source: "list" }], path);
+    }
+  });
+
+  it("does not tell the arguments of an earlier answer as those of the one that counts", async () => {
+    await give(A, { verdict: "fails", launch: { args: "-vr", source: "steam" } });
+    await give(A, { app: "0.9.5" });
+    const data = await votes();
+    assert.equal("launch" in data.votes[0], false);
+    assert.deepEqual(counted(data), sorted([["-vr", "fails"], [null, "works"]]));
+    // Not even from the same version of GamePort on the same day.
+    await give(B, { launch: { args: "-xr", source: "player" } });
+    await give(B, { verdict: "fails" });
+    const again = await votes();
+    assert.equal(again.votes.some((v) => "launch" in v), false);
+    assert.deepEqual(counted(again), sorted([["-vr", "fails"], [null, "works"], ["-xr", "works"], [null, "fails"]]));
+    const listed = (await (await ask("/console/api/version?env=prod&app=0.9.6")).json()).votes;
+    assert.equal(listed.some((v) => "launch" in v), false);
+    // Nor those of a line older than the day of the answer.
+    db.exec("DELETE FROM vote_launch WHERE source = 'unknown'; UPDATE vote_launch SET voted_at = '2000-01-01T00:00:00Z'");
+    assert.equal((await votes()).votes.some((v) => "launch" in v), false);
+  });
+
+  it("counts an answer marked as fixed as works, with its arguments", async () => {
+    await give(A, { verdict: "fails", launch: { args: "-vr", source: "steam" } });
+    const [stored] = (await votes()).votes;
+    assert.equal((await ask("/console/api/change", { method: "POST", body: { env: "prod", appId: 5, voter: stored.voter, fixed: true } })).status, 200);
+    assert.deepEqual(counted(await votes()), sorted([["-vr", "works"]]));
+  });
+
+  it("removes the arguments of a player with their answer, for that game only, and removes an answer without the table too", async () => {
+    await give(A, { launch: { args: "-vr", source: "steam" } });
+    await give(A, { appId: 6, launch: { args: "-vr", source: "steam" } });
+    await give(B, { launch: { args: "-xr", source: "player" } });
+    const hash = (args) => db.prepare("SELECT voter FROM vote_launch WHERE args = ?").get(args).voter;
+    const remove = (appId, voter) => ask("/console/api/remove", { method: "POST", body: { env: "prod", appId, voter } });
+    const a = hash("-vr");
+    assert.equal((await remove(5, a)).status, 200);
+    assert.deepEqual(db.prepare("SELECT app_id, args FROM vote_launch ORDER BY id").all().map((row) => [row.app_id, row.args]), [[6, "-vr"], [5, "-xr"]]);
+    db.exec("DROP TABLE vote_launch");
+    assert.equal((await remove(6, a)).status, 200);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM votes WHERE app_id = 6").get().n, 0);
+  });
+
+  it("counts nothing when no answer said its arguments, or on a database without the table", async () => {
+    await give(A);
+    assert.deepEqual((await votes()).launches, []);
+    db.exec("DROP TABLE vote_launch");
+    const data = await votes();
+    assert.deepEqual(data.launches, []);
+    assert.equal(data.votes.length, 1);
+    assert.equal((await ask("/console/api/version?env=prod&app=0.9.6")).status, 200);
+  });
+
+  it("says nothing of them on the public routes", async () => {
+    await give(A, { launch: { args: "-vrmode oculus", source: "list" } });
+    for (const path of ["/summary", "/reports/5"]) assert.equal((await (await worker.fetch(new Request(`${ORIGIN}${path}`), env)).text()).includes("vrmode"), false, path);
+  });
+});
+
 describe("adding a vote", () => {
   it("stores a vote of its own, counted like a player's, in the set that was asked", async () => {
     const response = await ask("/console/api/add", { method: "POST", body: { env: "test", appId: 7, device: "pico", verdict: "works", offline: true } });
@@ -745,9 +826,39 @@ describe("what the developer tells the app about a game", () => {
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM game_defaults").get().n, 2);
     const listed = await (await ask("/console/api/game-defaults?env=prod")).json();
     assert.deepEqual(listed.games.map((g) => [g.appId, g.setting, g.value]), [[804530, "passthrough", "on"], [3748900, "passthrough", "on"]]);
-    assert.deepEqual(listed.settings, { passthrough: ["on"] });
+    assert.deepEqual(listed.settings, { passthrough: ["on"], launch_args: "text" });
     assert.equal((await setDefault({ value: null })).status, 200);
     assert.deepEqual(Object.keys((await (await publicList()).json()).games), ["3748900"]);
+  });
+
+  it("gives a game the arguments to start it with, tidied, an empty text for none at all, beside its other settings", async () => {
+    const args = (value, extra = {}) => setDefault({ setting: "launch_args", value, ...extra });
+    await setDefault({});
+    assert.equal((await args("  -vrmode   oculus ")).status, 200);
+    assert.equal((await args("", { appId: 5 })).status, 200);
+    assert.deepEqual((await (await publicList()).json()).games, { 5: { launch_args: "" }, 804530: { launch_args: "-vrmode oculus", passthrough: "on" } });
+    assert.equal((await args(null)).status, 200);
+    assert.deepEqual((await (await publicList()).json()).games, { 5: { launch_args: "" }, 804530: { passthrough: "on" } });
+    for (const bad of ["custom", " custom ", "-vr\n-dx11", "-vr\n", "-cp \"x\"", "a;b", "x".repeat(121), 1, true, [], {}]) {
+      assert.equal((await args(bad)).status, 400, JSON.stringify(bad));
+    }
+    assert.deepEqual((await (await publicList()).json()).games, { 5: { launch_args: "" }, 804530: { passthrough: "on" } });
+  });
+
+  it("refuses in the developer's arguments a path and the flags that load code or data, which an answer may still report", async () => {
+    const refused = ["/", "-logFile /x", "-a=b/c", "-xrsdk-pre-init-library", "-xrsdk-pre-init-library x", "-vr -dataFolder x", "-DATAFOLDER=x", "--dataFolder", "-overrideMonoSearchPath=x", "-monoprofiler:log", "-MonoProfiler x -vr"];
+    for (const value of refused) assert.equal((await setDefault({ setting: "launch_args", value })).status, 400, value);
+    for (const [i, value] of refused.entries()) db.prepare("INSERT INTO game_defaults (app_id, setting, value, updated) VALUES (?, 'launch_args', ?, '2026-12-05')").run(100 + i, value);
+    assert.deepEqual((await (await publicList()).json()).games, {});
+    assert.equal((await setDefault({ setting: "launch_args", value: "-dataFolderX -my-monoProfiler dataFolder" })).status, 200);
+    const voted = await worker.fetch(new Request(`${ORIGIN}/vote`, { method: "POST", body: JSON.stringify({ v: 1, appId: 5, verdict: "works", app: "0.9.6", device: "quest", voter: VOTER, launch: { args: "-dataFolder a/b", source: "steam" } }) }), env);
+    assert.equal(voted.status, 204);
+    assert.equal(db.prepare("SELECT args FROM vote_launch").get().args, "-dataFolder a/b");
+  });
+
+  it("never publishes arguments that are not in the strict form", async () => {
+    db.prepare("INSERT INTO game_defaults (app_id, setting, value, updated) VALUES (1, 'launch_args', ' -vr', '2026-12-05'), (2, 'launch_args', 'a;b', '2026-12-05'), (3, 'launch_args', 'custom', '2026-12-05'), (4, 'launch_args', '-vr=oculus', '2026-12-05')").run();
+    assert.deepEqual((await (await publicList()).json()).games, { 4: { launch_args: "-vr=oculus" } });
   });
 
   it("keeps the real set and the test set apart, each on its own public route", async () => {

@@ -508,6 +508,57 @@ describe("the reports", () => {
     assert.equal((await give({ framePlugin: true })).status, 204);
   });
 
+  it("keeps the arguments the game was started with, one line per answer, and never loses the answer for them", async () => {
+    const give = (extra, path) => worker.fetch(post(goodMessage(extra), path), env);
+    const kept = (table = "vote_launch") => db.prepare(`SELECT app_id, verdict, app, device, model, args, source FROM ${table} ORDER BY id`).all().map((row) => ({ ...row }));
+    assert.equal((await give({ model: "Quest 3", verdict: "fails", launch: { args: "", source: "none" } })).status, 204);
+    assert.equal((await give({ model: "Quest 3", launch: { args: "  -vrmode   oculus ", source: "list" } })).status, 204);
+    assert.deepEqual(kept().map((row) => [row.verdict, row.args, row.source, row.model]), [["fails", "", "none", "Quest 3"], ["works", "-vrmode oculus", "list", "Quest 3"]]);
+    assert.deepEqual([kept()[0].app_id, kept()[0].app, kept()[0].device], [1125240, "0.7.2", "quest"]);
+    assert.match(db.prepare("SELECT voted_at FROM vote_launch LIMIT 1").get().voted_at, /^\d{4}-\d{2}-\d{2}T/);
+    // An answer that says nothing, from a player with no line for the game, adds none.
+    assert.equal((await give({ appId: 6 })).status, 204);
+    assert.equal((await give({ voter: OTHER })).status, 204);
+    assert.equal(kept().length, 2);
+    // From a player who has one, it adds a marker, so that it does not inherit the earlier arguments.
+    assert.equal((await give({ verdict: "fails" })).status, 204);
+    assert.deepEqual([kept()[2].verdict, kept()[2].args, kept()[2].source], ["fails", "", "unknown"]);
+    // What is not understood is left out, and the answer is saved all the same.
+    for (const launch of [null, "-vr", 7, [], {}, { args: "-vr" }, { args: "-vr", source: "other" }, { source: "player" }, { args: 5, source: "player" }, { args: "-vr\n-dx11", source: "player" }, { args: "-vr\n", source: "steam" },
+      { args: "", source: "unknown" }, { args: "a\tb", source: "player" }, { args: "-cp \"x\"", source: "steam" }, { args: "<b>", source: "player" }, { args: "x".repeat(121), source: "player" }, { args: "-vr", source: "none" }]) {
+      assert.equal((await give({ appId: 7, launch })).status, 204, JSON.stringify(launch));
+    }
+    assert.equal(kept().length, 3);
+    assert.equal((await give({ launch: { args: "x".repeat(120), source: "player" } }, "/test/vote")).status, 204);
+    assert.equal((await give({ launch: { args: "custom", source: "player", extra: 1 } }, "/test/vote")).status, 204);
+    assert.deepEqual(kept("vote_launch_test").map((row) => row.args), ["x".repeat(120), "custom"]);
+    assert.equal(kept().length, 3);
+    // Nothing of it reaches the votes.
+    assert.throws(() => db.prepare("SELECT args FROM votes").all());
+    // A database that has not had the migration saves the answer without them.
+    db.exec("DROP TABLE vote_launch");
+    assert.equal((await give({ appId: 5, launch: { args: "-vr", source: "steam" } })).status, 204);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM votes WHERE app_id = 5").get().n, 1);
+  });
+
+  it("takes an answer that carries everything at once, with the longest arguments", async () => {
+    const run = { soc: "x".repeat(40), osBuild: "y".repeat(40), ramMb: 100000, sizeMode: "custom", sizePercent: 1000, drawnW: 16384, drawnH: 16384, givenW: 16384, givenH: 16384, recommendedW: 16384, recommendedH: 16384, fpsMedian: 120, fpsLow: 120, fpsTarget: 120, fpsSamples: 86400, slowestStretch: 86400, peakMb: 100000, minFreeMb: 100000, startupS: 3600, runSeconds: 86400 };
+    const full = goodMessage({ verdict: "fails", game: "g".repeat(32), model: "m".repeat(40), codename: "c".repeat(40), discord: "d".repeat(40), report: "waiting", framePlugin: true,
+      issues: ["no_image", "flat_window", "closes", "stuck_loading", "no_controls", "no_sound", "no_online", "slow", "no_passthrough", "visual", "other"],
+      perf: { seconds: 86400, held: 86400, target: 120 }, run, launch: { args: "x".repeat(120), source: "player" } });
+    assert.equal((await worker.fetch(post(full), env)).status, 204);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM vote_launch").get().n, 1);
+  });
+
+  it("adds the tables of the arguments by their migration, which runs twice without harm", async () => {
+    db.exec("DROP TABLE vote_launch; DROP TABLE vote_launch_test");
+    for (let i = 0; i < 2; i++) db.exec(readFileSync(new URL("./migrations/0033_vote_launch.sql", import.meta.url), "utf8"));
+    assert.equal((await worker.fetch(post(goodMessage({ launch: { args: "-vr", source: "steam" } })), env)).status, 204);
+    assert.equal((await worker.fetch(post(goodMessage({ launch: { args: "", source: "player" } }), "/test/vote"), env)).status, 204);
+    assert.equal(db.prepare("SELECT args FROM vote_launch").get().args, "-vr");
+    assert.equal(db.prepare("SELECT args FROM vote_launch_test").get().args, "");
+  });
+
   it("keeps the day a line began, and a renewed answer does not move it", async () => {
     const today = new Date().toISOString().slice(0, 10);
     assert.equal((await worker.fetch(post(goodMessage()), env)).status, 204);

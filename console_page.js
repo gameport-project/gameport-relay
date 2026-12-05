@@ -373,6 +373,12 @@ details.reason.fold[open] > summary { border-bottom:1px solid var(--line); margi
 .notice-add { align-items:stretch; }
 .stack input, .stack textarea { font:inherit; color:inherit; background:rgba(255,255,255,.06); border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
 .pill { display:inline-flex; align-items:center; gap:6px; padding:2px 10px; border-radius:999px; font-size:13px; font-weight:600; background:rgba(255,255,255,.08); border:1px solid var(--line); }
+.pill.launch { font-weight:500; }
+.launch-default { display:flex; flex-direction:column; gap:8px; border-top:1px solid var(--line); padding-top:8px; }
+.launch-default .tgl-row { cursor:default; }
+.launch-edit { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.launch-edit .field { flex:1; min-width:220px; width:auto; }
+.btn.with-icon { display:inline-flex; align-items:center; gap:8px; }
 .pill.v-works { color:#4cc38a; } .pill.v-offline_only { color:#f0b24a; } .pill.v-fails { color:#ef6b6b; } .pill.v-none { color:var(--muted); font-weight:500; }
 .todo { display:inline-flex; align-items:center; gap:6px; color:var(--warn); font-weight:600; font-size:13px; }
 .todo::before { content:""; width:9px; height:9px; border-radius:50%; background:var(--warn); }
@@ -461,9 +467,15 @@ var FR = {
   "Report refused": "Rapport refusé", "The relay would not take the report": "Le relais n'a pas pris le rapport", "No report": "Aucun rapport",
   "None was made: the game is not installed, or the report is too large": "Aucun n'a été fait : le jeu n'est pas installé, ou le rapport est trop gros",
   "Declared by the app, unless the player chose otherwise": "Déclaré par l'app, sauf si le joueur a choisi autrement",
-  "What the app is told about each game. It reads this once a day and when it patches a game, and applies it where the player left the choice on automatic. A game is added from its own page.": "Ce que l'app sait de chaque jeu. Elle le lit une fois par jour et quand elle patche un jeu, et l'applique là où le joueur a laissé le choix sur automatique. Un jeu s'ajoute depuis sa propre page.",
+  "What the app is told about each game. It reads this again within about 10 minutes, when GamePort or a game page opens, and applies it where the player left the choice on automatic. A game is added from its own page.": "Ce que l'app sait de chaque jeu. Elle le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu, et l'applique là où le joueur a laissé le choix sur automatique. Un jeu s'ajoute depuis sa propre page.",
   "No game has a setting.": "Aucun jeu n'a de réglage.", "Passthrough declared": "Passthrough déclaré", "Compatibility": "Compatibilité",
   "Settings sent to the app: passthrough declared": "Réglages envoyés à l'app : passthrough déclaré", "Settings sent to the app: none": "Réglages envoyés à l'app : aucun",
+  "Settings sent to the app: launch arguments": "Réglages envoyés à l'app : arguments de lancement", "Settings sent to the app: passthrough declared, launch arguments": "Réglages envoyés à l'app : passthrough déclaré, arguments de lancement",
+  "Launch arguments": "Arguments de lancement", "Arguments": "Arguments", "no argument": "aucun argument", "custom arguments": "arguments personnalisés", "unknown": "inconnu",
+  "No argument": "Aucun argument", "Only for VR games on headsets, unless the player chose otherwise": "Seulement pour les jeux VR sur les casques, sauf si le joueur a choisi autrement",
+  "A player counts once for each set of arguments they answered with.": "Un joueur compte une fois pour chaque jeu d'arguments avec lequel il a répondu.",
+  "Chosen by the player": "Choisis par le joueur", "From GamePort's list": "Venus de la liste de GamePort", "From Steam's launch options": "Venus des options de lancement de Steam", "No argument was given": "Aucun argument n'a été donné",
+  "Type arguments, or use No argument.": "Saisir des arguments, ou utiliser Aucun argument.",
   "No reason yet: add one first, then a game can be marked as incompatible.": "Aucune raison pour l'instant : en ajouter une d'abord, puis un jeu pourra être marqué comme incompatible.",
   "Add a reason": "Ajouter une raison", "Change the reason": "Changer la raison", "Mark as incompatible": "Marquer comme incompatible", "Make compatible": "Rendre compatible", "Taken off the list": "Retiré de la liste",
   "Incompatible: shown as such in the app and on the site": "Incompatible : affiché comme tel dans l'app et sur le site", "Compatibility: not marked as incompatible": "Compatibilité : non marqué comme incompatible",
@@ -611,9 +623,12 @@ var FR_RULES = [
   [/ fixed (.+), was (.+)/g, " corrigé $1, était $2"], [/\\bFixed (.+), was (.+)/g, "Corrigé $1, était $2"],
   [/\\bDelete this vote\\?/g, "Supprimer ce vote ?"], [/\\bThis changes the real votes at once\\./g, "Cela change les vrais votes immédiatement."],
   [/\\bChange a vote of (.+): (.+) becomes (.+)\\. The problems ticked by the player are removed\\./g, "Modifier un vote de $1 : $2 devient $3. Les problèmes cochés par le joueur sont retirés."],
-  [/\\bDeclare the passthrough for (.+)\\. The app reads it once a day, and when it patches a game\\./g, "Déclarer le passthrough pour $1. L'app le lit une fois par jour, et quand elle patche un jeu."],
-  [/\\bStop declaring the passthrough for (.+)\\. The app reads it once a day, and when it patches a game\\./g, "Arrêter de déclarer le passthrough pour $1. L'app le lit une fois par jour, et quand elle patche un jeu."],
-  [/\\bRemove the (.+) setting of app (\\d+)/g, "Retirer le réglage $1 de l'app $2"], [/\\bTake (.+) off the incompatible list\\./g, "Retirer $1 de la liste des incompatibles."],
+  [/\\bDeclare the passthrough for (.+)\\. The app reads it again within about 10 minutes, when GamePort or a game page opens\\./g, "Déclarer le passthrough pour $1. L'app le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu."],
+  [/\\bStop declaring the passthrough for (.+)\\. The app reads it again within about 10 minutes, when GamePort or a game page opens\\./g, "Arrêter de déclarer le passthrough pour $1. L'app le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu."],
+  [/\\bRemove the (.+) setting of app (\\d+)/g, "Retirer le réglage $1 de l'app $2"],
+  [/\\bGive (.+) these launch arguments: (.+)\\. The app reads it again within about 10 minutes, when GamePort or a game page opens\\./g, "Donner à $1 ces arguments de lancement : $2. L'app le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu."],
+  [/\\bStart (.+) with no argument at all\\. The app reads it again within about 10 minutes, when GamePort or a game page opens\\./g, "Lancer $1 sans aucun argument. L'app le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu."],
+  [/\\bRemove the launch arguments of (.+)\\. The app reads it again within about 10 minutes, when GamePort or a game page opens\\./g, "Retirer les arguments de lancement de $1. L'app le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu."], [/\\bTake (.+) off the incompatible list\\./g, "Retirer $1 de la liste des incompatibles."],
   [/\\bMark as incompatible: (.+)\\. The app and the site show it at once\\./g, "Marquer comme incompatible : $1. L'app et le site l'affichent immédiatement."],
   [/\\bOnly on: (.+)/g, "Seulement sur : $1"], [/\\bIncompatible: (.+)/g, "Incompatible : $1"], [/\\bChange the reason for (.+)/g, "Changer la raison pour $1"],
   [/\\bSave the reason (.+)\\. Every game that names it shows these texts at once\\./g, "Enregistrer la raison $1. Tous les jeux qui la citent affichent ces textes immédiatement."], [/\\bDelete the reason (.+)/g, "Supprimer la raison $1"],
@@ -792,7 +807,64 @@ function loadDefaults() {
   }).catch(function () { state.defaults = {}; state.defaultRows = []; });
 }
 
-/** The block of the open game that says what the app is told about it. For now one setting: the game declares the headset's passthrough, which the app does when the player left the choice on automatic. */
+/** The arguments of a game as they are shown: the line itself, or the words for none, for a text the player typed (never sent) and for what is not known. */
+function launchText(args) {
+  return args === null || args === undefined ? "unknown" : args === "" ? "no argument" : args === "custom" ? "custom arguments" : args;
+}
+
+var LAUNCH_SOURCES = { player: "Chosen by the player", list: "From GamePort's list", steam: "From Steam's launch options", none: "No argument was given" };
+
+/** The arguments a vote was cast with, as a short pill, where they came from in its tooltip. Nothing for a vote that does not say. */
+function launchPill(launch) {
+  return launch ? el("span", { class: "pill launch", text: launchText(launch.args), title: LAUNCH_SOURCES[launch.source] || "" }) : document.createTextNode("");
+}
+
+/** The answers of the open game by the arguments they were given with, for the device picked: how many work, work offline only and do not work. Nothing when no answer ever said its arguments. */
+function launchCard(entries) {
+  var rows = {};
+  (entries || []).forEach(function (e) {
+    if (state.device !== "all" && e.device !== state.device) return;
+    var key = JSON.stringify(e.args);
+    var row = rows[key] || (rows[key] = { args: e.args, works: 0, offline_only: 0, fails: 0 });
+    row[e.verdict]++;
+  });
+  var total = function (r) { return r.works + r.offline_only + r.fails; };
+  var list = Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (a, b) { return (a.args === null) - (b.args === null) || total(b) - total(a); });
+  if (!list.some(function (r) { return r.args !== null; })) return document.createTextNode("");
+  var table = el("table", {}, [el("thead", {}, [el("tr", {}, ["Arguments", "Works", "Offline only", "Does not work"].map(function (h) { return el("th", { text: h }); }))])]);
+  var body = el("tbody");
+  list.forEach(function (r) {
+    body.appendChild(el("tr", {}, [el("td", {}, [el("span", { class: "pill launch", text: launchText(r.args) })])].concat(["works", "offline_only", "fails"].map(function (verdict) {
+      return el("td", {}, [el("span", { class: "count" + (r[verdict] ? "" : " zero") }, [el("span", { class: "dot d-" + verdict }), document.createTextNode(String(r[verdict]))])]);
+    }))));
+  });
+  table.appendChild(body);
+  return card("Launch arguments", [el("p", { class: "muted", text: "A player counts once for each set of arguments they answered with." }), el("div", { class: "scroll" }, [table])]);
+}
+
+/** The field of the arguments the app is told to start the open game with: a text, "no argument at all", or nothing (taken away). */
+function launchDefault(g) {
+  var value = (state.defaults[g.appid] || {}).launch_args;
+  var input = el("input", { type: "text", class: "field", "aria-label": "Launch arguments", placeholder: "-vrmode oculus", maxlength: "120", autocomplete: "off", spellcheck: "false" });
+  input.value = value || "";
+  var write = function (wanted, question) {
+    if (!confirmWrite(question + ". The app reads it again within about 10 minutes, when GamePort or a game page opens.")) return;
+    call("/console/api/game-default-set", { appId: g.appid, setting: "launch_args", value: wanted }).then(function () { toast(wanted === null ? "Removed" : "Saved"); loadDefaults(); }).catch(function (e) { toast(e.message, true); });
+  };
+  var save = textButton(ICON_HANDLED, "Save", "", function () {
+    var typed = input.value.trim();
+    if (!typed) { toast("Type arguments, or use No argument.", true); return; }
+    write(typed, "Give " + g.name + " these launch arguments: " + typed);
+  });
+  var none = textButton(ICON_NONE, "No argument", "", function () { write("", "Start " + g.name + " with no argument at all"); });
+  var remove = value === undefined ? null : textButton(ICON_TRASH, "Remove", "danger", function () { write(null, "Remove the launch arguments of " + g.name); });
+  return el("div", { class: "launch-default" }, [
+    el("div", { class: "tgl-row" }, [el("span", {}, [document.createTextNode("Launch arguments"), el("small", { class: "muted", text: "Only for VR games on headsets, unless the player chose otherwise" })]), value === undefined ? null : el("span", { class: "pill launch", text: launchText(value) })]),
+    el("div", { class: "launch-edit" }, [input, save, none, remove]),
+  ]);
+}
+
+/** The block of the open game that says what the app is told about it: that the game declares the headset's passthrough, and the arguments to start it with. The app applies both where the player did not choose. */
 function drawGameDefaults() {
   var g = state.current;
   var holder = document.getElementById("game-defaults");
@@ -806,15 +878,17 @@ function drawGameDefaults() {
   toggle.checked = on;
   toggle.addEventListener("change", function () {
     var wanted = toggle.checked;
-    if (!confirmWrite((wanted ? "Declare the passthrough for " : "Stop declaring the passthrough for ") + g.name + ". The app reads it once a day, and when it patches a game.")) { toggle.checked = !wanted; return; }
+    if (!confirmWrite((wanted ? "Declare the passthrough for " : "Stop declaring the passthrough for ") + g.name + ". The app reads it again within about 10 minutes, when GamePort or a game page opens.")) { toggle.checked = !wanted; return; }
     toggle.disabled = true;
     call("/console/api/game-default-set", { appId: g.appid, setting: "passthrough", value: wanted ? "on" : null }).then(function () { toast("Saved"); loadDefaults(); }).catch(function (e) { toggle.checked = !wanted; toggle.disabled = false; toast(e.message, true); });
   });
   // Folded like the blocks around it, with the line saying where the game stands; it stays open after a change, so the result is seen.
+  var told = [on ? "passthrough declared" : null, (state.defaults[g.appid] || {}).launch_args === undefined ? null : "launch arguments"].filter(Boolean);
   var box = el("details", { class: "incompat" }, [
-    el("summary", { text: on ? "Settings sent to the app: passthrough declared" : "Settings sent to the app: none" }),
+    el("summary", { text: "Settings sent to the app: " + (told.join(", ") || "none") }),
     el("div", { class: "add stack" }, [
       el("label", { class: "tgl-row" }, [el("span", {}, [document.createTextNode("Passthrough"), el("small", { class: "muted", text: "Declared by the app, unless the player chose otherwise" })]), toggle]),
+      launchDefault(g),
     ]),
   ]);
   box.open = wasOpen;
@@ -833,7 +907,7 @@ function drawDefaults() {
   var panel = document.getElementById("detail");
   panel.textContent = "";
   panel.appendChild(el("h2", { text: "Game settings (" + (state.env === "prod" ? "production" : "test") + ")" }));
-  panel.appendChild(el("p", { class: "muted", text: "What the app is told about each game. It reads this once a day and when it patches a game, and applies it where the player left the choice on automatic. A game is added from its own page." }));
+  panel.appendChild(el("p", { class: "muted", text: "What the app is told about each game. It reads this again within about 10 minutes, when GamePort or a game page opens, and applies it where the player left the choice on automatic. A game is added from its own page." }));
   if (!state.defaultRows.length) {
     panel.appendChild(el("p", { class: "muted", text: "No game has a setting." }));
     return;
@@ -841,11 +915,11 @@ function drawDefaults() {
   var table = el("table", {}, [el("thead", {}, [el("tr", {}, ["Game", "Setting", "Since", ""].map(function (h) { return el("th", { text: h }); }))])]);
   var body = el("tbody");
   state.defaultRows.forEach(function (row) {
-    var remove = el("button", { type: "button", class: "btn danger", text: "Remove", onclick: function () {
+    var remove = textButton(ICON_TRASH, "Remove", "danger", function () {
       if (!confirmWrite("Remove the " + row.setting + " setting of app " + row.appId + ".")) return;
       call("/console/api/game-default-set", { appId: row.appId, setting: row.setting, value: null }).then(function () { toast("Removed"); loadDefaults(); }).catch(function (e) { toast(e.message, true); });
-    } });
-    body.appendChild(el("tr", {}, [el("td", {}, [gameLink(row.appId)]), el("td", { text: row.setting === "passthrough" ? "Passthrough declared" : row.setting + ": " + row.value }), el("td", { text: formatDay(row.updated) }), el("td", {}, [remove])]));
+    });
+    body.appendChild(el("tr", {}, [el("td", {}, [gameLink(row.appId)]), row.setting === "launch_args" ? el("td", {}, [el("span", { text: "Launch arguments" }), document.createTextNode(" "), el("span", { class: "pill launch", text: launchText(row.value) })]) : el("td", { text: row.setting === "passthrough" ? "Passthrough declared" : row.setting + ": " + row.value }), el("td", { text: formatDay(row.updated) }), el("td", {}, [remove])]));
   });
   table.appendChild(body);
   panel.appendChild(el("div", { class: "scroll" }, [table]));
@@ -1680,6 +1754,7 @@ function loadVotes() {
   call("/console/api/votes?env=" + state.env + "&appId=" + state.current.appid).then(function (data) {
     state.votes = data.votes;
     state.synth = data.synth;
+    state.launches = data.launches || [];
     state.deviceChoices = data.deviceChoices || [];
     drawDetail();
   }).catch(function (e) { toast(e.message, true); });
@@ -1998,6 +2073,12 @@ var ICON_DOWNLOAD = ["M12 4v11", "M7 11l5 5 5-5", "M5 20h14"];
 var ICON_TRASH = ["M4 7h16", "M9 7V4h6v3", "M6 7l1 13h10l1-13", "M10 11v6", "M14 11v6"];
 var ICON_HANDLED = ["M4 12.5l5 5L20 6.5"];
 var ICON_REOPEN = ["M3 12a9 9 0 109-9", "M3 4v5h5"];
+var ICON_NONE = ["M12 3a9 9 0 100 18 9 9 0 000-18", "M5.6 5.6l12.8 12.8"];
+
+/** An outlined button with an icon before its words. [kind] is a variant of the button ("danger") or empty. */
+function textButton(paths, label, kind, onclick) {
+  return el("button", { type: "button", class: "btn with-icon" + (kind ? " " + kind : ""), onclick: onclick }, [iconSvg(paths, 16, ""), el("span", { text: label })]);
+}
 
 /** A round button that holds an icon alone: its words are the tooltip and the label read aloud. [kind] is a variant of the button ("fill", "danger") or empty. */
 function iconButton(paths, label, kind, onclick) {
@@ -2034,7 +2115,7 @@ function answersTable(votes, kind) {
     var shown = v.fixed ? { verdict: "works", offline: false } : v;
     body.appendChild(el("tr", {}, [
       el("td", { class: "icon-cell" }, [answerPill(shown), v.fixed ? el("small", { class: "muted", text: " fixed " + formatDay(v.fixed) + ", was " + ANSWERS[v.verdict] }) : null]),
-      el("td", {}, [gameLink(v.appId)]),
+      el("td", {}, [gameLink(v.appId), v.launch ? el("div", {}, [launchPill(v.launch)]) : null]),
       kind === "player" ? null : el("td", {}, [playerLink(v.voter, v.label, true)]),
       kind === "device" ? null : el("td", {}, [document.createTextNode(v.device), modelLine(v)]),
       // On the page of a player, a game they answered more than once shows the transition (✗ 0.9.1 → ✓ 0.9.4-alpha.13) in place of the version of the last answer, which it ends with.
@@ -3122,6 +3203,7 @@ function drawDetail() {
   panel.appendChild(overview);
   panel.appendChild(el("div", { id: "controllers-card" }));
   drawControllers();
+  panel.appendChild(launchCard(state.launches));
 
   panel.appendChild(el("div", { id: "incompat" }));
   drawIncompatible();
@@ -3365,6 +3447,7 @@ function row(v) {
         : el("span", { class: "ver", title: "Version of GamePort that sent this vote: opens every answer of this version" }, [document.createTextNode("- "), versionLink(v.app)])]),
       codes.length ? issuePills(codes) : document.createTextNode(""),
       v.reportState ? el("div", { class: "report-state" }, [reportPill(v.reportState)]) : document.createTextNode(""),
+      v.launch ? el("div", { class: "report-state" }, [launchPill(v.launch)]) : document.createTextNode(""),
       (v.perfSeconds || v.run) ? el("div", { class: "report-state" }, [perfPill(v)]) : document.createTextNode(""),
       trailLine(v),
       el("div", { class: "vote-meta" }, details.map(function (piece, i) {

@@ -14,7 +14,7 @@ import { DEVICE_CHOICES, deviceName as nameOf, knownModel, searchModels } from "
 import { ISSUE_SET } from "./issues.js";
 import { consolePage } from "./console_page.js";
 import { notifyVote } from "./notify.js";
-import { GAME_SETTINGS, HISTORY, RUN_COLUMNS, RUN_FIGURES, WORKS_CODE, controllerMappings, deviceName, readReport, readTurns, thisHour, voterHash } from "./worker.js";
+import { GAME_SETTINGS, HISTORY, LAUNCHES, RUN_COLUMNS, RUN_FIGURES, UNKNOWN_LAUNCH, WORKS_CODE, cleanLaunchArgs, controllerMappings, deviceName, readReport, readTurns, thisHour, voterHash } from "./worker.js";
 
 const VERDICTS = new Set(["works", "offline_only", "fails"]);
 const DEVICES = new Set(["quest", "pico", "phone", "tablet", "other"]);
@@ -165,6 +165,48 @@ function fromThePage(request) {
   return origin !== null && origin === new URL(request.url).origin;
 }
 
+/**
+ * The arguments of the answers that match [where] (about the alias v of the votes), one line per answer that said them, oldest first. Only the lines of a player who still has an answer
+ * for the game. A database that has not had migration 0033 has none.
+ */
+async function launchLines(env, table, where, binds) {
+  try {
+    const rows = (await env.DB.prepare(
+      `SELECT l.app_id AS appId, l.voter, l.voted_at AS votedAt, l.app, l.device, l.verdict, l.args, l.source FROM ${LAUNCHES[table]} l JOIN ${table} v ON v.app_id = l.app_id AND v.voter = l.voter ` +
+      `WHERE ${where} ORDER BY l.id DESC LIMIT ${MAX_HISTORY_LINES}`,
+    ).bind(...binds).all()).results;
+    return rows.reverse();
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Gives each vote the arguments it was cast with, as `launch`: the last line of its player and game, when it is of the same version of GamePort and not older than the answer. Else
+ * nothing: the answer that counts came without them (an older app, or added by hand), and what an earlier one said is not told as its own.
+ */
+function withLaunch(votes, lines) {
+  const last = new Map(lines.map((line) => [`${line.appId} ${line.voter}`, line]));
+  return votes.map((vote) => {
+    const line = last.get(`${vote.appId} ${vote.voter}`);
+    return line && line.source !== UNKNOWN_LAUNCH && line.app === vote.app && line.votedAt.slice(0, 10) >= vote.updated ? { ...vote, launch: { args: line.args, source: line.source } } : vote;
+  });
+}
+
+/**
+ * What the table of the arguments of one game counts: one entry for each player and arguments, with the last answer they gave with them, so a player who failed without an argument and
+ * works with it shows on both lines. The answer that counts is told as it is now (the console may have changed it, and one marked as fixed counts as works); without arguments of its
+ * own it goes under null, as the lines of the answers that said none do. Empty when no answer of the game ever said any. No player is named.
+ */
+function launchAnswers(votes, lines) {
+  if (!lines.length) return [];
+  const entries = new Map();
+  const put = (voter, args, device, verdict) => entries.set(JSON.stringify([voter, args]), { args, device, verdict });
+  for (const line of lines) put(line.voter, line.source === UNKNOWN_LAUNCH ? null : line.args, line.device, line.verdict);
+  for (const vote of votes) put(vote.voter, vote.launch?.args ?? null, vote.device, vote.fixed ? "works" : vote.verdict);
+  return [...entries.values()];
+}
+
 async function list(url, env) {
   const table = TABLES[url.searchParams.get("env")];
   const appId = Number(url.searchParams.get("appId"));
@@ -212,7 +254,9 @@ async function list(url, env) {
   } catch {
     // No table for it yet.
   }
-  return json(200, { synth, deviceChoices: DEVICE_CHOICES, votes: rows.map((row) => ({ ...row, ...(runs.has(row.voter) ? { run: runs.get(row.voter) } : {}), offline: row.offline === 1, deviceName: nameOf(row.model, row.codename, row.device), ...(trails.has(row.voter) ? { trail: trails.get(row.voter).map(({ voter, ...line }) => line) } : {}) })) });
+  const lines = await launchLines(env, table, "v.app_id = ?", [appId]);
+  const votes = withLaunch(rows, lines);
+  return json(200, { synth, deviceChoices: DEVICE_CHOICES, launches: launchAnswers(votes, lines), votes: votes.map((row) => ({ ...row, ...(runs.has(row.voter) ? { run: runs.get(row.voter) } : {}), offline: row.offline === 1, deviceName: nameOf(row.model, row.codename, row.device), ...(trails.has(row.voter) ? { trail: trails.get(row.voter).map(({ voter, ...line }) => line) } : {}) })) });
 }
 
 async function add(message, env, table, environment, ctx, origin) {
@@ -279,6 +323,11 @@ async function remove(message, env, table, environment) {
   if (!row) return json(404, { error: "no such vote" });
   // Every answer of the player for the game goes, not only the last: a vote removed (spam, a test) must not count in the history either.
   await env.DB.prepare(`DELETE FROM ${HISTORY[table]} WHERE app_id = ? AND voter = ?`).bind(message.appId, message.voter).run();
+  try {
+    await env.DB.prepare(`DELETE FROM ${LAUNCHES[table]} WHERE app_id = ? AND voter = ?`).bind(message.appId, message.voter).run();
+  } catch {
+    // No table for the arguments yet (migration 0033).
+  }
   log("remove", { env: environment, appId: message.appId, voter: message.voter, was: { verdict: row.verdict, device: row.device, fixed: row.fixed } });
   return json(200, { ok: true });
 }
@@ -451,7 +500,8 @@ async function player(url, env) {
       // No table for it yet (migration 0022).
     }
   }
-  return json(200, { voter, label: shown, votes: votes.map((row) => ({ ...row, offline: row.offline === 1, deviceName: nameOf(row.model, row.codename, row.device), ...(trails.has(row.appId) ? { trail: trails.get(row.appId) } : {}) })), reports });
+  const launched = withLaunch(votes, await launchLines(env, table, "v.voter = ?", [voter]));
+  return json(200, { voter, label: shown, votes: launched.map((row) => ({ ...row, offline: row.offline === 1, deviceName: nameOf(row.model, row.codename, row.device), ...(trails.has(row.appId) ? { trail: trails.get(row.appId) } : {}) })), reports });
 }
 
 /** The answers that match [where] (about the alias v), newest first, each with the name of its player: the developer's, else the Discord name the player typed. */
@@ -470,7 +520,7 @@ async function votesWhere(environment, where, binds, env) {
   } catch {
     rows = (await read(false)).results;
   }
-  return rows.map((row) => ({ ...row, label: row.label ?? null, offline: row.offline === 1, deviceName: nameOf(row.model, row.codename, row.device) }));
+  return withLaunch(rows, await launchLines(env, table, where, binds)).map((row) => ({ ...row, label: row.label ?? null, offline: row.offline === 1, deviceName: nameOf(row.model, row.codename, row.device) }));
 }
 
 /**
@@ -1011,7 +1061,8 @@ async function listDefaults(url, env) {
   const table = DEFAULTS_TABLES[url.searchParams.get("env")];
   if (!table) return json(400, { error: "bad env" });
   const rows = (await env.DB.prepare(`SELECT app_id AS appId, setting, value, updated FROM ${table} ORDER BY app_id, setting`).all()).results;
-  return json(200, { settings: Object.fromEntries(Object.entries(GAME_SETTINGS).map(([name, values]) => [name, [...values]])), games: rows });
+  // The words a setting takes, or "text" for one that takes a text.
+  return json(200, { settings: Object.fromEntries(Object.entries(GAME_SETTINGS).map(([name, values]) => [name, values instanceof Set ? [...values] : "text"])), games: rows });
 }
 
 /** Gives a game a setting for the app, or takes it away with a null value: the app and the site read it at once, for every player. */
@@ -1024,11 +1075,13 @@ async function setDefault(message, env, _table, environment) {
     log("game-default-clear", { env: environment, appId: message.appId, setting: message.setting });
     return json(200, { ok: true });
   }
-  if (typeof message.value !== "string" || !GAME_SETTINGS[message.setting].has(message.value)) return json(400, { error: "bad value" });
+  // The arguments are a text typed here: its spaces are tidied before the check. An empty one is a value ("no argument at all"); taking the setting away is a null.
+  const value = message.setting === "launch_args" ? cleanLaunchArgs(message.value) : message.value;
+  if (typeof value !== "string" || !GAME_SETTINGS[message.setting].has(value)) return json(400, { error: "bad value" });
   const today = new Date().toISOString().slice(0, 10);
   await env.DB.prepare(`INSERT INTO ${table} (app_id, setting, value, updated) VALUES (?, ?, ?, ?) ON CONFLICT (app_id, setting) DO UPDATE SET value = excluded.value, updated = excluded.updated`)
-    .bind(message.appId, message.setting, message.value, today).run();
-  log("game-default-set", { env: environment, appId: message.appId, setting: message.setting, value: message.value });
+    .bind(message.appId, message.setting, value, today).run();
+  log("game-default-set", { env: environment, appId: message.appId, setting: message.setting, value });
   return json(200, { ok: true });
 }
 
