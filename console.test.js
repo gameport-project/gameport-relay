@@ -806,6 +806,24 @@ describe("the state of the report in the console", () => {
   });
 });
 
+describe("the measured runs of the console", () => {
+  it("gives every measured answer with its headset and the latest run of its player, and no player", async () => {
+    const answer = (voter, held) => db.prepare("INSERT INTO vote_history (app_id, voter, verdict, app, game, device, updated, perf_seconds, perf_held, perf_target) VALUES (5, ?, 'works', '0.9.7', '1', 'quest', '2026-12-07', 600, ?, 90)").run(voter, held);
+    answer("aaaaaaaaaaaa", 540);
+    answer("bbbbbbbbbbbb", 300);
+    const run = (percent) => db.prepare("INSERT INTO run_figures (app_id, voter, voted_at, verdict, app, device, size_mode, size_percent) VALUES (5, 'aaaaaaaaaaaa', '2026-12-07T10:00:00Z', 'works', '0.9.7', 'quest', 'custom', ?)").run(percent);
+    run(70);
+    run(80);
+    const response = await ask("/console/api/performance?env=prod");
+    const text = await response.text();
+    assert.ok(!text.includes("aaaaaaaaaaaa"));
+    const { lines } = JSON.parse(text);
+    assert.deepEqual(lines.map((l) => [l.perfHeld, l.run?.sizePercent ?? null]).sort(), [[300, null], [540, 80]]);
+    assert.equal((await ask("/console/api/performance?env=nope")).status, 400);
+    assert.equal((await ask("/console/prod/performance")).status, 200);
+  });
+});
+
 describe("what the developer tells the app about a game", () => {
   const setDefault = (body) => ask("/console/api/game-default-set", { method: "POST", body: { env: "prod", appId: 804530, setting: "passthrough", value: "on", ...body } });
   const publicList = async (path = "/game-defaults") => (await worker.fetch(new Request(`${ORIGIN}${path}`), env));

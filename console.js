@@ -208,6 +208,35 @@ function launchAnswers(votes, lines) {
   return [...entries.values()];
 }
 
+/**
+ * Every measured run of the set, for the page of the performances: for each player's current answer that carries how steady the game was, those seconds, the headset, and the figures of
+ * their latest run of the game on that family of device when they sent some. Nothing says which player a line is.
+ */
+async function performance(url, env) {
+  const environment = url.searchParams.get("env");
+  const table = TABLES[environment];
+  if (!table) return json(400, { error: "bad env" });
+  let rows;
+  try {
+    rows = (await env.DB.prepare(`SELECT app_id AS appId, voter, device, model, codename, updated, perf_seconds AS perfSeconds, perf_held AS perfHeld, perf_target AS perfTarget FROM ${table} WHERE perf_seconds > 0 ORDER BY app_id, updated`).all()).results;
+  } catch {
+    return json(200, { lines: [] });
+  }
+  const runs = new Map();
+  try {
+    const found = (await env.DB.prepare(`SELECT app_id AS appId, voter, device AS family, ${RUN_COLUMNS.map(([column, key]) => `${column} AS ${key}`).join(", ")} FROM ${RUN_FIGURES[table]} ORDER BY id`).all()).results;
+    for (const { appId, voter, family, ...figures } of found) runs.set(`${appId} ${voter} ${family}`, Object.fromEntries(Object.entries(figures).filter(([, value]) => value !== null)));
+  } catch {
+    // No table for it yet.
+  }
+  return json(200, {
+    lines: rows.map(({ voter, model, codename, ...row }) => {
+      const run = runs.get(`${row.appId} ${voter} ${row.device}`);
+      return { ...row, deviceName: groupName(row.device, model, codename), ...(run ? { run } : {}) };
+    }),
+  });
+}
+
 async function list(url, env) {
   const table = TABLES[url.searchParams.get("env")];
   const appId = Number(url.searchParams.get("appId"));
@@ -1089,7 +1118,7 @@ async function setDefault(message, env, _table, environment) {
 const WRITES = { "/console/api/game-default-set": setDefault, "/console/api/add": add, "/console/api/change": change, "/console/api/remove": remove, "/console/api/report-handled": handleReport, "/console/api/report-remove": removeReport, "/console/api/reports-purge": purgeReports, "/console/api/incompatible-set": setIncompatible, "/console/api/reason-set": setReason, "/console/api/reason-remove": removeReason, "/console/api/incompatible-remove": removeIncompatible, "/console/api/notice-set": setNotice, "/console/api/notice-remove": removeNotice,"/console/api/seen": seen, "/console/api/player-label": setLabel };
 
 /** The page answers at /console and at an address that names the set and what is open: /console/prod, /console/test/1125240, /console/prod/version/0.9.4, /console/prod/reports, /console/prod/news, /console/test/reasons. */
-const PAGE_PATH = /^\/console\/?$|^\/console\/(test|prod)(\/(\d{1,10}|reports|news|reasons|incompatible|notices|defaults|players|player\/[0-9a-f]{12}|version\/\d{1,3}\.\d{1,3}\.\d{1,3}(?:-alpha\.\d{1,5})?|device\/[\w%.\-:]{1,80}))?\/?$/;
+const PAGE_PATH = /^\/console\/?$|^\/console\/(test|prod)(\/(\d{1,10}|reports|news|reasons|incompatible|notices|defaults|players|performance|player\/[0-9a-f]{12}|version\/\d{1,3}\.\d{1,3}\.\d{1,3}(?:-alpha\.\d{1,5})?|device\/[\w%.\-:]{1,80}))?\/?$/;
 
 /** The routes of the console. Returns a response, or null when the path is not one of the console's. */
 export async function handleConsole(request, env, ctx) {
@@ -1111,6 +1140,7 @@ export async function handleConsole(request, env, ctx) {
         },
       });
     }
+    if (url.pathname === "/console/api/performance") return request.method === "GET" ? await performance(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/votes") return request.method === "GET" ? await list(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/controllers") return request.method === "GET" ? await controllersOf(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/models") return request.method === "GET" ? json(200, { models: searchModels(url.searchParams.get("q")) }) : json(405, { error: "use GET" });

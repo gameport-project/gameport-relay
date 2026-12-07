@@ -367,6 +367,17 @@ details.fold.entry > .notice-field { margin-bottom:12px; }
 .incompat-body > .new-message-block { margin-bottom:0; }
 .new-message { display:flex; gap:12px; align-self:stretch; }
 .new-message[hidden] { display:none; }
+.perf-sum img { width:22px; height:32px; object-fit:cover; border-radius:4px; flex:none; }
+.perf-steady { display:inline-flex; align-items:center; gap:10px; }
+.perf-steady .pad-track { width:160px; }
+.perf-steady b { min-width:46px; text-align:right; font-variant-numeric:tabular-nums; }
+.smooth-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 60px; align-items:center; gap:10px; margin:6px 0; font-size:14px; } .smooth-row b { text-align:right; }
+.gcard[hidden] { display:none; }
+.pad-bar.perf-good { background:#4cc38a; } .pad-bar.perf-ok { background:#f0b24a; } .pad-bar.perf-bad { background:#ef6b6b; }
+.perf-lines { display:flex; flex-direction:column; gap:8px; padding-left:26px; }
+.perf-line { display:grid; grid-template-columns:minmax(80px,120px) 52px minmax(120px,180px) auto 70px auto; align-items:center; justify-content:start; gap:12px; font-size:14px; }
+.perf-line .pad-track { width:110px; } .perf-line .perf-badge { white-space:nowrap; }
+.perf-players { width:80px; text-align:right; }
 .pad-tile { display:flex; align-items:center; gap:10px; width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.04); color:inherit; font:inherit; text-align:left; cursor:pointer; }
 .pad-tile:hover, .pad-tile:focus-visible { border-color:rgba(255,255,255,.45); background:rgba(255,255,255,.1); }
 .pad-name { font-weight:600; }
@@ -442,6 +453,7 @@ a.btn { display:inline-flex; align-items:center; text-decoration:none; }
     <a class="banner-btn" id="news" href="/console/test/news"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>What is new<span class="badge" id="news-count" hidden></span></a>
     <a class="banner-btn" id="players" href="/console/test/players"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 2 4.5 5"/></svg>Players</a>
     <a class="banner-btn" id="incompatible" href="/console/test/incompatible"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Incompatible games</a>
+    <a class="banner-btn" id="performance" href="/console/test/performance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1116 0"/><path d="M12 17l4-5"/></svg>Performance</a>
     <a class="banner-btn" id="notices" href="/console/test/notices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Messages on a game</a>
     <a class="banner-btn" id="defaults" href="/console/test/defaults"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Game settings</a>
   </nav>
@@ -508,7 +520,7 @@ var FR = {
   "Identifier, e.g. anti-tamper": "Identifiant, par ex. anti-tamper", "Explanation, for any reader": "Explication, pour tout lecteur", "Title": "Titre", "Save the reason": "Enregistrer la raison", "Blocks the game": "Bloque le jeu", "Warns only": "Prévient seulement",
   "New reason, or change one by its identifier": "Nouvelle raison, ou en modifier une par son identifiant", "English": "Anglais", "Français": "Français", "No reason yet.": "Aucune raison pour l'instant.",
   "Games still name this reason": "Des jeux citent encore cette raison", "The first 200 are listed": "Les 200 premiers sont listés", "not in the catalog": "pas dans le catalogue", "Not in the catalog": "Pas dans le catalogue",
-  "Messages: none": "Messages : aucun", "New message": "Nouveau message", "The same mapping counts as one whatever the device, the most used first. Hover one to see it drawn.": "Un même mapping compte pour un quel que soit l'appareil, le plus utilisé d'abord. En survoler un le dessine.", "Left controller": "Manette gauche", "Right controller": "Manette droite", "Reaches no button:": "Sans bouton :", "In colour: a button given something else than its own control.": "En couleur : un bouton qui reçoit autre chose que sa propre commande.",   "Expand all": "Tout déplier", "Collapse all": "Tout replier", "Filter the list by game name or app id": "Filtrer la liste par nom de jeu ou identifiant",
+  "Messages: none": "Messages : aucun", "New message": "Nouveau message", "Smoothness": "Fluidité", "With the default image: the games that hold their frame rate at least 90 % of the time": "Avec l'image par défaut : les jeux qui tiennent leur fréquence au moins 90 % du temps", "Least smooth": "Les moins fluides", "All performances": "Toutes les performances", "No measure yet.": "Aucune mesure pour l'instant.", "Filter the games by name": "Filtrer les jeux par nom", "The same mapping counts as one whatever the device, the most used first. Hover one to see it drawn.": "Un même mapping compte pour un quel que soit l'appareil, le plus utilisé d'abord. En survoler un le dessine.", "Left controller": "Manette gauche", "Right controller": "Manette droite", "Reaches no button:": "Sans bouton :", "In colour: a button given something else than its own control.": "En couleur : un bouton qui reçoit autre chose que sa propre commande.",   "Expand all": "Tout déplier", "Collapse all": "Tout replier", "Filter the list by game name or app id": "Filtrer la liste par nom de jeu ou identifiant",
   "Filter the messages by game, identifier or title": "Filtrer les messages par jeu, identifiant ou titre", "All devices": "Tous les appareils", "Information": "Information", "Warning": "Avertissement",
   "Messages on a game": "Messages sur un jeu", "Add the message": "Ajouter le message", "Also give this message to these games": "Donner aussi ce message à ces jeux", "Add to both sets": "Ajouter aux deux environnements",
   "Identifier (lowercase letters, digits, hyphens)": "Identifiant (minuscules, chiffres, tirets)", "Tone": "Ton", "Title (français)": "Titre (français)", "Title (English)": "Titre (anglais)",
@@ -797,6 +809,7 @@ function setEnv(env) {
     if (state.view === "reports") showLatestReports();
     else if (state.view === "news") showNews();
     else if (state.view === "defaults") showDefaults();
+    else if (state.view === "performance") showPerformance();
     else if (state.view === "notices") showNotices();
     else if (state.view === "players") showPlayers();
     else if (state.view === "home") showHome();
@@ -1612,7 +1625,7 @@ function majority(c) {
 function syncUrl() {
   document.body.setAttribute("data-view", state.view || "");
   if (!state.ready) return;
-  var tail = state.view === "player" && state.playerId ? "/player/" + state.playerId : state.view === "group" && state.groupKind ? "/" + state.groupKind + "/" + encodeURIComponent(state.groupValue) : state.view === "game" && state.current ? "/" + state.current.appid : state.view === "reports" || state.view === "news" || state.view === "reasons" || state.view === "incompatible" || state.view === "notices" || state.view === "defaults" || state.view === "players" ? "/" + state.view : "";
+  var tail = state.view === "player" && state.playerId ? "/player/" + state.playerId : state.view === "group" && state.groupKind ? "/" + state.groupKind + "/" + encodeURIComponent(state.groupValue) : state.view === "game" && state.current ? "/" + state.current.appid : state.view === "reports" || state.view === "news" || state.view === "reasons" || state.view === "incompatible" || state.view === "notices" || state.view === "defaults" || state.view === "players" || state.view === "performance" ? "/" + state.view : "";
   var path = "/console/" + state.env + tail + (state.onlyVoted ? "?voted" : "");
   if (location.pathname + location.search !== path) history.pushState(null, "", path);
 }
@@ -2046,6 +2059,154 @@ function perfTip(v, run, pct, target, level) {
  * How the game ran for the player who sent it, as one badge: a gauge icon in the colour of how steady it was (green from 90 %, orange from 70 %), the frame rate and the size of the image
  * next to it. The tooltip lays out everything measured (see [perfTip]). Nothing when the player sent neither.
  */
+/**
+ * The measures of every game, put together only when they can be compared: a combination is one headset, one frame rate to hold and one setting of the image (default, a percentage
+ * chosen, forced by an optimizer, or not said). Each game has its combinations, and [main] is the one it is ranked by: the default image with the most players, none when it was
+ * only measured with another setting. [device] keeps one headset only ("" for all).
+ */
+function perfGames(lines, device) {
+  var games = {};
+  lines.forEach(function (line) {
+    if (device && line.deviceName !== device) return;
+    var run = line.run || {};
+    var mode = run.sizeMode || "unknown";
+    var percent = mode === "custom" ? run.sizePercent || 0 : 0;
+    var game = games[line.appId] || (games[line.appId] = { appId: line.appId, combos: {} });
+    var key = [line.deviceName, line.perfTarget, mode, percent].join("|");
+    var combo = game.combos[key] || (game.combos[key] = { device: line.deviceName, target: line.perfTarget, mode: mode, percent: percent, players: 0, seconds: 0, held: 0, last: line });
+    combo.players++;
+    combo.seconds += line.perfSeconds;
+    combo.held += line.perfHeld;
+    if (line.updated >= combo.last.updated) combo.last = line;
+  });
+  return Object.keys(games).map(function (id) {
+    var game = games[id];
+    var combos = Object.keys(game.combos).map(function (key) { var c = game.combos[key]; c.share = Math.round(100 * c.held / c.seconds); return c; });
+    combos.sort(function (a, b) { return (a.mode === "default" ? 0 : 1) - (b.mode === "default" ? 0 : 1) || b.players - a.players || b.seconds - a.seconds; });
+    return { appId: game.appId, combos: combos, main: combos[0].mode === "default" ? combos[0] : null };
+  });
+}
+
+function perfSetting(c) {
+  if (c.mode === "default") return L("Default image", "Image par défaut");
+  if (c.mode === "custom") return L("Image at ", "Image à ") + c.percent + " %";
+  if (c.mode === "optimizer") return L("Forced by an optimizer", "Forcée par un optimiseur");
+  return L("Setting not said", "Réglage non précisé");
+}
+
+/** How steady a combination was, as a bar in the colour of how good it is, with its figure. */
+function perfBar(share) {
+  var fill = el("span", { class: "pad-bar perf-" + (share >= 90 ? "good" : share >= 70 ? "ok" : "bad") });
+  fill.style.width = Math.max(2, share) + "%";
+  return el("span", { class: "perf-steady" }, [el("span", { class: "pad-track" }, [fill]), el("b", { text: share + " %" })]);
+}
+
+/** One combination on a line: the headset, the frame rate to hold, the image, how steady, how many players, and the badge whose hover lays out the latest run. */
+function perfLine(c) {
+  return el("div", { class: "perf-line" }, [
+    el("span", { text: c.device }), el("span", { text: c.target + " Hz" }), el("span", { class: "muted", text: perfSetting(c) }),
+    perfBar(c.share), el("span", { class: "muted", text: c.players + (c.players === 1 ? " player" : " players") }), perfPill(c.last),
+  ]);
+}
+
+/**
+ * The card of the home about how smooth the games run, with the default image only: for each headset how many of its measured games hold their frame rate at least 90 % of the time,
+ * and the three least smooth games. It stays hidden while nothing was measured.
+ */
+function smoothnessCard(asked) {
+  var box = card("Smoothness", []);
+  box.hidden = true;
+  var env = state.env;
+  call("/console/api/performance?env=" + env).then(function (data) {
+    if (asked !== homeAsked || state.view !== "home" || state.env !== env) return;
+    var ranked = function (device) { return perfGames(data.lines, device).filter(function (g) { return g.main; }); };
+    if (!ranked("").length) return;
+    box.appendChild(el("small", { class: "muted", text: "With the default image: the games that hold their frame rate at least 90 % of the time" }));
+    var names = data.lines.map(function (l) { return l.deviceName; }).filter(function (n, i, all) { return all.indexOf(n) === i; });
+    names.map(function (name) {
+      var games = ranked(name);
+      return { name: name, total: games.length, smooth: games.filter(function (g) { return g.main.share >= 90; }).length };
+    }).filter(function (d) { return d.total; }).sort(function (a, b) { return b.total - a.total; }).forEach(function (d) {
+      var fill = el("span", { class: "pad-bar perf-good" });
+      fill.style.width = Math.round(100 * d.smooth / d.total) + "%";
+      box.appendChild(el("div", { class: "smooth-row" }, [el("span", { text: d.name }), el("span", { class: "pad-track" }, [fill]), el("b", { text: d.smooth + " / " + d.total })]));
+    });
+    var least = ranked("").filter(function (g) { return g.main.share < 90; }).sort(function (a, b) { return a.main.share - b.main.share; }).slice(0, 3);
+    if (least.length) {
+      box.appendChild(el("div", { class: "issues-label", text: "Least smooth" }));
+      least.forEach(function (g) {
+        box.appendChild(el("div", { class: "smooth-row" }, [gameLink(g.appId), el("span", { class: "muted", text: g.main.device + " \u00b7 " + g.main.target + " Hz" }), el("b", { text: g.main.share + " %" })]));
+      });
+    }
+    box.appendChild(el("div", {}, [textButton(ICON_GAUGE, "All performances", "", showPerformance)]));
+    box.hidden = false;
+  }).catch(function () {});
+  return box;
+}
+
+function showPerformance() {
+  state.current = null;
+  state.view = "performance";
+  drawGames();
+  var panel = document.getElementById("detail");
+  panel.textContent = "";
+  var env = state.env;
+  call("/console/api/performance?env=" + env).then(function (data) {
+    if (state.view !== "performance" || state.env !== env) return;
+    state.performance = data.lines;
+    drawPerformance();
+  }).catch(function (e) { toast(e.message, true); });
+}
+
+function drawPerformance() {
+  var panel = document.getElementById("detail");
+  panel.textContent = "";
+  panel.appendChild(el("h2", { text: "Performance (" + (state.env === "prod" ? "production" : "test") + ")" }));
+  var lines = state.performance || [];
+  if (!lines.length) { panel.appendChild(el("p", { class: "muted", text: "No measure yet." })); return; }
+  var names = lines.map(function (l) { return l.deviceName; }).filter(function (n, i, all) { return all.indexOf(n) === i; }).sort();
+  if (names.indexOf(state.perfDevice) < 0) state.perfDevice = "";
+  var labels = { "": L("All headsets", "Tous les casques") };
+  names.forEach(function (n) { labels[n] = n; });
+  var device = select([""].concat(names), state.perfDevice, labels);
+  device.className = "field";
+  device.addEventListener("change", function () { state.perfDevice = device.value; drawPerformance(); });
+  var order = select(["best", "worst"], state.perfOrder || "best", { best: L("Smoothest first", "Les plus fluides d'abord"), worst: L("Least smooth first", "Les moins fluides d'abord") });
+  order.className = "field";
+  order.addEventListener("change", function () { state.perfOrder = order.value; drawPerformance(); });
+  var games = perfGames(lines, state.perfDevice);
+  var way = state.perfOrder === "worst" ? -1 : 1;
+  games.sort(function (a, b) {
+    if (!a.main || !b.main) return (a.main ? 0 : 1) - (b.main ? 0 : 1);
+    return way * (b.main.share - a.main.share) || b.main.players - a.main.players;
+  });
+  var ranked = games.filter(function (g) { return g.main; });
+  var smooth = ranked.filter(function (g) { return g.main.share >= 90; }).length;
+  panel.appendChild(el("div", { class: "filters" }, [device, order]));
+  panel.appendChild(el("p", { class: "muted", text: L(smooth + " of " + ranked.length + " games hold their frame rate at least 90 % of the time, with the default image.", smooth + (smooth > 1 ? " jeux sur " : " jeu sur ") + ranked.length + (smooth > 1 ? " tiennent leur" : " tient sa") + " fréquence au moins 90 % du temps, avec l'image par défaut.") }));
+  var tools = listTools(panel, "Filter the games by name");
+  var list = el("div", { class: "reason" }, []);
+  games.forEach(function (g) {
+    var game = allGames().filter(function (x) { return x.appid === g.appId; })[0];
+    if (!game) { game = { appid: g.appId, name: "App " + g.appId, vr: false, installable: true, extra: true }; state.extra[g.appId] = game; resolveName(game); }
+    var main = g.main;
+    var box = el("details", { class: "entry fold" }, [
+      el("summary", { class: "entry-sum perf-sum" }, [
+        gameCover(game), el("b", {}, [gameLink(g.appId)]),
+        el("span", { class: "muted", text: main ? main.device + " \u00b7 " + main.target + " Hz" : L("No measure with the default image", "Aucune mesure avec l'image par défaut") }),
+        el("span", { class: "spacer" }),
+        main ? perfBar(main.share) : null,
+        main ? el("span", { class: "muted perf-players", text: main.players + (main.players === 1 ? " player" : " players") }) : null,
+      ]),
+      el("div", { class: "perf-lines" }, g.combos.map(perfLine)),
+    ]);
+    box.setAttribute("data-find", (game.name + " " + g.appId).toLowerCase());
+    list.appendChild(box);
+  });
+  panel.appendChild(list);
+  tools.ready();
+}
+
 function perfPill(v) {
   var run = v.run || {};
   if (!v.perfSeconds && !run.fpsMedian && !run.drawnW) return document.createTextNode("");
@@ -2781,6 +2942,7 @@ function showHome() {
       return box;
     };
     grid.appendChild(card("Top games", [gameBars("Work best", "ok", data.topGames.working), gameBars("Fail the most", "bad", data.topGames.failing)]));
+    grid.appendChild(smoothnessCard(mine));
 
     var vcard = el("section", { class: "gcard wide" });
     grid.appendChild(vcard);
@@ -3750,6 +3912,7 @@ document.getElementById("device").addEventListener("change", function () {
 });
 document.getElementById("latest").addEventListener("click", navClick(showLatestReports));
 document.getElementById("incompatible").addEventListener("click", navClick(showIncompatible));
+document.getElementById("performance").addEventListener("click", navClick(showPerformance));
 document.getElementById("notices").addEventListener("click", navClick(showNotices));
 document.getElementById("defaults").addEventListener("click", navClick(showDefaults));
 document.getElementById("players").addEventListener("click", navClick(showPlayers));
@@ -3797,6 +3960,7 @@ fetch(CATALOG).then(function (r) { return r.json(); }).then(function (data) {
   else if (section === "incompatible") showIncompatible();
   else if (section === "notices") showNotices();
   else if (section === "defaults") showDefaults();
+  else if (section === "performance") showPerformance();
   else if (section === "players") showPlayers();
   else if (!section) showHome();
   else if (section && section.indexOf("player/") === 0) showPlayer(section.slice(7));
