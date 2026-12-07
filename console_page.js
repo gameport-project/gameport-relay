@@ -336,6 +336,8 @@ td { white-space:nowrap; }
 .dev-x { border:0; background:none; color:#11151c; cursor:pointer; font-size:16px; line-height:1; padding:0 4px; border-radius:999px; }
 .dev-x:hover { background:rgba(0,0,0,.12); }
 .dev-input { flex:1; min-width:150px; height:26px; border:0; background:none; outline:0; font-size:14px; }
+/* The box is the only frame: the inputs of a form (.stack, .notice-field) must not draw a second one inside it. */
+.dev-box input.dev-input { width:auto; padding:0 6px; border:0; border-radius:0; background:none; font-size:14px; }
 .dev-menu { position:absolute; left:0; top:calc(100% + 6px); z-index:30; min-width:100%; max-height:280px; overflow:auto; padding:6px; background:#171c22; border:1px solid var(--line); border-radius:14px; box-shadow:0 14px 34px rgba(0,0,0,.45); }
 .dev-menu[hidden] { display:none; }
 .dev-option { display:block; width:100%; text-align:left; border:0; background:none; color:var(--text); cursor:pointer; padding:7px 10px; border-radius:9px; font-size:14px; }
@@ -358,6 +360,7 @@ details.fold.entry { display:block; padding:4px 0; }
 details.fold.entry > summary { font-size:14px; }
 details.fold.entry > :not(summary) { margin-top:10px; }
 details.fold.entry > .entry-controls { margin-top:12px; }
+details.fold.entry > .notice-field { margin-bottom:12px; }
 details.reason.fold > summary strong { font-size:16px; }
 details.reason.fold[open] > summary { border-bottom:1px solid var(--line); margin-bottom:6px; padding-bottom:10px; }
 .entry-sum .spacer { flex:1; }
@@ -485,7 +488,7 @@ var FR = {
   "Messages: none": "Messages : aucun", "Add another message": "Ajouter un autre message", "Add a message": "Ajouter un message",
   "Expand all": "Tout déplier", "Collapse all": "Tout replier", "Filter the list by game name or app id": "Filtrer la liste par nom de jeu ou identifiant",
   "Filter the messages by game, identifier or title": "Filtrer les messages par jeu, identifiant ou titre", "All devices": "Tous les appareils", "Information": "Information", "Warning": "Avertissement",
-  "Messages on a game": "Messages sur un jeu", "Add a message to games": "Ajouter un message à des jeux", "Add the message": "Ajouter le message", "Add to both sets": "Ajouter aux deux environnements",
+  "Messages on a game": "Messages sur un jeu", "Add a message to games": "Ajouter un message à des jeux", "Add the message": "Ajouter le message", "Also give this message to these games": "Donner aussi ce message à ces jeux", "Add to both sets": "Ajouter aux deux environnements",
   "Identifier (lowercase letters, digits, hyphens)": "Identifiant (minuscules, chiffres, tirets)", "Tone": "Ton", "Title (français)": "Titre (français)", "Title (English)": "Titre (anglais)",
   "Text (français), starts with a lowercase letter": "Texte (français), commence par une minuscule", "Text (English), starts with a lowercase letter": "Texte (anglais), commence par une minuscule",
   "Warning: in orange, something to do or to know first": "Avertissement : en orange, quelque chose à faire ou à savoir d'abord", "Information: said without alarm": "Information : dite sans alarme",
@@ -1076,11 +1079,10 @@ function devicesField(initial) {
  */
 function gamesField(onChange) {
   var items = [];
-  var matches = [];
   var chips = el("span", { class: "dev-chips" });
   var input = el("input", { type: "text", class: "dev-input", "aria-label": "Add a game", placeholder: "Add a game: type its name", maxlength: "60", autocomplete: "off" });
-  var menu = el("div", { class: "dev-menu", hidden: "hidden" });
-  var box = el("div", { class: "dev-box games-box" }, [chips, input, menu]);
+  var menu = listMenu(function (line) { add(line.game); }, true);
+  var box = el("div", { class: "dev-box games-box" }, [chips, input, menu.node]);
 
   function has(game) { return items.some(function (i) { return i.appid === game.appid; }); }
   function changed() { if (onChange) onChange(); }
@@ -1105,23 +1107,17 @@ function gamesField(onChange) {
   function suggest() {
     var text = input.value.trim().toLowerCase();
     var all = allGames();
-    matches = all.filter(function (g) { return !has(g) && (!text || g.name.toLowerCase().indexOf(text) >= 0 || String(g.appid) === text); }).slice(0, 40);
+    var matches = all.filter(function (g) { return !has(g) && (!text || g.name.toLowerCase().indexOf(text) >= 0 || String(g.appid) === text); }).slice(0, 40);
     // A number the catalog does not know can still be added as it is.
     if (/^[0-9]{3,10}$/.test(text) && !has({ appid: Number(text) }) && !all.some(function (g) { return String(g.appid) === text; })) matches.unshift({ appid: Number(text), name: "App " + text });
-    menu.textContent = "";
-    matches.forEach(function (game) {
-      menu.appendChild(el("button", { type: "button", class: "dev-option", text: game.name, onmousedown: function (event) { event.preventDefault(); add(game); } }));
-    });
-    if (!matches.length) menu.appendChild(el("p", { class: "muted dev-none", text: "No game found." }));
-    menu.hidden = false;
+    menu.show(matches.map(function (game) { return { value: game.name, game: game, mark: function () { return gameCover(game); } }; }), "No game found.");
   }
   input.addEventListener("focus", suggest);
   input.addEventListener("input", suggest);
-  input.addEventListener("blur", function () { menu.hidden = true; });
+  input.addEventListener("blur", menu.close);
   input.addEventListener("keydown", function (event) {
-    if (event.key === "Enter") { event.preventDefault(); if (matches.length) add(matches[0]); }
-    else if (event.key === "Backspace" && !input.value && items.length) { items.pop(); drawChips(); suggest(); changed(); }
-    else if (event.key === "Escape") menu.hidden = true;
+    if (event.key === "Backspace" && !input.value && items.length) { items.pop(); drawChips(); suggest(); changed(); }
+    else { if (event.key === "Enter") event.preventDefault(); menu.key(event, suggest); }
   });
   drawChips();
   return { node: box, value: function () { return items.slice(); } };
@@ -1317,16 +1313,27 @@ function noticeRow(n, withGame) {
   var other = state.env === "prod" ? "test" : "prod";
   var otherName = other === "prod" ? "production" : "test";
   var fields = noticeFields(n);
+  // Other games the same message is given to, chosen like when it is created.
+  var others = gamesField(function () {});
+  function more() { return others.value().filter(function (g) { return g.appid !== n.appId; }); }
+  function also(games) { return games.length ? " Also add it to " + games.map(function (g) { return g.name; }).join(", ") + "." : ""; }
+  function saveOthers(env, games, message) {
+    return games.reduce(function (chain, g) { return chain.then(function () { return saveNotice(env, g.appid, g.name, message); }); }, Promise.resolve());
+  }
   var save = el("button", { type: "button", class: "btn fill", text: "Save", onclick: function () {
     var message = fields.value();
-    if (!confirmWrite("Change the message " + n.id + " of " + n.name + ". The app shows it at once.")) return;
-    saveNotice(state.env, n.appId, n.name, message, n.id).then(function () { toast("Saved"); loadNotices(); }).catch(function (e) { toast(e.message, true); });
+    var games = more();
+    if (!confirmWrite("Change the message " + n.id + " of " + n.name + "." + also(games) + " The app shows it at once.")) return;
+    saveNotice(state.env, n.appId, n.name, message, n.id).then(function () { return saveOthers(state.env, games, message); })
+      .then(function () { toast("Saved"); loadNotices(); }).catch(function (e) { toast(e.message, true); loadNotices(); });
   } });
   // The same message, as it is typed now, in the other set: the words are not typed twice.
   var send = el("button", { type: "button", class: "btn", text: "Send to " + otherName, onclick: function () {
     var message = fields.value();
-    if (!confirmWriteIn(other, "Put the message " + message.id + " of " + n.name + " in " + otherName + " as it is now. The app shows it at once.")) return;
-    saveNotice(other, n.appId, n.name, message).then(function () { toast("Sent to " + otherName); }).catch(function (e) { toast(e.message, true); });
+    var games = more();
+    if (!confirmWriteIn(other, "Put the message " + message.id + " of " + n.name + " in " + otherName + " as it is now." + also(games) + " The app shows it at once.")) return;
+    saveNotice(other, n.appId, n.name, message).then(function () { return saveOthers(other, games, message); })
+      .then(function () { toast("Sent to " + otherName); }).catch(function (e) { toast(e.message, true); });
   } });
   var off = el("button", { type: "button", class: "btn danger", text: "Remove", onclick: function () {
     if (!confirmWrite("Take the message " + n.id + " off " + n.name + ".")) return;
@@ -1343,6 +1350,8 @@ function noticeRow(n, withGame) {
   state.folds = state.folds || {};
   var box = el("details", { class: "entry fold" }, [
     el("summary", { class: "entry-sum" }, summary),
+    // The games first, as in the creation of a message.
+    el("div", { class: "notice-field" }, [el("span", { class: "muted", text: "Also give this message to these games" }), others.node]),
     fields.node,
     el("div", { class: "entry-controls" }, [el("span", { class: "spacer" }), save, send, off]),
   ]);
@@ -2889,48 +2898,68 @@ function drawNews(panel, data) {
   panel.appendChild(list);
 }
 
+/** The cover of a game before its name in a list, or an empty place when it has none. */
+function gameCover(g) {
+  return g.cover ? el("img", { src: g.cover, alt: "", loading: "lazy" }) : el("span", { class: "ac-mark" });
+}
+
 /**
- * A search field that completes from a list drawn by the page itself (a field with a native list cannot show a picture). [options] gives, when the list opens, the lines
- * ({ value, mark }: [mark] makes the node drawn before the text, or is null); typing filters them, a click or Enter picks one, Escape closes. [onPick] gets what the field holds, at every change.
+ * The list drawn under a search field (a native list cannot show a picture). A line is { value, mark }: [mark] makes the node drawn before the text, or is null.
+ * [onChoose] gets the line clicked or taken with Enter. The arrows move, Escape closes. With [enterTakesFirst], Enter takes the first line when none is lit.
+ */
+function listMenu(onChoose, enterTakesFirst) {
+  var node = el("div", { class: "ac-menu", hidden: "" });
+  var lines = [];
+  var buttons = [];
+  var active = -1;
+  function close() { node.hidden = true; active = -1; }
+  /** Draws [next]; [empty] is said when there is no line, and without it the list stays closed. */
+  function show(next, empty) {
+    lines = next;
+    active = -1;
+    node.textContent = "";
+    buttons = lines.map(function (line) {
+      var button = el("button", { type: "button", class: "ac-item", tabindex: "-1", onmousedown: function (event) { event.preventDefault(); onChoose(line); } },
+        [line.mark ? line.mark() : null, el("span", { class: "ac-text", text: line.value })]);
+      node.appendChild(button);
+      return button;
+    });
+    if (!lines.length && empty) node.appendChild(el("p", { class: "muted dev-none", text: empty }));
+    node.hidden = !lines.length && !empty;
+  }
+  /** The keys of the field; [reopen] draws the list again when an arrow finds it closed. */
+  function key(event, reopen) {
+    if (event.key === "Escape") close();
+    else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (node.hidden) reopen();
+      if (!buttons.length) return;
+      event.preventDefault();
+      active = (active + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
+      buttons.forEach(function (button, i) { button.classList.toggle("active", i === active); });
+      buttons[active].scrollIntoView({ block: "nearest" });
+    } else if (event.key === "Enter") {
+      var at = active >= 0 ? active : enterTakesFirst && !node.hidden ? 0 : -1;
+      if (at >= 0 && lines[at]) { event.preventDefault(); onChoose(lines[at]); }
+    }
+  }
+  return { node: node, show: show, close: close, key: key };
+}
+
+/**
+ * A search field that completes from [options], read when the list opens; typing filters them. What is typed stays a value: [onPick] gets what the field holds, at every change.
  */
 function completer(placeholder, options, onPick) {
   var input = el("input", { type: "search", class: "field", placeholder: placeholder, "aria-label": placeholder, autocomplete: "off" });
-  var menu = el("div", { class: "ac-menu", hidden: "" });
-  var active = -1;
-  var close = function () { menu.hidden = true; active = -1; };
-  var choose = function (value) { input.value = value; close(); onPick(value); };
-  var light = function () { Array.prototype.forEach.call(menu.children, function (item, i) { item.classList.toggle("active", i === active); }); };
-  var open = function () {
+  var menu = listMenu(function (line) { input.value = line.value; menu.close(); onPick(line.value); });
+  function open() {
     var typed = input.value.trim().toLowerCase();
-    var lines = options().filter(function (o) { return !typed || o.value.toLowerCase().indexOf(typed) >= 0; }).slice(0, 60);
-    menu.textContent = "";
-    active = -1;
-    lines.forEach(function (o) {
-      var children = [o.mark ? o.mark() : null, el("span", { class: "ac-text", text: o.value })];
-      menu.appendChild(el("button", { type: "button", class: "ac-item", tabindex: "-1", "data-value": o.value, onmousedown: function (event) { event.preventDefault(); choose(o.value); } }, children));
-    });
-    menu.hidden = !lines.length;
-  };
+    menu.show(options().filter(function (o) { return !typed || o.value.toLowerCase().indexOf(typed) >= 0; }).slice(0, 60));
+  }
   input.addEventListener("input", function () { onPick(input.value); open(); });
   input.addEventListener("focus", open);
-  input.addEventListener("blur", close);
-  input.addEventListener("keydown", function (event) {
-    var count = menu.children.length;
-    if (event.key === "Escape") close();
-    else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      if (menu.hidden) open();
-      count = menu.children.length;
-      if (!count) return;
-      event.preventDefault();
-      active = (active + (event.key === "ArrowDown" ? 1 : -1) + count) % count;
-      light();
-      menu.children[active].scrollIntoView({ block: "nearest" });
-    } else if (event.key === "Enter" && active >= 0 && menu.children[active]) {
-      event.preventDefault();
-      choose(menu.children[active].getAttribute("data-value"));
-    }
-  });
-  return el("div", { class: "ac" }, [input, menu]);
+  input.addEventListener("blur", menu.close);
+  input.addEventListener("keydown", function (event) { menu.key(event, open); });
+  return el("div", { class: "ac" }, [input, menu.node]);
 }
 
 /**
@@ -2973,7 +3002,7 @@ function showLatestReports() {
     var games = [];
     all.forEach(function (r) { var g = gameOf(r); if (!seen[g.appid]) { seen[g.appid] = true; games.push(g); } });
     return games.sort(function (x, y) { return x.name.localeCompare(y.name); }).map(function (g) {
-      return { value: g.name, mark: function () { return g.cover ? el("img", { src: g.cover, alt: "", loading: "lazy" }) : el("span", { class: "ac-mark" }); } };
+      return { value: g.name, mark: function () { return gameCover(g); } };
     });
   };
   var playerOptions = function () {
