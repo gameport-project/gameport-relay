@@ -38,6 +38,11 @@ describe("the turns of a game", () => {
     assert.equal(turnsOf([line("a", "fails", "0.9.0"), line("a", "fails", "0.9.3")]).size, 0);
   });
 
+  it("names the release that follows a test build", () => {
+    const history = [line("a", "fails", "0.9.4-alpha.13"), line("a", "works", "0.9.5-alpha.18")];
+    assert.deepEqual(turnsOf(history, [line("b", "works", "0.9.5")]).get(1), { quest: { fixedIn: "0.9.5", failedIn: "0.9.4" } });
+  });
+
   it("counts offline only as not working", () => {
     assert.equal(turnsOf([line("a", "offline_only", "0.8.2"), line("a", "works", "0.9.0")]).get(1).quest.fixedIn, "0.9.0");
   });

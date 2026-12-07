@@ -378,6 +378,7 @@ details.fold.entry > .notice-field { margin-bottom:12px; }
 .perf-line { display:grid; grid-template-columns:minmax(80px,120px) 52px minmax(120px,180px) auto 70px auto; align-items:center; justify-content:start; gap:12px; font-size:14px; }
 .perf-line .pad-track { width:110px; } .perf-line .perf-badge { white-space:nowrap; }
 .perf-players { width:80px; text-align:right; }
+.chg-tested { text-decoration:underline dotted; text-underline-offset:4px; cursor:help; }
 .pad-tile { display:flex; align-items:center; gap:10px; width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.04); color:inherit; font:inherit; text-align:left; cursor:pointer; }
 .pad-tile:hover, .pad-tile:focus-visible { border-color:rgba(255,255,255,.45); background:rgba(255,255,255,.1); }
 .pad-name { font-weight:600; }
@@ -2563,6 +2564,28 @@ function changesBlocks(panel, changes, version) {
 /** The release a version belongs to: a test build (0.9.5-alpha.22) is for a few testers, so what it brought is counted with the release that follows it (0.9.5). */
 function releaseOf(app) { return String(app).split("-alpha.")[0]; }
 
+/**
+ * The release at one end of a group of changes. When test builds of it are counted there, it is underlined and its tooltip lists them: for each game the build answered on, and, at the
+ * end the change arrived at, what the same player then answered on the release itself.
+ */
+function releaseLabel(release, items, end) {
+  var tested = items.filter(function (c) { return c[end] !== release && releaseOf(c[end]) === release; });
+  if (!tested.length) return el("span", { text: release });
+  var lines = [L("Test builds counted with ", "Versions de test comptées avec ") + release];
+  tested.forEach(function (c) {
+    var game = allGames().filter(function (g) { return g.appid === c.appId; })[0];
+    var line = (game ? game.name : "App " + c.appId) + " : " + c[end].slice(release.length + 1);
+    if (end === "to") line += c.stable ? L(", then on " + release + ": ", ", puis sur la " + release + " : ") + answerWords(c.stable) : L(", not answered on " + release, ", pas de réponse sur la " + release);
+    lines.push(line);
+  });
+  var text = lines.join("\\n");
+  return el("span", { class: "chg-tested", tabindex: "0", text: release, "data-tip": text, "aria-label": text });
+}
+
+function answerWords(verdict) {
+  return verdict === "works" ? L("works", "marche") : verdict === "offline_only" ? L("offline only", "hors ligne seulement") : L("does not work", "ne marche pas");
+}
+
 function changesGroup(panel, title, list) {
   var rows = [];
   if (!list.length) rows.push(el("p", { class: "muted", text: "No player moved between these versions." }));
@@ -2580,7 +2603,10 @@ function changesGroup(panel, title, list) {
     var items = pairs[key];
     var worse = items.filter(function (c) { return c.kind === "regression"; });
     var better = items.filter(function (c) { return c.kind === "improvement"; });
-    var tags = el("div", {}, [el("span", { class: "chg-pair", text: (key.split("|")[0] ? key.split("|")[0] + " " : "") + "\u2192 " + key.split("|")[1] })]);
+    var from = key.split("|")[0], to = key.split("|")[1];
+    var tags = el("div", {}, [el("span", { class: "chg-pair" }, [
+      from ? releaseLabel(from, items, "from") : null, document.createTextNode(from ? " \u2192 " : "\u2192 "), releaseLabel(to, items, "to"),
+    ])]);
     if (worse.length) tags.appendChild(el("span", { class: "chg-tag worse", text: "\u25bc " + worse.length + " worse" + (worse.some(function (c) { return c.game === "changed"; }) ? " (" + worse.filter(function (c) { return c.game === "changed"; }).length + " with the game updated)" : "") }));
     if (better.length) tags.appendChild(el("span", { class: "chg-tag better", text: "\u25b2 " + better.length + " better" }));
     var chips = el("div", { class: "chips" });
@@ -3845,12 +3871,34 @@ var MARKS = { works: "✓", offline_only: "≈", fails: "✗" };
  */
 function transitionMarks(steps) {
   var box = el("span", { class: "marks" });
-  steps.forEach(function (t, i) {
+  // The answers in a row of one release are one step, with the last of them: test builds count with the release that follows them, and the underlined version lists them.
+  var groups = [];
+  steps.forEach(function (t) {
+    var release = releaseOf(t.app);
+    var last = groups[groups.length - 1];
+    if (last && last.release === release) last.steps.push(t);
+    else groups.push({ release: release, steps: [t] });
+  });
+  groups.forEach(function (g, i) {
+    var t = g.steps[g.steps.length - 1];
     if (i) box.appendChild(document.createTextNode(" \u2192 "));
     box.appendChild(el("span", { class: "mk mk-" + t.verdict, text: MARKS[t.verdict] || "?" }));
-    box.appendChild(document.createTextNode(" " + t.app));
+    box.appendChild(document.createTextNode(" "));
+    box.appendChild(testedLabel(g));
   });
   return box;
+}
+
+/** The release of a step of a trail, underlined when test builds are counted in it: its tooltip says what was answered on each of them, and on the release itself. */
+function testedLabel(group) {
+  var tested = group.steps.filter(function (t) { return t.app !== group.release; });
+  if (!tested.length) return el("span", { text: group.release });
+  var lines = [L("Test builds counted with ", "Versions de test comptées avec ") + group.release];
+  group.steps.forEach(function (t) {
+    lines.push((t.app === group.release ? group.release : t.app.slice(group.release.length + 1)) + " : " + answerWords(t.verdict));
+  });
+  var text = lines.join("\\n");
+  return el("span", { class: "chg-tested", tabindex: "0", text: group.release, "data-tip": text, "aria-label": text });
 }
 
 /**

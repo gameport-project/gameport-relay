@@ -80,6 +80,14 @@ export function turnsOf(history, latest = []) {
     const mine = game?.[line.device];
     if (mine?.fixedIn !== undefined && newer(line.app, mine.fixedIn) && (mine.stillIn === undefined || newer(line.app, mine.stillIn))) mine.stillIn = line.app;
   }
+  // A test build is for a few testers: what is said of a turn names the release that follows it (0.9.5 for 0.9.5-alpha.18).
+  const release = (app) => String(app).split("-alpha.")[0];
+  for (const game of found.values()) {
+    for (const mine of Object.values(game)) {
+      for (const key of ["fixedIn", "failedIn", "stillIn", "brokeIn"]) if (mine[key] !== undefined) mine[key] = release(mine[key]);
+      if (mine.stillIn === mine.fixedIn) delete mine.stillIn;
+    }
+  }
   return found;
 }
 

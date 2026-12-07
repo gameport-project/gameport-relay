@@ -38,4 +38,13 @@ describe("the changes of the players between two versions", () => {
     assert.equal(game(null, "1.2.4"), "unknown");
     assert.equal(game(null, null), "unknown");
   });
+
+  it("says what the same player answered on the release after a change seen on a test build", () => {
+    const stable = (...after) => changesOf([line(5, "a", "fails", "0.9.4"), line(5, "a", "works", "0.9.5-alpha.1"), ...after])[0].stable;
+    assert.equal(stable(), null);
+    assert.equal(stable(line(5, "a", "works", "0.9.5")), "works");
+    assert.equal(stable(line(5, "a", "fails", "0.9.5")), "fails");
+    assert.equal(stable(line(5, "a", "works", "0.9.6")), null);
+    assert.equal("stable" in changesOf([line(5, "a", "fails", "0.9.4"), line(5, "a", "works", "0.9.5")])[0], false);
+  });
 });
