@@ -520,7 +520,7 @@ var FR = {
   "Identifier, e.g. anti-tamper": "Identifiant, par ex. anti-tamper", "Explanation, for any reader": "Explication, pour tout lecteur", "Title": "Titre", "Save the reason": "Enregistrer la raison", "Blocks the game": "Bloque le jeu", "Warns only": "Prévient seulement",
   "New reason, or change one by its identifier": "Nouvelle raison, ou en modifier une par son identifiant", "English": "Anglais", "Français": "Français", "No reason yet.": "Aucune raison pour l'instant.",
   "Games still name this reason": "Des jeux citent encore cette raison", "The first 200 are listed": "Les 200 premiers sont listés", "not in the catalog": "pas dans le catalogue", "Not in the catalog": "Pas dans le catalogue",
-  "Messages: none": "Messages : aucun", "New message": "Nouveau message", "Smoothness": "Fluidité", "With the default image: the games that hold their frame rate at least 90 % of the time": "Avec l'image par défaut : les jeux qui tiennent leur fréquence au moins 90 % du temps", "Least smooth": "Les moins fluides", "All performances": "Toutes les performances", "No measure yet.": "Aucune mesure pour l'instant.", "Filter the games by name": "Filtrer les jeux par nom", "The same mapping counts as one whatever the device, the most used first. Hover one to see it drawn.": "Un même mapping compte pour un quel que soit l'appareil, le plus utilisé d'abord. En survoler un le dessine.", "Left controller": "Manette gauche", "Right controller": "Manette droite", "Reaches no button:": "Sans bouton :", "In colour: a button given something else than its own control.": "En couleur : un bouton qui reçoit autre chose que sa propre commande.",   "Expand all": "Tout déplier", "Collapse all": "Tout replier", "Filter the list by game name or app id": "Filtrer la liste par nom de jeu ou identifiant",
+  "Messages: none": "Messages : aucun", "New message": "Nouveau message", "Smoothness": "Fluidité", "Without changing the resolution: the games that hold their frame rate at least 90 % of the time": "Sans changer la résolution : les jeux qui tiennent leur fréquence au moins 90 % du temps", "Least smooth": "Les moins fluides", "All performances": "Toutes les performances", "No measure yet.": "Aucune mesure pour l'instant.", "Filter the games by name": "Filtrer les jeux par nom", "The same mapping counts as one whatever the device, the most used first. Hover one to see it drawn.": "Un même mapping compte pour un quel que soit l'appareil, le plus utilisé d'abord. En survoler un le dessine.", "Left controller": "Manette gauche", "Right controller": "Manette droite", "Reaches no button:": "Sans bouton :", "In colour: a button given something else than its own control.": "En couleur : un bouton qui reçoit autre chose que sa propre commande.",   "Expand all": "Tout déplier", "Collapse all": "Tout replier", "Filter the list by game name or app id": "Filtrer la liste par nom de jeu ou identifiant",
   "Filter the messages by game, identifier or title": "Filtrer les messages par jeu, identifiant ou titre", "All devices": "Tous les appareils", "Information": "Information", "Warning": "Avertissement",
   "Messages on a game": "Messages sur un jeu", "Add the message": "Ajouter le message", "Also give this message to these games": "Donner aussi ce message à ces jeux", "Add to both sets": "Ajouter aux deux environnements",
   "Identifier (lowercase letters, digits, hyphens)": "Identifiant (minuscules, chiffres, tirets)", "Tone": "Ton", "Title (français)": "Titre (français)", "Title (English)": "Titre (anglais)",
@@ -2031,7 +2031,7 @@ function perfTip(v, run, pct, target, level) {
   if (run.drawnW) {
     var sizeValues = [strong(run.drawnW + " × " + run.drawnH)];
     if (run.recommendedW) sizeValues.push(muted(L("recommended ", "recommandée ") + run.recommendedW + " × " + run.recommendedH));
-    if (run.sizeMode) sizeValues.push(el("span", { class: "ptip-chip t-size", text: run.sizeMode === "optimizer" ? L("Forced by an optimizer (QGO)", "Forcée par un optimiseur (QGO)") : run.sizeMode === "custom" ? L("Custom ", "Personnalisée ") + (run.sizePercent ? run.sizePercent + " %" : "") : L("Default", "Par défaut") }));
+    if (run.sizeMode) sizeValues.push(el("span", { class: "ptip-chip t-size", text: run.sizeMode === "optimizer" ? L("Forced by an optimizer (QGO)", "Forcée par un optimiseur (QGO)") : run.sizeMode === "custom" ? L("Custom ", "Personnalisée ") + (run.sizePercent ? run.sizePercent + " %" : "") : L("Unchanged", "Inchangée") }));
     rows.push(perfRow(ICON_IMAGE, "t-size", L("Image", "Image"), sizeValues));
   }
   if (run.peakMb || run.minFreeMb) {
@@ -2088,10 +2088,10 @@ function perfGames(lines, device) {
 }
 
 function perfSetting(c) {
-  if (c.mode === "default") return L("Default image", "Image par défaut");
-  if (c.mode === "custom") return L("Image at ", "Image à ") + c.percent + " %";
-  if (c.mode === "optimizer") return L("Forced by an optimizer", "Forcée par un optimiseur");
-  return L("Setting not said", "Réglage non précisé");
+  if (c.mode === "default") return L("Resolution unchanged", "Résolution inchangée");
+  if (c.mode === "custom") return L("Resolution at ", "Résolution à ") + c.percent + " %";
+  if (c.mode === "optimizer") return L("Resolution forced by an optimizer", "Résolution imposée par un optimiseur");
+  return L("Resolution setting unknown", "Réglage de résolution inconnu");
 }
 
 /** How steady a combination was, as a bar in the colour of how good it is, with its figure. */
@@ -2121,7 +2121,7 @@ function smoothnessCard(asked) {
     if (asked !== homeAsked || state.view !== "home" || state.env !== env) return;
     var ranked = function (device) { return perfGames(data.lines, device).filter(function (g) { return g.main; }); };
     if (!ranked("").length) return;
-    box.appendChild(el("small", { class: "muted", text: "With the default image: the games that hold their frame rate at least 90 % of the time" }));
+    box.appendChild(el("small", { class: "muted", text: "Without changing the resolution: the games that hold their frame rate at least 90 % of the time" }));
     var names = data.lines.map(function (l) { return l.deviceName; }).filter(function (n, i, all) { return all.indexOf(n) === i; });
     names.map(function (name) {
       var games = ranked(name);
@@ -2183,7 +2183,7 @@ function drawPerformance() {
   var ranked = games.filter(function (g) { return g.main; });
   var smooth = ranked.filter(function (g) { return g.main.share >= 90; }).length;
   panel.appendChild(el("div", { class: "filters" }, [device, order]));
-  panel.appendChild(el("p", { class: "muted", text: L(smooth + " of " + ranked.length + " games hold their frame rate at least 90 % of the time, with the default image.", smooth + (smooth > 1 ? " jeux sur " : " jeu sur ") + ranked.length + (smooth > 1 ? " tiennent leur" : " tient sa") + " fréquence au moins 90 % du temps, avec l'image par défaut.") }));
+  panel.appendChild(el("p", { class: "muted", text: L(smooth + " of " + ranked.length + " games hold their frame rate at least 90 % of the time, without changing the resolution.", smooth + (smooth > 1 ? " jeux sur " : " jeu sur ") + ranked.length + (smooth > 1 ? " tiennent leur" : " tient sa") + " fréquence au moins 90 % du temps, sans changer la résolution.") }));
   var tools = listTools(panel, "Filter the games by name");
   var list = el("div", { class: "reason" }, []);
   games.forEach(function (g) {
@@ -2193,7 +2193,7 @@ function drawPerformance() {
     var box = el("details", { class: "entry fold" }, [
       el("summary", { class: "entry-sum perf-sum" }, [
         gameCover(game), el("b", {}, [gameLink(g.appId)]),
-        el("span", { class: "muted", text: main ? main.device + " \u00b7 " + main.target + " Hz" : L("No measure with the default image", "Aucune mesure avec l'image par défaut") }),
+        el("span", { class: "muted", text: main ? main.device + " \u00b7 " + main.target + " Hz" : L("Only measured with a changed resolution", "Mesuré seulement avec une résolution modifiée") }),
         el("span", { class: "spacer" }),
         main ? perfBar(main.share) : null,
         main ? el("span", { class: "muted perf-players", text: main.players + (main.players === 1 ? " player" : " players") }) : null,
@@ -2560,24 +2560,32 @@ function changesBlocks(panel, changes, version) {
     changesGroup(panel, "Went on from " + version + " to a newer version", changes.filter(function (c) { return c.from === version; }));
   } else changesGroup(panel, "Changes between versions of GamePort", changes);
 }
+/** The release a version belongs to: a test build (0.9.5-alpha.22) is for a few testers, so what it brought is counted with the release that follows it (0.9.5). */
+function releaseOf(app) { return String(app).split("-alpha.")[0]; }
+
 function changesGroup(panel, title, list) {
   var rows = [];
   if (!list.length) rows.push(el("p", { class: "muted", text: "No player moved between these versions." }));
   var pairs = {};
-  list.forEach(function (c) { (pairs[c.from + "|" + c.to] = pairs[c.from + "|" + c.to] || []).push(c); });
+  // By release: a move between two builds of the same release keeps only the release it brought, with nothing before it.
+  list.forEach(function (c) {
+    var from = releaseOf(c.from), to = releaseOf(c.to);
+    var key = (from === to ? "" : from) + "|" + to;
+    (pairs[key] = pairs[key] || []).push(c);
+  });
   Object.keys(pairs).sort(function (a, b) {
     var x = a.split("|"), y = b.split("|");
-    return byVersion(y[1], x[1]) || byVersion(y[0], x[0]);
+    return byVersion(y[1], x[1]) || byVersion(y[0] || y[1], x[0] || x[1]);
   }).forEach(function (key) {
     var items = pairs[key];
     var worse = items.filter(function (c) { return c.kind === "regression"; });
     var better = items.filter(function (c) { return c.kind === "improvement"; });
-    var tags = el("div", {}, [el("span", { class: "chg-pair", text: key.split("|")[0] + " \u2192 " + key.split("|")[1] })]);
+    var tags = el("div", {}, [el("span", { class: "chg-pair", text: (key.split("|")[0] ? key.split("|")[0] + " " : "") + "\u2192 " + key.split("|")[1] })]);
     if (worse.length) tags.appendChild(el("span", { class: "chg-tag worse", text: "\u25bc " + worse.length + " worse" + (worse.some(function (c) { return c.game === "changed"; }) ? " (" + worse.filter(function (c) { return c.game === "changed"; }).length + " with the game updated)" : "") }));
     if (better.length) tags.appendChild(el("span", { class: "chg-tag better", text: "\u25b2 " + better.length + " better" }));
     var chips = el("div", { class: "chips" });
     worse.concat(better).forEach(function (c) {
-      chips.appendChild(el("span", { class: "chg-chip " + (c.kind === "regression" ? "worse" : "better"), title: WAS_NOW[c.was] + " \u2192 " + WAS_NOW[c.now] + " (" + GAME_NOTE[c.game] + ")" }, [
+      chips.appendChild(el("span", { class: "chg-chip " + (c.kind === "regression" ? "worse" : "better"), title: WAS_NOW[c.was] + " \u2192 " + WAS_NOW[c.now] + " (" + GAME_NOTE[c.game] + "), " + c.from + " \u2192 " + c.to }, [
         el("span", { class: c.kind === "regression" ? "arrow-worse" : "arrow-better", text: c.kind === "regression" ? "\u25bc" : "\u25b2" }), gameLink(c.appId),
         c.game === "changed" ? el("small", { class: "muted", text: "game updated" }) : null,
       ]));
