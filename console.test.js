@@ -826,9 +826,17 @@ describe("what the developer tells the app about a game", () => {
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM game_defaults").get().n, 2);
     const listed = await (await ask("/console/api/game-defaults?env=prod")).json();
     assert.deepEqual(listed.games.map((g) => [g.appId, g.setting, g.value]), [[804530, "passthrough", "on"], [3748900, "passthrough", "on"]]);
-    assert.deepEqual(listed.settings, { passthrough: ["on"], launch_args: "text" });
+    assert.deepEqual(listed.settings, { passthrough: ["on"], launch_args: "text", controls: ["frame", "touch"] });
     assert.equal((await setDefault({ value: null })).status, 200);
     assert.deepEqual(Object.keys((await (await publicList()).json()).games), ["3748900"]);
+  });
+
+  it("names the controls of a game, refusing a word it does not know", async () => {
+    assert.equal((await setDefault({ setting: "controls", value: "frame" })).status, 200);
+    assert.equal((await setDefault({ setting: "controls", value: "banana" })).status, 400);
+    assert.deepEqual((await (await publicList()).json()).games, { 804530: { controls: "frame" } });
+    assert.equal((await setDefault({ setting: "controls", value: null })).status, 200);
+    assert.deepEqual((await (await publicList()).json()).games, {});
   });
 
   it("gives a game the arguments to start it with, tidied, an empty text for none at all, beside its other settings", async () => {
@@ -1658,9 +1666,10 @@ describe("the feedback on the controllers in the console", () => {
     const { devices } = await controllers();
     assert.deepEqual(devices.quest, {
       works: 3, partial: 1, fails: 1, auto: { works: 0, partial: 0, fails: 0 }, chosen: { works: 3, partial: 1, fails: 1 }, noControls: 0,
-      mappings: [{ mapping: MAPPING, preset: "faces", works: 2, partial: 1, fails: 0 }, { mapping: OTHER, preset: null, works: 1, partial: 0, fails: 0 }],
+      // The console sees every mapping answered, the one nobody found working included.
+      mappings: [{ mapping: MAPPING, preset: "faces", works: 2, partial: 1, fails: 0 }, { mapping: OTHER, preset: null, works: 1, partial: 0, fails: 0 }, { mapping: "left:a>none", preset: null, works: 0, partial: 0, fails: 1 }],
     });
-    assert.deepEqual(devices.pico, { works: 0, partial: 0, fails: 1, auto: { works: 0, partial: 0, fails: 0 }, chosen: { works: 0, partial: 0, fails: 1 }, noControls: 0, mappings: [] });
+    assert.deepEqual(devices.pico, { works: 0, partial: 0, fails: 1, auto: { works: 0, partial: 0, fails: 0 }, chosen: { works: 0, partial: 0, fails: 1 }, noControls: 0, mappings: [{ mapping: MAPPING, preset: null, works: 0, partial: 0, fails: 1 }] });
     assert.equal("phone" in devices, false);
   });
 
@@ -1702,7 +1711,7 @@ describe("the feedback on the controllers in the console", () => {
     feedback(5, "aaaaaaaaaaaa", "works");
     feedback(5, "bbbbbbbbbbbb", "fails", { table: "controller_feedback_test" });
     assert.equal((await controllers()).devices.quest.works, 1);
-    assert.deepEqual((await controllers("env=test&appId=5")).devices.quest, { works: 0, partial: 0, fails: 1, auto: { works: 0, partial: 0, fails: 0 }, chosen: { works: 0, partial: 0, fails: 1 }, noControls: 0, mappings: [] });
+    assert.deepEqual((await controllers("env=test&appId=5")).devices.quest, { works: 0, partial: 0, fails: 1, auto: { works: 0, partial: 0, fails: 0 }, chosen: { works: 0, partial: 0, fails: 1 }, noControls: 0, mappings: [{ mapping: MAPPING, preset: null, works: 0, partial: 0, fails: 1 }] });
     assert.equal((await ask("/console/api/controllers?env=other&appId=5")).status, 400);
     assert.equal((await ask("/console/api/controllers?env=prod&appId=0")).status, 400);
     assert.equal((await ask("/console/api/controllers?env=prod&appId=5", { jwt: "" })).status, 404);

@@ -44,7 +44,8 @@ const isLaunchDefault = (value) => typeof value === "string" && value !== TYPED_
 
 // What the developer can tell the app about a game, from the console: the setting, and the values it takes (a list of words, or a check of a text). The app reads them on a public
 // route (ids and short texts) and applies them where the player did not choose; a setting that is not here is refused by the console and never published.
-export const GAME_SETTINGS = { passthrough: new Set(["on"]), launch_args: { has: isLaunchDefault } };
+// `controls` names the controls the app gives a game where the player left them on automatic.
+export const GAME_SETTINGS = { passthrough: new Set(["on"]), launch_args: { has: isLaunchDefault }, controls: new Set(["frame", "touch"]) };
 const DEVICES = new Set(["quest", "pico", "phone", "tablet", "other"]);
 export { ISSUES };
 /** The one code of incident an answer "works" may carry: the game works, but the controls do not. */
@@ -127,7 +128,8 @@ const RUN_NUMBERS = {
   fpsMedian: [0, 1000], fpsLow: [0, 1000], fpsTarget: [0, 1000], fpsSamples: [0, 86_400], slowestStretch: [0, 86_400],
   peakMb: [0, 1_000_000], minFreeMb: [0, 1_000_000], startupS: [0, 3600], runSeconds: [0, 86_400],
 };
-const SIZE_MODES = new Set(["default", "custom"]);
+// "optimizer": a tool of the device (Quest Games Optimizer, or system settings of the same kind) forced the image, and GamePort's own settings were left out.
+const SIZE_MODES = new Set(["default", "custom", "optimizer"]);
 
 /**
  * What a run measured, as the app sends it with the answer: known whole numbers within their bounds, the chip and the system build as short plain names, and whether a size was chosen.
@@ -672,9 +674,10 @@ async function controllers(request, env, table) {
  * The mappings of one game that players found working, for one family of device: for each, how many players' last answer was works, partly or not (a player counts only for their current
  * mapping). The most confirmed first, at most [limit], only those with at least one "works". Nothing about any player. Shared with the console. When players answered the same exact mapping
  * with different `preset` values, the one shown is a named preset first (the greatest of faces, dpad_vertical, dpad_horizontal by name), then `auto`, then null.
+ * The console passes [everyAnswer] to see the ones nobody found working too.
  */
-export async function controllerMappings(env, table, appId, device, limit = MAX_CONTROLLER_MAPPINGS) {
-  const rows = (await env.DB.prepare(`SELECT mapping, COALESCE(MAX(CASE WHEN preset <> 'auto' THEN preset END), MAX(preset)) AS preset, SUM(answer = 'works') AS works, SUM(answer = 'partial') AS partial, SUM(answer = 'fails') AS fails FROM ${table} WHERE app_id = ? AND device = ? GROUP BY mapping HAVING SUM(answer = 'works') >= 1 ORDER BY works DESC, partial DESC, fails ASC, mapping LIMIT ?`).bind(appId, device, limit).all()).results;
+export async function controllerMappings(env, table, appId, device, limit = MAX_CONTROLLER_MAPPINGS, everyAnswer = false) {
+  const rows = (await env.DB.prepare(`SELECT mapping, COALESCE(MAX(CASE WHEN preset <> 'auto' THEN preset END), MAX(preset)) AS preset, SUM(answer = 'works') AS works, SUM(answer = 'partial') AS partial, SUM(answer = 'fails') AS fails FROM ${table} WHERE app_id = ? AND device = ? GROUP BY mapping ${everyAnswer ? "" : "HAVING SUM(answer = 'works') >= 1"} ORDER BY works DESC, partial DESC, fails ASC, mapping LIMIT ?`).bind(appId, device, limit).all()).results;
   return rows.map((row) => ({ mapping: row.mapping, preset: row.preset ?? null, works: row.works, partial: row.partial, fails: row.fails }));
 }
 

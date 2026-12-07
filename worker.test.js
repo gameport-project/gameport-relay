@@ -1846,6 +1846,7 @@ describe("run figures sent with an answer", () => {
   const read = (path, token = "the-developer-token") => new Request(`https://relay.example.invalid${path}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
 
   it("keeps the known numbers within their bounds and names that are plain, and leaves out the rest", async () => {
+    assert.equal(validate(goodMessage({ run: { ...run, sizeMode: "optimizer" } })).vote.run.sizeMode, "optimizer");
     const { vote } = validate(goodMessage({ run: { ...run, fpsMedian: -1, ramMb: 5.5, drawnW: 99999, soc: "bad;name", sizeMode: "huge", extra: 1 } }));
     assert.deepEqual(vote.run, {
       osBuild: "TQ3A.230901.001", sizePercent: 140, drawnH: 3024, givenW: 3024, givenH: 3024, fpsLow: 68, fpsTarget: 72, fpsSamples: 400, peakMb: 3100, minFreeMb: 900, startupS: 12, runSeconds: 600,

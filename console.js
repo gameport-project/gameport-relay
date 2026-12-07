@@ -50,7 +50,8 @@ const NOTICE_TABLES = { prod: "game_notices", test: "game_notices_test" };
 const NOTICE_TONES = new Set(["warning", "info"]);
 // The feedback of players on the controllers (see migration 0029), for the same two sets.
 const CONTROLLER_TABLES = { prod: "controller_feedback", test: "controller_feedback_test" };
-const CONSOLE_MAPPINGS = 5;
+// The console groups the same mapping across the families of device and ranks them, so it reads far more of them than the app is given.
+const CONSOLE_MAPPINGS = 50;
 // What the developer tells the app about each game, for the same two sets (see GAME_SETTINGS in worker.js).
 const DEFAULTS_TABLES = { prod: "game_defaults", test: "game_defaults_test" };
 const HEADER = "x-gameport-console";
@@ -551,7 +552,7 @@ async function controllersOf(url, env) {
       device.partial += row.partial;
       device.fails += row.fails;
     }
-    for (const device of Object.keys(devices)) devices[device].mappings = await controllerMappings(env, feedback, appId, device, CONSOLE_MAPPINGS);
+    for (const device of Object.keys(devices)) devices[device].mappings = await controllerMappings(env, feedback, appId, device, CONSOLE_MAPPINGS, true);
   } catch {
     // No table for it yet.
   }

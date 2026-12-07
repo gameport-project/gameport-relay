@@ -137,9 +137,9 @@ details.incompat.is-incompatible > summary { color:#ff9a9a; }
 .ptip-chip { padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700; background:rgba(255,255,255,.08); border:1px solid var(--line); white-space:nowrap; }
 .ptip-bar { height:6px; border-radius:999px; background:rgba(255,255,255,.1); overflow:hidden; } .ptip-fill { height:100%; border-radius:999px; }
 .ptip-fill.good { background:#4cc38a; } .ptip-fill.ok { background:#f0b24a; } .ptip-fill.bad { background:#ef6b6b; } .ptip-fill.none { background:var(--muted); }
-.ptip-pair { white-space:nowrap; margin-right:10px; display:inline-block; }
+.ptip-pair { display:inline-flex; align-items:baseline; gap:5px; white-space:nowrap; }
 .ptip-rows { display:flex; flex-direction:column; gap:9px; padding-top:10px; border-top:1px solid var(--line); }
-.ptip-row { display:grid; grid-template-columns:22px 1fr; column-gap:10px; align-items:start; }
+.ptip-row { display:grid; grid-template-columns:22px minmax(0,1fr); column-gap:10px; align-items:start; }
 .ptip-label { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:600; }
 .ptip-value { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; font-size:13px; } .ptip-value b { font-weight:700; font-size:14px; } .ptip-value span { color:var(--muted); }
 .ptip-value .ptip-chip { color:inherit; }
@@ -361,6 +361,30 @@ details.fold.entry > summary { font-size:14px; }
 details.fold.entry > :not(summary) { margin-top:10px; }
 details.fold.entry > .entry-controls { margin-top:12px; }
 details.fold.entry > .notice-field { margin-bottom:12px; }
+/* The first message of a block has the block's own edge above it: no second line. */
+.incompat-body > .entry:first-child, .reason > .entry:first-child { border-top:0; }
+.new-message-block { display:flex; flex-direction:column; align-items:flex-start; gap:12px; margin-bottom:12px; }
+.incompat-body > .new-message-block { margin-bottom:0; }
+.new-message { display:flex; gap:12px; align-self:stretch; }
+.new-message[hidden] { display:none; }
+.pad-tile { display:flex; align-items:center; gap:10px; width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.04); color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.pad-tile:hover, .pad-tile:focus-visible { border-color:rgba(255,255,255,.45); background:rgba(255,255,255,.1); }
+.pad-name { font-weight:600; }
+.pad-list { display:flex; flex-direction:column; gap:8px; }
+.pad-mark { display:flex; flex:none; align-items:center; justify-content:center; width:34px; height:34px; border-radius:10px; color:#0f131b; font-weight:800; }
+.pad-mark.auto { font-size:11px; }
+.pad-main { flex:1; display:flex; flex-direction:column; gap:4px; min-width:0; }
+.pad-track { display:block; height:8px; border-radius:999px; background:rgba(255,255,255,.08); overflow:hidden; }
+.pad-bar { display:block; height:100%; border-radius:999px; }
+.pad-share { display:flex; flex:none; flex-direction:column; align-items:flex-end; width:90px; }
+/* The same width on every line, so the tracks of the shares start and end together and can be compared. */
+.pad-tile > .counts { flex:none; width:190px; justify-content:flex-end; flex-wrap:wrap; }
+.pad-pop { position:fixed; z-index:60; width:min(800px, calc(100vw - 16px)); max-height:calc(100vh - 16px); overflow:auto; display:flex; flex-direction:column; gap:10px; padding:16px; pointer-events:none; background:#171c26; border:1px solid rgba(255,255,255,.22); border-radius:18px; box-shadow:0 24px 60px rgba(0,0,0,.6); }
+.pad-hands { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.pad-hand { display:flex; flex-direction:column; align-items:center; gap:6px; }
+.pad-art { width:100%; height:auto; }
+.pad-nowhere { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:13px; }
+.pad-lost { padding:3px 10px; border-radius:999px; background:rgba(255,90,90,.2); border:1px solid #ff6b6b; font-weight:600; }
 details.reason.fold > summary strong { font-size:16px; }
 details.reason.fold[open] > summary { border-bottom:1px solid var(--line); margin-bottom:6px; padding-bottom:10px; }
 .entry-sum .spacer { flex:1; }
@@ -464,16 +488,15 @@ var FR = {
   "Passthrough": "Passthrough", "Saved": "Enregistré", "Removed": "Retiré", "Deleted": "Supprimé", "Edit": "Modifier", "Delete": "Supprimer", "Remove": "Retirer", "Save": "Enregistrer",
   "Game": "Jeu", "Setting": "Réglage", "Since": "Depuis", "Player": "Joueur", "Day": "Jour", "Answer": "Réponse", "State": "État", "Size": "Taille", "Problems": "Problèmes", "Report": "Rapport",
   "Reopen": "Rouvrir", "Libraries": "Bibliothèques", "Older than 1 week": "Plus d'une semaine", "Older than 2 weeks": "Plus de 2 semaines", "Older than 1 month": "Plus d'un mois", "Any age": "Toutes les dates", "Type": "Type", "All types": "Tous les types", "Reports only": "Rapports seulement", "Libraries only": "Bibliothèques seulement", "Mark selection handled": "Marquer la sélection comme traitée", "Reopen selection": "Rouvrir la sélection", "Already handled": "Déjà traité", "Nothing to reopen": "Rien à rouvrir", "Age": "Ancienneté", "Search a player": "Rechercher un joueur", "Search a device": "Rechercher un appareil", "Select all": "Tout sélectionner", "Select": "Sélectionner", "Download selection": "Télécharger la sélection", "Delete selection": "Supprimer la sélection", "Mark handled": "Marquer comme traité", "Back to waiting": "Remis en attente", "Marked handled": "Marqué comme traité", "Download": "Télécharger", "To handle": "À traiter",
-  "Controllers": "Manettes", "Face buttons A, B, X, Y": "Boutons A, B, X, Y", "D-pad up and down": "Croix haut et bas", "D-pad left and right": "Croix gauche et droite", "Automatic mapping": "Mapping automatique", "Chosen by players": "Choisis par les joueurs", "Partly": "En partie", "Controller feedback": "Retour manettes", "all time": "depuis le début", "Custom mapping": "Mapping personnalisé", "Players whose last answer is each one, for their current mapping. Most confirmed mappings first.": "Joueurs dont la dernière réponse est chacune de celles-ci, pour leur mapping actuel. Mappings les plus confirmés d'abord.",
-  "Report sent": "Rapport envoyé", "The relay has the report": "Le relais a le rapport", "Report waiting": "Rapport en attente",
+  "Controllers": "Manettes", "Face buttons A, B, X, Y": "Boutons A, B, X, Y", "D-pad up and down": "Croix haut et bas", "D-pad left and right": "Croix gauche et droite", "Automatic mapping": "Mapping automatique", "Chosen by players": "Choisis par les joueurs", "Partly": "En partie", "Controller feedback": "Retour manettes", "all time": "depuis le début", "Custom mapping": "Mapping personnalisé",   "Report sent": "Rapport envoyé", "The relay has the report": "Le relais a le rapport", "Report waiting": "Rapport en attente",
   "Kept on the device: no network, or the relay was busy": "Gardé sur l'appareil : pas de réseau, ou le relais était occupé",
   "Report refused": "Rapport refusé", "The relay would not take the report": "Le relais n'a pas pris le rapport", "No report": "Aucun rapport",
   "None was made: the game is not installed, or the report is too large": "Aucun n'a été fait : le jeu n'est pas installé, ou le rapport est trop gros",
   "Declared by the app, unless the player chose otherwise": "Déclaré par l'app, sauf si le joueur a choisi autrement",
   "What the app is told about each game. It reads this again within about 10 minutes, when GamePort or a game page opens, and applies it where the player left the choice on automatic. A game is added from its own page.": "Ce que l'app sait de chaque jeu. Elle le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu, et l'applique là où le joueur a laissé le choix sur automatique. Un jeu s'ajoute depuis sa propre page.",
   "No game has a setting.": "Aucun jeu n'a de réglage.", "Passthrough declared": "Passthrough déclaré", "Compatibility": "Compatibilité",
-  "Settings sent to the app: passthrough declared": "Réglages envoyés à l'app : passthrough déclaré", "Settings sent to the app: none": "Réglages envoyés à l'app : aucun",
-  "Settings sent to the app: launch arguments": "Réglages envoyés à l'app : arguments de lancement", "Settings sent to the app: passthrough declared, launch arguments": "Réglages envoyés à l'app : passthrough déclaré, arguments de lancement",
+  "Settings sent to the app:": "Réglages envoyés à l'app :", "none": "aucun", "passthrough declared": "passthrough déclaré", "launch arguments": "arguments de lancement",
+  "Controls": "Contrôles", "controls": "contrôles", "Automatic": "Automatique", "Given by the app, unless the player chose otherwise": "Donnés par l'app, sauf choix contraire du joueur",
   "Launch arguments": "Arguments de lancement", "Arguments": "Arguments", "no argument": "aucun argument", "custom arguments": "arguments personnalisés", "unknown": "inconnu",
   "No argument": "Aucun argument", "Only for VR games on headsets, unless the player chose otherwise": "Seulement pour les jeux VR sur les casques, sauf si le joueur a choisi autrement",
   "A player counts once for each set of arguments they answered with.": "Un joueur compte une fois pour chaque jeu d'arguments avec lequel il a répondu.",
@@ -485,10 +508,9 @@ var FR = {
   "Identifier, e.g. anti-tamper": "Identifiant, par ex. anti-tamper", "Explanation, for any reader": "Explication, pour tout lecteur", "Title": "Titre", "Save the reason": "Enregistrer la raison", "Blocks the game": "Bloque le jeu", "Warns only": "Prévient seulement",
   "New reason, or change one by its identifier": "Nouvelle raison, ou en modifier une par son identifiant", "English": "Anglais", "Français": "Français", "No reason yet.": "Aucune raison pour l'instant.",
   "Games still name this reason": "Des jeux citent encore cette raison", "The first 200 are listed": "Les 200 premiers sont listés", "not in the catalog": "pas dans le catalogue", "Not in the catalog": "Pas dans le catalogue",
-  "Messages: none": "Messages : aucun", "Add another message": "Ajouter un autre message", "Add a message": "Ajouter un message",
-  "Expand all": "Tout déplier", "Collapse all": "Tout replier", "Filter the list by game name or app id": "Filtrer la liste par nom de jeu ou identifiant",
+  "Messages: none": "Messages : aucun", "New message": "Nouveau message", "The same mapping counts as one whatever the device, the most used first. Hover one to see it drawn.": "Un même mapping compte pour un quel que soit l'appareil, le plus utilisé d'abord. En survoler un le dessine.", "Left controller": "Manette gauche", "Right controller": "Manette droite", "Reaches no button:": "Sans bouton :", "In colour: a button given something else than its own control.": "En couleur : un bouton qui reçoit autre chose que sa propre commande.",   "Expand all": "Tout déplier", "Collapse all": "Tout replier", "Filter the list by game name or app id": "Filtrer la liste par nom de jeu ou identifiant",
   "Filter the messages by game, identifier or title": "Filtrer les messages par jeu, identifiant ou titre", "All devices": "Tous les appareils", "Information": "Information", "Warning": "Avertissement",
-  "Messages on a game": "Messages sur un jeu", "Add a message to games": "Ajouter un message à des jeux", "Add the message": "Ajouter le message", "Also give this message to these games": "Donner aussi ce message à ces jeux", "Add to both sets": "Ajouter aux deux environnements",
+  "Messages on a game": "Messages sur un jeu", "Add the message": "Ajouter le message", "Also give this message to these games": "Donner aussi ce message à ces jeux", "Add to both sets": "Ajouter aux deux environnements",
   "Identifier (lowercase letters, digits, hyphens)": "Identifiant (minuscules, chiffres, tirets)", "Tone": "Ton", "Title (français)": "Titre (français)", "Title (English)": "Titre (anglais)",
   "Text (français), starts with a lowercase letter": "Texte (français), commence par une minuscule", "Text (English), starts with a lowercase letter": "Texte (anglais), commence par une minuscule",
   "Warning: in orange, something to do or to know first": "Avertissement : en orange, quelque chose à faire ou à savoir d'abord", "Information: said without alarm": "Information : dite sans alarme",
@@ -556,8 +578,6 @@ var FR = {
 // Sentences made of a number and a word, or of fixed words around a name. Each rule is tried on every text, in this order.
 function plFr(n, one, many) { return n + " " + (Number(n) === 1 ? one : many); }
 var FR_RULES = [
-  [/^(\\d+) votes?: the game works, but not the controls$/, function (m, n) { return plFr(n, "vote", "votes") + " : le jeu marche, mais pas les manettes"; }],
-  [/^(Preset (.+)|Custom mapping|Automatic mapping|Face buttons A, B, X, Y|D-pad up and down|D-pad left and right) \u00b7 (\\d+) works, (\\d+) partly, (\\d+) not$/, function (m, w, p, a, b, c) { return ({ "Automatic mapping": "Mapping automatique", "Face buttons A, B, X, Y": "Boutons A, B, X, Y", "D-pad up and down": "Croix haut et bas", "D-pad left and right": "Croix gauche et droite", "Custom mapping": "Mapping personnalisé" }[w] || "Mapping personnalisé") + " \u00b7 " + a + " marchent, " + b + " en partie, " + c + " non"; }],
   [/^Automatic mapping (\\d+) \u00b7 chosen (\\d+)$/, "Mapping automatique $1 \u00b7 choisi $2"],
   [/^(players?) on (\\d+) games?$/, function (m, a, b) { return (a === "player" ? "joueur" : "joueurs") + " sur " + b + (b === "1" ? " jeu" : " jeux"); }],
   [/^Partly (\\d+)$/, "En partie $1"],
@@ -867,7 +887,26 @@ function launchDefault(g) {
   ]);
 }
 
-/** The block of the open game that says what the app is told about it: that the game declares the headset's passthrough, and the arguments to start it with. The app applies both where the player did not choose. */
+/** The controls the app can be told to give a game where the player left them on automatic, as the words the setting takes. */
+var CONTROL_WORDS = { frame: "Steam Frame", touch: "Quest" };
+
+/** The choice of the controls of the open game: automatic (nothing is told), or one of the words. */
+function controlsDefault(g) {
+  var value = (state.defaults[g.appid] || {}).controls || "";
+  var labels = Object.assign({ "": "Automatic" }, CONTROL_WORDS);
+  var choice = select(Object.keys(labels), value, labels);
+  choice.className = "field";
+  choice.setAttribute("aria-label", "Controls");
+  choice.addEventListener("change", function () {
+    var wanted = choice.value;
+    if (!confirmWrite("Controls of " + g.name + ": " + labels[wanted] + ". The app reads it again within about 10 minutes, when GamePort or a game page opens.")) { choice.value = value; return; }
+    choice.disabled = true;
+    call("/console/api/game-default-set", { appId: g.appid, setting: "controls", value: wanted || null }).then(function () { toast("Saved"); loadDefaults(); }).catch(function (e) { choice.value = value; choice.disabled = false; toast(e.message, true); });
+  });
+  return el("label", { class: "tgl-row" }, [el("span", {}, [document.createTextNode("Controls"), el("small", { class: "muted", text: "Given by the app, unless the player chose otherwise" })]), choice]);
+}
+
+/** The block of the open game that says what the app is told about it: that the game declares the headset's passthrough, the controls to give it and the arguments to start it with. The app applies them where the player did not choose. */
 function drawGameDefaults() {
   var g = state.current;
   var holder = document.getElementById("game-defaults");
@@ -886,11 +925,14 @@ function drawGameDefaults() {
     call("/console/api/game-default-set", { appId: g.appid, setting: "passthrough", value: wanted ? "on" : null }).then(function () { toast("Saved"); loadDefaults(); }).catch(function (e) { toggle.checked = !wanted; toggle.disabled = false; toast(e.message, true); });
   });
   // Folded like the blocks around it, with the line saying where the game stands; it stays open after a change, so the result is seen.
-  var told = [on ? "passthrough declared" : null, (state.defaults[g.appid] || {}).launch_args === undefined ? null : "launch arguments"].filter(Boolean);
+  var mine = state.defaults[g.appid] || {};
+  var told = [on ? "passthrough declared" : null, mine.controls ? "controls" : null, mine.launch_args === undefined ? null : "launch arguments"].filter(Boolean);
   var box = el("details", { class: "incompat" }, [
-    el("summary", { text: "Settings sent to the app: " + (told.join(", ") || "none") }),
+    // Each word is its own node, so each is translated whatever the others are.
+    el("summary", {}, [el("span", { text: "Settings sent to the app:" })].concat((told.length ? told : ["none"]).map(function (word) { return el("span", { class: "chip", text: word }); }))),
     el("div", { class: "add stack" }, [
       el("label", { class: "tgl-row" }, [el("span", {}, [document.createTextNode("Passthrough"), el("small", { class: "muted", text: "Declared by the app, unless the player chose otherwise" })]), toggle]),
+      controlsDefault(g),
       launchDefault(g),
     ]),
   ]);
@@ -922,7 +964,7 @@ function drawDefaults() {
       if (!confirmWrite("Remove the " + row.setting + " setting of app " + row.appId + ".")) return;
       call("/console/api/game-default-set", { appId: row.appId, setting: row.setting, value: null }).then(function () { toast("Removed"); loadDefaults(); }).catch(function (e) { toast(e.message, true); });
     });
-    body.appendChild(el("tr", {}, [el("td", {}, [gameLink(row.appId)]), row.setting === "launch_args" ? el("td", {}, [el("span", { text: "Launch arguments" }), document.createTextNode(" "), el("span", { class: "pill launch", text: launchText(row.value) })]) : el("td", { text: row.setting === "passthrough" ? "Passthrough declared" : row.setting + ": " + row.value }), el("td", { text: formatDay(row.updated) }), el("td", {}, [remove])]));
+    body.appendChild(el("tr", {}, [el("td", {}, [gameLink(row.appId)]), row.setting === "launch_args" ? el("td", {}, [el("span", { text: "Launch arguments" }), document.createTextNode(" "), el("span", { class: "pill launch", text: launchText(row.value) })]) : row.setting === "controls" ? el("td", {}, [el("span", { text: "Controls" }), document.createTextNode(" "), el("span", { class: "chip", text: CONTROL_WORDS[row.value] || row.value })]) : el("td", { text: row.setting === "passthrough" ? "Passthrough declared" : row.setting + ": " + row.value }), el("td", { text: formatDay(row.updated) }), el("td", {}, [remove])]));
   });
   table.appendChild(body);
   panel.appendChild(el("div", { class: "scroll" }, [table]));
@@ -1379,6 +1421,13 @@ function noticeAdder(fresh, getGames) {
   return el("div", { class: "entry-controls" }, [add, both]);
 }
 
+/** A button "New message" that shows the form made of [children] under it, and puts it away again. */
+function newMessage(children) {
+  var form = el("div", { class: "stack new-message", hidden: "" }, children);
+  var open = textButton(ICON_PLUS, "New message", "", function () { form.hidden = !form.hidden; });
+  return el("div", { class: "new-message-block" }, [open, form]);
+}
+
 function drawNotices() {
   var panel = document.getElementById("detail");
   panel.textContent = "";
@@ -1392,12 +1441,7 @@ function drawNotices() {
   var fresh = noticeFields(null);
   var chosen = gamesField(function () {});
   var any = !!(state.notices && state.notices.length);
-  var adding = el("details", { class: "reason fold" }, [
-    el("summary", {}, [el("strong", { text: "Add a message to games" })]),
-    el("div", { class: "add stack notice-add" }, [chosen.node, fresh.node, noticeAdder(fresh, function () { return chosen.value(); })]),
-  ]);
-  adding.open = !any;
-  panel.appendChild(adding);
+  panel.appendChild(newMessage([chosen.node, fresh.node, noticeAdder(fresh, function () { return chosen.value(); })]));
   if (!any) {
     panel.appendChild(el("p", { class: "muted", text: "No message yet." }));
     return;
@@ -1422,9 +1466,7 @@ function drawGameNotices() {
   var fresh = noticeFields(null);
   var children = [];
   own.forEach(function (n) { children.push(noticeRow(n, false)); });
-  children.push(el("strong", { text: own.length ? "Add another message" : "Add a message" }));
-  children.push(fresh.node);
-  children.push(noticeAdder(fresh, function () { return [{ appid: g.appid, name: g.name }]; }));
+  children.push(newMessage([fresh.node, noticeAdder(fresh, function () { return [{ appid: g.appid, name: g.name }]; })]));
   var summary = el("summary", { text: own.length ? "Messages: " + own.map(function (n) { return n.id; }).join(", ") : "Messages: none" });
   var box = el("details", { class: "incompat" }, [summary, el("div", { class: "incompat-body" }, children)]);
   box.open = wasOpen;
@@ -1707,20 +1749,163 @@ function drawPrice(hero, appid, game) {
 // What players said about the controllers of the game, for each kind of device: the players whose last answer is works, partly or not (a player counts once, with the current mapping), the
 // votes "the game works, but not the controls" (still a "works" for the game), and the mappings most confirmed. Nothing is drawn when nobody said anything.
 var PRESET_NAMES = { auto: "Automatic mapping", faces: "Face buttons A, B, X, Y", dpad_vertical: "D-pad up and down", dpad_horizontal: "D-pad left and right" };
-var CONTROL_NAMES = { dpad_up: "D-pad up", dpad_down: "D-pad down", dpad_left: "D-pad left", dpad_right: "D-pad right", thumbstick: "stick", squeeze: "grip", trigger: "trigger", menu: "menu", system: "system", view: "view", bumper: "bumper", shoulder: "bumper" };
-function controlName(ref) {
+// The drawing of a mapping: the two controllers of the device, and beside each of their buttons, in its colour, the controls of the Steam Frame it receives.
+var PAD_ROWS = [
+  { group: ["trigger"], y: 30, x: 292, shape: "pill", color: "#ff9f45", name: ["Trigger", "Trigger"] },
+  { group: ["squeeze"], y: 82, x: 250, shape: "pill", color: "#b98cff", name: ["Grip", "Grip"] },
+  { group: ["y", "b"], y: 134, x: 306, shape: "round", color: "#ffd84d", name: ["Y", "B"] },
+  { group: ["x", "a"], y: 186, x: 270, shape: "round", color: "#52b7ff", name: ["X", "A"] },
+  { group: ["thumbstick"], y: 238, x: 310, shape: "stick", color: "#4fd68b", name: ["Stick", "Stick"] },
+  { group: ["menu"], y: 290, x: 266, shape: "dot", color: "#ff6f9c", name: ["\u2630", "\u2630"] },
+];
+var SOURCE_NAMES = { dpad_up: "D-pad \u2191", dpad_down: "D-pad \u2193", dpad_left: "D-pad \u2190", dpad_right: "D-pad \u2192", thumbstick: "Stick", squeeze: "Grip", trigger: "Trigger", menu: "Menu", view: "View", bumper: "Bumper", shoulder: "Bumper" };
+
+/** "left:dpad_down>left:x+left:y;..." as, for each button of the device, the controls of the Steam Frame it receives; and apart, those that reach no button (the system's left out). */
+function padLinks(mapping) {
+  var received = {};
+  var nowhere = [];
+  mapping.split(";").forEach(function (binding) {
+    var sides = binding.split(">");
+    if (!sides[1] || sides[0].split(":")[1] === "system") return;
+    if (sides[1] === "none") { nowhere.push(sides[0]); return; }
+    sides[1].split("+").forEach(function (target) { (received[target] = received[target] || []).push(sides[0]); });
+  });
+  return { received: received, nowhere: nowhere };
+}
+
+/** A control of the Steam Frame in a few characters; its hand is said only when it is not the hand [hand] it is drawn on. */
+function sourceName(ref, hand) {
   var parts = ref.split(":");
   var group = parts[1] || "";
-  var name = CONTROL_NAMES[group] || (/^[a-z]$/.test(group) ? group.toUpperCase() : group.replace(/_/g, " "));
-  return (parts[0] === "left" ? "L " : "R ") + name;
+  var name = SOURCE_NAMES[group] || (/^[a-z]$/.test(group) ? group.toUpperCase() : group.replace(/_/g, " "));
+  return parts[0] === hand ? name : (parts[0] === "left" ? "L " : "R ") + name;
 }
-/** "left:dpad_down>left:x;..." as "L D-pad down \u2192 L X, ...". */
-function readableMapping(mapping) {
-  return mapping.split(";").map(function (binding) {
-    var sides = binding.split(">");
-    var targets = sides[1] === "none" ? "nothing" : sides[1].split("+").map(controlName).join(" + ");
-    return controlName(sides[0]) + " \u2192 " + targets;
-  }).join(", ");
+
+/** One controller of the device. A button that keeps its own control is drawn quietly, one that was given something else in full colour. */
+function padDrawing(hand, received) {
+  var right = hand === "right";
+  var at = function (x) { return right ? 380 - x : x; };
+  var svg = svgNode("svg", { viewBox: "0 0 380 320", class: "pad-art" });
+  svg.appendChild(svgNode("path", { d: right ? "M150 62C150 24 32 12 22 92C14 150 40 170 44 214L52 296C56 322 118 322 122 296L138 190C144 150 150 122 150 62Z" : "M230 62C230 24 348 12 358 92C366 150 340 170 336 214L328 296C324 322 262 322 258 296L242 190C236 150 230 122 230 62Z", fill: "#2b3446", stroke: "#56627a", "stroke-width": "2" }));
+  var write = function (x, y, text, attrs) {
+    var node = svgNode("text", Object.assign({ x: x, y: y, "text-anchor": "middle", "dominant-baseline": "central", "font-size": "13", "font-weight": "700" }, attrs));
+    node.textContent = text;
+    svg.appendChild(node);
+  };
+  PAD_ROWS.forEach(function (row) {
+    var group = row.group[right && row.group.length > 1 ? 1 : 0];
+    var sources = received[hand + ":" + group] || [];
+    // The right controller has no menu button of the player's: it is drawn only if something goes there.
+    if (right && group === "menu" && !sources.length) return;
+    var moved = sources.some(function (ref) { return ref !== hand + ":" + group; });
+    var color = sources.length ? row.color : "#6b7486";
+    svg.appendChild(svgNode("line", { x1: at(186), y1: row.y, x2: at(row.x), y2: row.y, stroke: color, "stroke-width": moved ? "2.5" : "1.5", opacity: moved ? "1" : ".45" }));
+    svg.appendChild(svgNode("rect", { x: right ? 194 : 6, y: row.y - 22, width: 180, height: 44, rx: 12, fill: color, "fill-opacity": moved ? ".28" : ".08", stroke: color, "stroke-opacity": moved ? "1" : ".4" }));
+    var names = sources.map(function (ref) { return sourceName(ref, hand); });
+    var lines = names.length > 2 ? [names.slice(0, 2).join(" \u00b7 "), names.slice(2).join(" \u00b7 ")] : [names.join(" \u00b7 ") || "\u2014"];
+    lines.forEach(function (line, i) { write(at(96), row.y + (i - (lines.length - 1) / 2) * 17, line, { fill: moved ? "#ffffff" : "#aab4c4" }); });
+    var x = at(row.x);
+    if (row.shape === "pill") svg.appendChild(svgNode("rect", { x: x - 30, y: row.y - 13, width: 60, height: 26, rx: 13, fill: color }));
+    else svg.appendChild(svgNode("circle", { cx: x, cy: row.y, r: row.shape === "stick" ? 23 : row.shape === "dot" ? 12 : 18, fill: color }));
+    if (row.shape === "stick") svg.appendChild(svgNode("circle", { cx: x, cy: row.y, r: 14, fill: "none", stroke: "#0f131b", "stroke-opacity": ".45", "stroke-width": "3" }));
+    if (row.shape !== "stick") write(x, row.y, row.name[right ? 1 : 0], { fill: "#0f131b", "font-size": "12" });
+  });
+  return svg;
+}
+
+/** The popover of a mapping, drawn on the page itself so no card cuts it. One at a time. */
+var padPopover = null;
+function hidePads() {
+  if (padPopover) padPopover.remove();
+  padPopover = null;
+}
+function showPads(anchor, title, mapping) {
+  hidePads();
+  var links = padLinks(mapping);
+  var hands = ["left", "right"].map(function (hand) {
+    return el("div", { class: "pad-hand" }, [el("b", { text: hand === "left" ? "Left controller" : "Right controller" }), padDrawing(hand, links.received)]);
+  });
+  var lost = links.nowhere.map(function (ref) { return el("span", { class: "pad-lost", text: sourceName(ref, "") }); });
+  padPopover = el("div", { class: "pad-pop", role: "tooltip" }, [
+    el("strong", { text: title }),
+    el("div", { class: "pad-hands" }, hands),
+    lost.length ? el("div", { class: "pad-nowhere" }, [el("span", { text: "Reaches no button:" })].concat(lost)) : null,
+    el("small", { class: "muted", text: "In colour: a button given something else than its own control." }),
+  ]);
+  document.body.appendChild(padPopover);
+  // Under the tile when it fits, else above, and never past an edge of the window.
+  var from = anchor.getBoundingClientRect();
+  var size = padPopover.getBoundingClientRect();
+  var top = from.bottom + 8 + size.height <= window.innerHeight ? from.bottom + 8 : Math.max(8, from.top - 8 - size.height);
+  padPopover.style.top = top + "px";
+  padPopover.style.left = Math.max(8, Math.min(from.left, window.innerWidth - size.width - 8)) + "px";
+}
+window.addEventListener("scroll", hidePads, true);
+
+/** The answers given on a mapping, each with its colour, its words and its count; an answer nobody gave is not shown. */
+function padCounts(c) {
+  var row = el("span", { class: "counts" });
+  [["works", "Works", c.works], ["offline_only", "Partly", c.partial], ["fails", "Does not work", c.fails]].forEach(function (one) {
+    if (one[2]) row.appendChild(el("span", { class: "count" }, [el("span", { class: "dot d-" + one[0] }), el("span", { text: one[1] }), document.createTextNode(" " + one[2])]));
+  });
+  return row;
+}
+
+/**
+ * The same mapping answered on several families of device is one line: [devices] is what the relay gives for each. Each line says how many players have it, where, and what they answered,
+ * the most used first (then the most found working). The custom ones are told apart by a letter, in that order.
+ */
+function rankMappings(devices) {
+  var byText = {};
+  var all = [];
+  DEVICES.forEach(function (d) {
+    ((devices[d] || {}).mappings || []).forEach(function (m) {
+      var one = byText[m.mapping];
+      if (!one) { one = byText[m.mapping] = { mapping: m.mapping, preset: null, works: 0, partial: 0, fails: 0, players: 0, on: [] }; all.push(one); }
+      // A named preset says more than "auto", which says more than nothing.
+      if (m.preset && (!one.preset || one.preset === "auto")) one.preset = m.preset;
+      var players = m.works + m.partial + m.fails;
+      one.works += m.works;
+      one.partial += m.partial;
+      one.fails += m.fails;
+      one.players += players;
+      one.on.push({ device: d, players: players });
+    });
+  });
+  all.sort(function (a, b) { return b.players - a.players || b.works - a.works || a.fails - b.fails || (a.mapping < b.mapping ? -1 : 1); });
+  var customs = 0;
+  all.forEach(function (one) {
+    one.letter = one.preset ? "" : String.fromCharCode(65 + (customs % 26));
+    if (!one.preset) customs++;
+  });
+  return all;
+}
+
+var PAD_COLORS = ["#52b7ff", "#ffd84d", "#4fd68b", "#ff6f9c", "#b98cff", "#ff9f45"];
+
+/** One mapping as a line: its mark, its name, the share of the players who have it, and their answers. The links themselves are drawn when it is hovered or focused. */
+function padTile(m, rank, total) {
+  var name = m.preset ? PRESET_NAMES[m.preset] : "Custom mapping";
+  var share = total ? Math.round(100 * m.players / total) : 0;
+  var color = PAD_COLORS[rank % PAD_COLORS.length];
+  // The letter of a custom mapping; "Auto" for GamePort's own, a star for a ready-made preset.
+  var mark = el("span", { class: "pad-mark" + (m.preset === "auto" ? " auto" : ""), text: m.letter || (m.preset === "auto" ? "Auto" : "\u2605") });
+  mark.style.background = color;
+  var bar = el("span", { class: "pad-bar" });
+  bar.style.width = share + "%";
+  bar.style.background = color;
+  var where = m.on.map(function (o) { return o.device.charAt(0).toUpperCase() + o.device.slice(1) + " " + o.players; }).join(" \u00b7 ");
+  var title = el("span", { class: "pad-name" }, [el("span", { text: name }), m.letter ? el("span", { text: " " + m.letter }) : null]);
+  var tile = el("button", { type: "button", class: "pad-tile" }, [
+    mark,
+    el("span", { class: "pad-main" }, [title, el("span", { class: "pad-track" }, [bar]), el("small", { class: "muted", text: where })]),
+    el("span", { class: "pad-share" }, [el("b", { text: share + " %" }), el("small", { class: "muted", text: m.players + (m.players === 1 ? " player" : " players") })]),
+    padCounts(m),
+  ]);
+  var show = function () { showPads(tile, name + (m.letter ? " " + m.letter : ""), m.mapping); };
+  ["mouseenter", "focus", "click"].forEach(function (type) { tile.addEventListener(type, show); });
+  ["mouseleave", "blur"].forEach(function (type) { tile.addEventListener(type, hidePads); });
+  return tile;
 }
 
 function drawControllers() {
@@ -1730,32 +1915,15 @@ function drawControllers() {
   call("/console/api/controllers?env=" + state.env + "&appId=" + asked).then(function (data) {
     if (!state.current || state.current.appid !== asked || !document.getElementById("controllers-card")) return;
     holder.textContent = "";
-    var cards = [];
-    DEVICES.forEach(function (d) {
-      var own = data.devices[d];
-      if (!own || !(own.works + own.partial + own.fails + own.noControls)) return;
-      var counts = el("div", { class: "counts" });
-      [["works", "Works", own.works], ["offline_only", "Partly", own.partial], ["fails", "Does not work", own.fails]].forEach(function (c) {
-        counts.appendChild(el("span", { class: "count" + (c[2] ? "" : " zero") }, [el("span", { class: "dot d-" + c[0] }), document.createTextNode(c[1] + " " + c[2])]));
-      });
-      var box = el("div", { class: "dev-card" }, [el("h3", { text: d })]);
-      [["Automatic mapping", own.auto], ["Chosen by players", own.chosen]].forEach(function (pair) {
-        box.appendChild(el("div", { class: "issues-label", text: pair[0] }));
-        var row = el("div", { class: "counts" });
-        [["works", "Works", pair[1].works], ["offline_only", "Partly", pair[1].partial], ["fails", "Does not work", pair[1].fails]].forEach(function (c) {
-          row.appendChild(el("span", { class: "count" + (c[2] ? "" : " zero") }, [el("span", { class: "dot d-" + c[0] }), document.createTextNode(c[1] + " " + c[2])]));
-        });
-        box.appendChild(row);
-      });
-      if (own.noControls) box.appendChild(el("p", { class: "muted", text: own.noControls + (own.noControls === 1 ? " vote: the game works, but not the controls" : " votes: the game works, but not the controls") }));
-      own.mappings.forEach(function (m) {
-        box.appendChild(el("div", { class: "issues-label", text: (PRESET_NAMES[m.preset] || "Custom mapping") + " \u00b7 " + m.works + " works, " + m.partial + " partly, " + m.fails + " not" }));
-        box.appendChild(el("div", { class: "muted", text: readableMapping(m.mapping) }));
-      });
-      cards.push(box);
-    });
-    if (!cards.length) return;
-    holder.appendChild(card("Controllers", [el("p", { class: "muted", text: "Players whose last answer is each one, for their current mapping. Most confirmed mappings first." }), el("div", { class: "overview" }, cards)]));
+    hidePads();
+    // The votes "the game works, but not the controls" are with the problems of the game, above: only the mappings are shown here.
+    var ranked = rankMappings(data.devices);
+    if (!ranked.length) return;
+    var total = ranked.reduce(function (n, m) { return n + m.players; }, 0);
+    holder.appendChild(card("Controllers", [
+      el("p", { class: "muted", text: "The same mapping counts as one whatever the device, the most used first. Hover one to see it drawn." }),
+      el("div", { class: "pad-list" }, ranked.map(function (m, rank) { return padTile(m, rank, total); })),
+    ]));
   }).catch(function () {});
 }
 
@@ -1806,16 +1974,24 @@ function perfRow(paths, tone, name, values) {
     el("div", {}, [el("div", { class: "ptip-label", text: name }), el("div", { class: "ptip-value" }, pairUp(values))]),
   ]);
 }
-/** Keeps each bold figure with the word that follows it on one line, so a figure never ends up next to the wrong word when the tooltip wraps. */
+/** Keeps each bold figure with the word that follows it, so a figure never ends up next to the wrong word when the tooltip wraps. Only that one word: the rest wraps on its own. */
 function pairUp(values) {
   var groups = [];
   values.forEach(function (node) {
-    // A figure (bold) starts a group; the words that follow it (spans) stay with it; anything else is left alone.
-    if (node.tagName === "B" || !groups.length || groups[groups.length - 1].fixed) groups.push({ nodes: [node], fixed: node.tagName !== "B" && node.tagName !== "SPAN" });
-    else if (node.tagName === "SPAN") groups[groups.length - 1].nodes.push(node);
-    else { groups.push({ nodes: [node], fixed: true }); }
+    var last = groups[groups.length - 1];
+    if (node.tagName === "SPAN" && !node.className && last && last.length === 1 && last[0].tagName === "B") last.push(node);
+    else groups.push([node]);
   });
-  return groups.map(function (g) { return el("span", { class: "ptip-pair" }, g.nodes); });
+  return groups.map(function (nodes) { return el("span", { class: "ptip-pair" }, nodes); });
+}
+// The versions of the builds answered before the app sent the version itself: a Pico's as players' reports paired them, a Quest's as the unofficial firmware archive of cocaine.trade lists them.
+var OS_BUILDS = { "smartcm.1725898221": "5.9.9.0", "smartcm.1725912062": "5.9.9.0", "smartcm.1761755159": "5.13.7", "smartcm.1788350898": "5.13.8", "1786140970": "5.15.7", "3814840024700610": "2.7", "3814840036500610": "2.7", "4183210011300610": "2.10", "4183210015200610": "2.10", "4183210021300610": "2.10", "49845030443200410": "50", "52242990035800150": "2.7", "52345320035400520": "2.6", "52371960014100150": "2.10", "52371960014500150": "2.10", "52641960034500520": "2.9", "53145330016600520": "2.10", "53145330025800520": "2.10", "53145330026600520": "2.10", "53145330033300520": "2.10" };
+var OS_NAMES = { quest: "Horizon OS", pico: "PICO OS" };
+
+/** The system of an answer: its version, as sent or as known for the build sent, after the name the device's family gives it; else the build. */
+function systemText(osBuild, family) {
+  var version = OS_BUILDS[osBuild] || (/^\\d{1,3}\\./.test(osBuild) ? osBuild : "");
+  return version ? (OS_NAMES[family] || "OS") + " " + version : "OS build " + osBuild;
 }
 function strong(text) { return el("b", { text: text }); }
 function muted(text) { return el("span", { text: text }); }
@@ -1842,7 +2018,7 @@ function perfTip(v, run, pct, target, level) {
   if (run.drawnW) {
     var sizeValues = [strong(run.drawnW + " × " + run.drawnH)];
     if (run.recommendedW) sizeValues.push(muted(L("recommended ", "recommandée ") + run.recommendedW + " × " + run.recommendedH));
-    if (run.sizeMode) sizeValues.push(el("span", { class: "ptip-chip t-size", text: run.sizeMode === "custom" ? L("Custom ", "Personnalisée ") + (run.sizePercent ? run.sizePercent + " %" : "") : L("Default", "Par défaut") }));
+    if (run.sizeMode) sizeValues.push(el("span", { class: "ptip-chip t-size", text: run.sizeMode === "optimizer" ? L("Forced by an optimizer (QGO)", "Forcée par un optimiseur (QGO)") : run.sizeMode === "custom" ? L("Custom ", "Personnalisée ") + (run.sizePercent ? run.sizePercent + " %" : "") : L("Default", "Par défaut") }));
     rows.push(perfRow(ICON_IMAGE, "t-size", L("Image", "Image"), sizeValues));
   }
   if (run.peakMb || run.minFreeMb) {
@@ -1860,7 +2036,7 @@ function perfTip(v, run, pct, target, level) {
   var device = [];
   if (run.soc) device.push(strong(run.soc));
   if (run.ramMb) device.push(muted(Math.round(run.ramMb / 1024) + " " + L("GB RAM", "Go de RAM")));
-  if (run.osBuild) device.push(muted("OS build " + run.osBuild));
+  if (run.osBuild) device.push(muted(systemText(run.osBuild, v.device)));
   if (device.length) rows.push(perfRow(ICON_HEADSET, "t-device", L("Device", "Appareil"), device));
   if (rows.length) parts.push(el("div", { class: "ptip-rows" }, rows));
   return el("div", { class: "ptip" }, parts);
@@ -2082,6 +2258,7 @@ var ICON_DOWNLOAD = ["M12 4v11", "M7 11l5 5 5-5", "M5 20h14"];
 var ICON_TRASH = ["M4 7h16", "M9 7V4h6v3", "M6 7l1 13h10l1-13", "M10 11v6", "M14 11v6"];
 var ICON_HANDLED = ["M4 12.5l5 5L20 6.5"];
 var ICON_REOPEN = ["M3 12a9 9 0 109-9", "M3 4v5h5"];
+var ICON_PLUS = ["M12 5v14", "M5 12h14"];
 var ICON_NONE = ["M12 3a9 9 0 100 18 9 9 0 000-18", "M5.6 5.6l12.8 12.8"];
 
 /** An outlined button with an icon before its words. [kind] is a variant of the button ("danger") or empty. */
