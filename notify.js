@@ -21,7 +21,7 @@ const ANSWERS = {
 const answerOf = (vote) => vote.verdict === "works" && vote.issues?.includes("no_controls") ? { text: "Works, but not the controls", color: 0xf0b24a } : ANSWERS[vote.verdict];
 // What a player ticked as going wrong, in words for the developer's channel.
 const ISSUE_WORDS = {
-  no_image: "Nothing shows", flat_window: "Flat window instead of VR", closes: "Closes by itself", stuck_loading: "Stuck on loading", no_controls: "Controls missing or wrong",
+  no_image: "Nothing shows", flat_window: "Flat window instead of VR", closes: "Closes by itself", stuck_loading: "Stuck on loading", no_controls: "Controls missing or wrong", controls_nothing: "Controls: nothing responds", controls_button: "Controls: a button does not work", controls_hands: "Controls: hands badly placed",
   no_sound: "No sound", no_online: "Cannot play online", slow: "Slow or stuttering", no_passthrough: "No passthrough", visual: "Wrong colors or broken image", other: "Something else",
 };
 // What became of the report that goes with an answer, in words for the developer's channel (the app sends the report first, then the answer with this).

@@ -382,6 +382,13 @@ details.fold.entry > .notice-field { margin-bottom:12px; }
 .tip .mk-works { color:#4cc38a; } .tip .mk-offline_only { color:#f0b24a; } .tip .mk-fails { color:#ef6b6b; }
 .tip.rich:has(.tested-tip) { min-width:0; }
 .chg-tested { text-decoration:underline dotted; text-underline-offset:4px; cursor:help; }
+.pad-row { display:flex; align-items:center; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.04); }
+.pad-row .pad-tile { flex:1; min-width:0; border-color:transparent; background:transparent; }
+.pad-use { display:flex; flex:none; flex-direction:column; align-items:center; gap:4px; width:190px; padding:8px 12px 8px 0; }
+.pad-use-buttons { display:flex; gap:6px; }
+.btn.pad-default { height:30px; padding:0 10px; font-size:13px; }
+.btn.pad-default[aria-pressed="true"] { background:rgba(122,211,155,.24); border-color:#7ad39b; color:#c4f1d6; }
+@media (max-width:760px) { .pad-row { flex-direction:column; align-items:stretch; } .pad-use { width:auto; padding:0 12px 10px; } }
 .pad-tile { display:flex; align-items:center; gap:10px; width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.04); color:inherit; font:inherit; text-align:left; cursor:pointer; }
 .pad-tile:hover, .pad-tile:focus-visible { border-color:rgba(255,255,255,.45); background:rgba(255,255,255,.1); }
 .pad-name { font-weight:600; }
@@ -524,7 +531,7 @@ var FR = {
   "Identifier, e.g. anti-tamper": "Identifiant, par ex. anti-tamper", "Explanation, for any reader": "Explication, pour tout lecteur", "Title": "Titre", "Save the reason": "Enregistrer la raison", "Blocks the game": "Bloque le jeu", "Warns only": "Prévient seulement",
   "New reason, or change one by its identifier": "Nouvelle raison, ou en modifier une par son identifiant", "English": "Anglais", "Français": "Français", "No reason yet.": "Aucune raison pour l'instant.",
   "Games still name this reason": "Des jeux citent encore cette raison", "The first 200 are listed": "Les 200 premiers sont listés", "not in the catalog": "pas dans le catalogue", "Not in the catalog": "Pas dans le catalogue",
-  "Messages: none": "Messages : aucun", "New message": "Nouveau message", "Smoothness": "Fluidité", "Without changing the resolution: the games that hold their frame rate at least 90 % of the time": "Sans changer la résolution : les jeux qui tiennent leur fréquence au moins 90 % du temps", "Least smooth": "Les moins fluides", "All performances": "Toutes les performances", "No measure yet.": "Aucune mesure pour l'instant.", "Filter the games by name": "Filtrer les jeux par nom", "The same mapping counts as one whatever the device, the most used first. Hover one to see it drawn.": "Un même mapping compte pour un quel que soit l'appareil, le plus utilisé d'abord. En survoler un le dessine.", "Left controller": "Manette gauche", "Right controller": "Manette droite", "Reaches no button:": "Sans bouton :", "In colour: a button given something else than its own control.": "En couleur : un bouton qui reçoit autre chose que sa propre commande.",   "Expand all": "Tout déplier", "Collapse all": "Tout replier", "Filter the list by game name or app id": "Filtrer la liste par nom de jeu ou identifiant",
+  "Messages: none": "Messages : aucun", "New message": "Nouveau message", "Default mapping on Quest": "Mapping par défaut sur Quest", "Default mapping on Pico": "Mapping par défaut sur Pico", "A mapping of the players": "Un mapping des joueurs", "Default": "Par défaut", "Copy the production data": "Copier les données de production", "Smoothness": "Fluidité", "Without changing the resolution: the games that hold their frame rate at least 90 % of the time": "Sans changer la résolution : les jeux qui tiennent leur fréquence au moins 90 % du temps", "Least smooth": "Les moins fluides", "All performances": "Toutes les performances", "No measure yet.": "Aucune mesure pour l'instant.", "Filter the games by name": "Filtrer les jeux par nom", "The same mapping counts as one whatever the device, the most used first. Hover one to see it drawn.": "Un même mapping compte pour un quel que soit l'appareil, le plus utilisé d'abord. En survoler un le dessine.", "Left controller": "Manette gauche", "Right controller": "Manette droite", "Reaches no button:": "Sans bouton :", "In colour: a button given something else than its own control.": "En couleur : un bouton qui reçoit autre chose que sa propre commande.",   "Expand all": "Tout déplier", "Collapse all": "Tout replier", "Filter the list by game name or app id": "Filtrer la liste par nom de jeu ou identifiant",
   "Filter the messages by game, identifier or title": "Filtrer les messages par jeu, identifiant ou titre", "All devices": "Tous les appareils", "Information": "Information", "Warning": "Avertissement",
   "Messages on a game": "Messages sur un jeu", "Add the message": "Ajouter le message", "Also give this message to these games": "Donner aussi ce message à ces jeux", "Add to both sets": "Ajouter aux deux environnements",
   "Identifier (lowercase letters, digits, hyphens)": "Identifiant (minuscules, chiffres, tirets)", "Tone": "Ton", "Title (français)": "Titre (français)", "Title (English)": "Titre (anglais)",
@@ -566,7 +573,7 @@ var FR = {
   "The version: letters, digits, dots, dashes only": "La version : lettres, chiffres, points, tirets seulement", "Reports of this game": "Rapports de ce jeu",
   "No vote for this game on this device.": "Aucun vote pour ce jeu sur cet appareil.", "No vote for this game.": "Aucun vote pour ce jeu.",
   "Nothing shows": "Rien ne s'affiche", "Flat window instead of VR": "Fenêtre plate au lieu de la VR", "Closes by itself": "Se ferme tout seul", "Stuck on loading": "Bloqué au chargement",
-  "Controls missing or wrong": "Commandes absentes ou fausses", "No sound": "Pas de son", "Cannot play online": "Impossible de jouer en ligne", "Slow or stuttering": "Lent ou saccadé", "No passthrough": "Pas de passthrough",
+  "Controls missing or wrong": "Commandes absentes ou fausses", "Controls: nothing responds": "Commandes : rien ne répond", "Controls: a button does not work": "Commandes : un bouton ne marche pas", "Controls: hands badly placed": "Commandes : mains mal placées", "No sound": "Pas de son", "Cannot play online": "Impossible de jouer en ligne", "Slow or stuttering": "Lent ou saccadé", "No passthrough": "Pas de passthrough",
   "Wrong colors or broken image": "Couleurs fausses ou image cassée", "Something else": "Autre chose", "Not specified": "Non précisé", "Add games to a reason": "Ajouter des jeux à une raison", "Add a game: type its name": "Ajouter un jeu : taper son nom", "Add a game": "Ajouter un jeu", "My games": "Mes jeux", "My list": "Ma liste", "Add to my list": "Ajouter à ma liste", "In my list": "Dans ma liste", "Now": "Maintenant", "Lowest": "Plus bas", "Lowest price seen": "Prix le plus bas jamais vu", "Great price": "Très bon prix", "Good price": "Bon prix", "Fair price": "Prix correct", "Better to wait": "Mieux vaut attendre", "Usual price": "Prix habituel", "Search a model": "Rechercher un modèle",
   "Not fixed": "Non corrigé", "Mark fixed": "Marquer comme corrigé", "Back to the answer given": "Retour à la réponse donnée",
   "Fixed in which version? (optional, for example 0.9.0)": "Corrigé dans quelle version ? (facultatif, par exemple 0.9.0)", "Letters, digits, dots, dashes and spaces only": "Lettres, chiffres, points, tirets et espaces seulement", "Marked fixed": "Marqué comme corrigé",
@@ -843,7 +850,7 @@ function loadDefaults() {
     state.defaults = {};
     data.games.forEach(function (row) { (state.defaults[row.appId] = state.defaults[row.appId] || {})[row.setting] = row.value; });
     if (state.view === "defaults") drawDefaults();
-    else if (state.current && state.view === "game") drawGameDefaults();
+    else if (state.current && state.view === "game") { drawGameDefaults(); drawControllers(); }
   }).catch(function () { state.defaults = {}; state.defaultRows = []; });
 }
 
@@ -923,6 +930,28 @@ function controlsDefault(g) {
   return el("label", { class: "tgl-row" }, [el("span", {}, [document.createTextNode("Controls"), el("small", { class: "muted", text: "Given by the app, unless the player chose otherwise" })]), choice]);
 }
 
+/** Names the mapping the app gives a game on one family of device, or takes it away. The app gives that family the Steam Frame's controls with it, as mappings only exist there. */
+function writeMapping(appId, name, family, value, words) {
+  var device = family === "quest" ? "Quest" : "Pico";
+  var also = value ? L(" On " + device + ", the game is also given the Steam Frame's controls.", " Sur " + device + ", le jeu reçoit aussi les contrôles Steam Frame.") : "";
+  if (!confirmWrite(L("Default mapping of ", "Mapping par défaut de ") + name + " (" + device + ") : " + words + "." + also)) return Promise.resolve(false);
+  return call("/console/api/game-default-set", { appId: appId, setting: "mapping_" + family, value: value }).then(function () { toast("Saved"); loadDefaults(); return true; }).catch(function (e) { toast(e.message, true); return false; });
+}
+
+/** The choice of the default mapping of the open game for one family: none, a ready-made preset, or the one of the players named from the list of mappings. */
+function mappingDefault(g, family) {
+  var value = (state.defaults[g.appid] || {})["mapping_" + family] || "";
+  var labels = { "": "Automatic", faces: PRESET_NAMES.faces, dpad_vertical: PRESET_NAMES.dpad_vertical, dpad_horizontal: PRESET_NAMES.dpad_horizontal };
+  if (value && !labels[value]) labels[value] = "A mapping of the players";
+  var choice = select(Object.keys(labels), value, labels);
+  choice.className = "field";
+  choice.addEventListener("change", function () {
+    writeMapping(g.appid, g.name, family, choice.value || null, labels[choice.value]).then(function (done) { if (!done) choice.value = value; });
+  });
+  var title = family === "quest" ? "Default mapping on Quest" : "Default mapping on Pico";
+  return el("label", { class: "tgl-row" }, [el("span", {}, [el("span", { text: title }), el("small", { class: "muted", text: "Given by the app, unless the player chose otherwise" })]), choice]);
+}
+
 /** The block of the open game that says what the app is told about it: that the game declares the headset's passthrough, the controls to give it and the arguments to start it with. The app applies them where the player did not choose. */
 function drawGameDefaults() {
   var g = state.current;
@@ -943,13 +972,15 @@ function drawGameDefaults() {
   });
   // Folded like the blocks around it, with the line saying where the game stands; it stays open after a change, so the result is seen.
   var mine = state.defaults[g.appid] || {};
-  var told = [on ? "passthrough declared" : null, mine.controls ? "controls" : null, mine.launch_args === undefined ? null : "launch arguments"].filter(Boolean);
+  var told = [on ? "passthrough declared" : null, mine.controls ? "controls" : null, mine.mapping_quest ? "Default mapping on Quest" : null, mine.mapping_pico ? "Default mapping on Pico" : null, mine.launch_args === undefined ? null : "launch arguments"].filter(Boolean);
   var box = el("details", { class: "incompat" }, [
     // Each word is its own node, so each is translated whatever the others are.
     el("summary", {}, [el("span", { text: "Settings sent to the app:" })].concat((told.length ? told : ["none"]).map(function (word) { return el("span", { class: "chip", text: word }); }))),
     el("div", { class: "add stack" }, [
       el("label", { class: "tgl-row" }, [el("span", {}, [document.createTextNode("Passthrough"), el("small", { class: "muted", text: "Declared by the app, unless the player chose otherwise" })]), toggle]),
       controlsDefault(g),
+      mappingDefault(g, "quest"),
+      mappingDefault(g, "pico"),
       launchDefault(g),
     ]),
   ]);
@@ -981,7 +1012,7 @@ function drawDefaults() {
       if (!confirmWrite("Remove the " + row.setting + " setting of app " + row.appId + ".")) return;
       call("/console/api/game-default-set", { appId: row.appId, setting: row.setting, value: null }).then(function () { toast("Removed"); loadDefaults(); }).catch(function (e) { toast(e.message, true); });
     });
-    body.appendChild(el("tr", {}, [el("td", {}, [gameLink(row.appId)]), row.setting === "launch_args" ? el("td", {}, [el("span", { text: "Launch arguments" }), document.createTextNode(" "), el("span", { class: "pill launch", text: launchText(row.value) })]) : row.setting === "controls" ? el("td", {}, [el("span", { text: "Controls" }), document.createTextNode(" "), el("span", { class: "chip", text: CONTROL_WORDS[row.value] || row.value })]) : el("td", { text: row.setting === "passthrough" ? "Passthrough declared" : row.setting + ": " + row.value }), el("td", { text: formatDay(row.updated) }), el("td", {}, [remove])]));
+    body.appendChild(el("tr", {}, [el("td", {}, [gameLink(row.appId)]), row.setting === "launch_args" ? el("td", {}, [el("span", { text: "Launch arguments" }), document.createTextNode(" "), el("span", { class: "pill launch", text: launchText(row.value) })]) : row.setting === "controls" ? el("td", {}, [el("span", { text: "Controls" }), document.createTextNode(" "), el("span", { class: "chip", text: CONTROL_WORDS[row.value] || row.value })]) : row.setting === "mapping_quest" || row.setting === "mapping_pico" ? el("td", {}, [el("span", { text: row.setting === "mapping_quest" ? "Default mapping on Quest" : "Default mapping on Pico" }), document.createTextNode(" "), el("span", { class: "chip", text: PRESET_NAMES[row.value] || "A mapping of the players" })]) : el("td", { text: row.setting === "passthrough" ? "Passthrough declared" : row.setting + ": " + row.value }), el("td", { text: formatDay(row.updated) }), el("td", {}, [remove])]));
   });
   table.appendChild(body);
   panel.appendChild(el("div", { class: "scroll" }, [table]));
@@ -1920,9 +1951,32 @@ function padTile(m, rank, total) {
     padCounts(m),
   ]);
   var show = function () { showPads(tile, name + (m.letter ? " " + m.letter : ""), m.mapping); };
-  ["mouseenter", "focus", "click"].forEach(function (type) { tile.addEventListener(type, show); });
+  if (m.mapping) ["mouseenter", "focus", "click"].forEach(function (type) { tile.addEventListener(type, show); });
   ["mouseleave", "blur"].forEach(function (type) { tile.addEventListener(type, hidePads); });
   return tile;
+}
+
+/** Per family of device, whether this mapping is the one the app gives, and the button that makes it so. With nothing named, GamePort's own mapping is. */
+function padDefaults(m) {
+  var g = state.current;
+  var name = (m.preset ? PRESET_NAMES[m.preset] : "Custom mapping") + (m.letter ? " " + m.letter : "");
+  var buttons = ["quest", "pico"].map(function (family) {
+    var device = family === "quest" ? "Quest" : "Pico";
+    var named = (state.defaults[g.appid] || {})["mapping_" + family] || "";
+    var original = m.preset === "auto";
+    var on = original ? !named : named === (m.preset || m.mapping);
+    var tip = on ? (original ? L("The default on " + device + ", the original value", "Par défaut sur " + device + ", valeur d'origine") : L("The default on " + device + ". Press to go back to the original value", "Par défaut sur " + device + ". Appuyer pour revenir à la valeur d'origine")) : L("Make it the default on " + device, "Mettre par défaut sur " + device);
+    var button = textButton(on ? ICON_HANDLED : ICON_PIN, device, "pad-default", function () {
+      if (on && original) return;
+      var back = on || original;
+      writeMapping(g.appid, g.name, family, back ? null : (m.preset || m.mapping), back ? L("Automatic mapping", "Mapping automatique") : name);
+    });
+    button.setAttribute("aria-pressed", on ? "true" : "false");
+    button.title = tip;
+    button.setAttribute("aria-label", tip);
+    return button;
+  });
+  return el("div", { class: "pad-use" }, [el("small", { class: "muted", text: "Default" }), el("div", { class: "pad-use-buttons" }, buttons)]);
 }
 
 function drawControllers() {
@@ -1937,9 +1991,17 @@ function drawControllers() {
     var ranked = rankMappings(data.devices);
     if (!ranked.length) return;
     var total = ranked.reduce(function (n, m) { return n + m.players; }, 0);
+    // The original value is always listed, even when no player has it, so that it can be seen and taken back.
+    var auto = ranked.filter(function (m) { return m.preset === "auto"; })[0];
+    var lines = ranked;
+    if (!auto) { auto = { mapping: "", preset: "auto", letter: "", works: 0, partial: 0, fails: 0, players: 0, on: [] }; lines = ranked.concat([auto]); }
     holder.appendChild(card("Controllers", [
       el("p", { class: "muted", text: "The same mapping counts as one whatever the device, the most used first. Hover one to see it drawn." }),
-      el("div", { class: "pad-list" }, ranked.map(function (m, rank) { return padTile(m, rank, total); })),
+      el("div", { class: "pad-list" }, lines.map(function (m, rank) {
+        // The first line of GamePort's own mapping stands for the original value: choosing it takes the named one away.
+        var usable = m.preset !== "auto" || m === auto;
+        return el("div", { class: "pad-row" }, [padTile(m, rank, total), usable ? padDefaults(m) : null]);
+      })),
     ]));
   }).catch(function () {});
 }
@@ -2036,8 +2098,9 @@ function perfTip(v, run, pct, target, level) {
     var sizeValues = [strong(run.drawnW + " × " + run.drawnH)];
     if (run.recommendedW) sizeValues.push(muted(L("recommended ", "recommandée ") + run.recommendedW + " × " + run.recommendedH));
     if (run.sizeMode) sizeValues.push(el("span", { class: "ptip-chip t-size", text: run.sizeMode === "optimizer" ? L("Forced by an optimizer (QGO)", "Forcée par un optimiseur (QGO)") : run.sizeMode === "custom" ? L("Custom ", "Personnalisée ") + (run.sizePercent ? run.sizePercent + " %" : "") : L("Unchanged", "Inchangée") }));
+    if (run.sharpening) sizeValues.push(el("span", { class: "ptip-chip t-size", text: sharpeningText(run.sharpening, run.sharpenArea) }));
     rows.push(perfRow(ICON_IMAGE, "t-size", L("Image", "Image"), sizeValues));
-  }
+  } else if (run.sharpening) rows.push(perfRow(ICON_IMAGE, "t-size", L("Image", "Image"), [strong(sharpeningText(run.sharpening, run.sharpenArea))]));
   if (run.peakMb || run.minFreeMb) {
     var memory = [];
     if (run.peakMb) memory.push(strong(memoryText(run.peakMb)), muted(L("peak", "pic")));
@@ -2059,6 +2122,12 @@ function perfTip(v, run, pct, target, level) {
   return el("div", { class: "ptip" }, parts);
 }
 
+/** The sharpening a player had asked for a game, in words. */
+function sharpeningText(value, area) {
+  var words = { off: L("off", "désactivée"), on: L("on", "activée"), low: L("low", "faible"), medium: L("medium", "moyenne"), high: L("high", "élevée"), stopped: L("stopped automatically", "coupée automatiquement") };
+  return L("Sharpening ", "Netteté ") + (words[value] || value) + (area ? L(", area ", ", zone ") + area + " %" : "");
+}
+
 /**
  * How the game ran for the player who sent it, as one badge: a gauge icon in the colour of how steady it was (green from 90 %, orange from 70 %), the frame rate and the size of the image
  * next to it. The tooltip lays out everything measured (see [perfTip]). Nothing when the player sent neither.
@@ -2076,8 +2145,11 @@ function perfGames(lines, device) {
     var mode = run.sizeMode || "unknown";
     var percent = mode === "custom" ? run.sizePercent || 0 : 0;
     var game = games[line.appId] || (games[line.appId] = { appId: line.appId, combos: {} });
-    var key = [line.deviceName, line.perfTarget, mode, percent].join("|");
-    var combo = game.combos[key] || (game.combos[key] = { device: line.deviceName, target: line.perfTarget, mode: mode, percent: percent, players: 0, seconds: 0, held: 0, last: line });
+    // A sharpened game is not compared with one that is not.
+    var sharp = run.sharpening && run.sharpening !== "off" ? run.sharpening : "";
+    var area = sharp ? run.sharpenArea || 0 : 0;
+    var key = [line.deviceName, line.perfTarget, mode, percent, sharp, area].join("|");
+    var combo = game.combos[key] || (game.combos[key] = { device: line.deviceName, target: line.perfTarget, mode: mode, percent: percent, sharp: sharp, area: area, players: 0, seconds: 0, held: 0, last: line });
     combo.players++;
     combo.seconds += line.perfSeconds;
     combo.held += line.perfHeld;
@@ -2086,12 +2158,16 @@ function perfGames(lines, device) {
   return Object.keys(games).map(function (id) {
     var game = games[id];
     var combos = Object.keys(game.combos).map(function (key) { var c = game.combos[key]; c.share = Math.round(100 * c.held / c.seconds); return c; });
-    combos.sort(function (a, b) { return (a.mode === "default" ? 0 : 1) - (b.mode === "default" ? 0 : 1) || b.players - a.players || b.seconds - a.seconds; });
+    combos.sort(function (a, b) { return (a.mode === "default" ? 0 : 1) - (b.mode === "default" ? 0 : 1) || (a.sharp ? 1 : 0) - (b.sharp ? 1 : 0) || b.players - a.players || b.seconds - a.seconds; });
     return { appId: game.appId, combos: combos, main: combos[0].mode === "default" ? combos[0] : null };
   });
 }
 
 function perfSetting(c) {
+  return perfResolution(c) + (c.sharp ? " · " + sharpeningText(c.sharp, c.area) : "");
+}
+
+function perfResolution(c) {
   if (c.mode === "default") return L("Resolution unchanged", "Résolution inchangée");
   if (c.mode === "custom") return L("Resolution at ", "Résolution à ") + c.percent + " %";
   if (c.mode === "optimizer") return L("Resolution forced by an optimizer", "Résolution imposée par un optimiseur");
@@ -2423,6 +2499,7 @@ var ICON_DOWNLOAD = ["M12 4v11", "M7 11l5 5 5-5", "M5 20h14"];
 var ICON_TRASH = ["M4 7h16", "M9 7V4h6v3", "M6 7l1 13h10l1-13", "M10 11v6", "M14 11v6"];
 var ICON_HANDLED = ["M4 12.5l5 5L20 6.5"];
 var ICON_REOPEN = ["M3 12a9 9 0 109-9", "M3 4v5h5"];
+var ICON_PIN = ["M9 4h6l-1 6 3 3H7l3-3z", "M12 13v7"];
 var ICON_PLUS = ["M12 5v14", "M5 12h14"];
 var ICON_NONE = ["M12 3a9 9 0 100 18 9 9 0 000-18", "M5.6 5.6l12.8 12.8"];
 
@@ -2918,6 +2995,15 @@ function showHome() {
       } }));
     });
     head.appendChild(pick);
+    // The test set can be given a copy of what production holds, to try the console on real figures. Only there, and it only adds.
+    if (state.env === "test") head.appendChild(textButton(ICON_DOWNLOAD, "Copy the production data", "", function () {
+      if (!window.confirm(L("Add to the test set a copy of everything production holds (votes, mappings, measures, messages, settings; not the reports). Nothing of the test set is removed.", "Ajouter au jeu de test une copie de tout ce que contient la production (votes, mappings, mesures, messages, réglages ; pas les rapports). Rien du test n'est supprimé."))) return;
+      call("/console/api/copy-to-test", { env: "test" }).then(function (done) {
+        var total = Object.keys(done.added).reduce(function (n, key) { return n + done.added[key]; }, 0);
+        toast(L(total + " lines added", total + " lignes ajoutées") + (done.skipped.length ? L(", not copied: ", ", non copiées : ") + done.skipped.join(", ") : ""));
+        showHome();
+      }).catch(function (e) { toast(e.message, true); });
+    }));
     paintHero();
     panel.appendChild(hero);
 
@@ -3731,7 +3817,7 @@ function drawDetail() {
   panel.appendChild(el("div", { class: "gap" }, [reports]));
 }
 
-var ISSUE_LABELS = { no_image: "Nothing shows", flat_window: "Flat window instead of VR", closes: "Closes by itself", stuck_loading: "Stuck on loading", no_controls: "Controls missing or wrong", no_sound: "No sound", no_online: "Cannot play online", slow: "Slow or stuttering", no_passthrough: "No passthrough", visual: "Wrong colors or broken image", other: "Something else" };
+var ISSUE_LABELS = { no_image: "Nothing shows", flat_window: "Flat window instead of VR", closes: "Closes by itself", stuck_loading: "Stuck on loading", no_controls: "Controls missing or wrong", controls_nothing: "Controls: nothing responds", controls_button: "Controls: a button does not work", controls_hands: "Controls: hands badly placed", no_sound: "No sound", no_online: "Cannot play online", slow: "Slow or stuttering", no_passthrough: "No passthrough", visual: "Wrong colors or broken image", other: "Something else" };
 
 /** What the device calls itself under the kind of device: its name when the list knows it, with the model, or the raw model and codename. Nothing for a vote that has none. */
 function modelLine(v) {

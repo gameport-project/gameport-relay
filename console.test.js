@@ -806,6 +806,41 @@ describe("the state of the report in the console", () => {
   });
 });
 
+describe("the copy of the production data into the test set", () => {
+  const copy = (environment = "test") => ask("/console/api/copy-to-test", { method: "POST", body: { env: environment } });
+  const count = (table) => db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
+
+  it("adds what production holds, keeps what the test set had, and adds nothing the second time", async () => {
+    const vote = (table, voter, verdict) => db.prepare(`INSERT INTO ${table} (app_id, voter, verdict, app, device, updated) VALUES (5, ?, ?, '0.9.6', 'quest', '2026-12-07')`).run(voter, verdict);
+    vote("vote_history", "aaaaaaaaaaaa", "works");
+    vote("vote_history", "aaaaaaaaaaaa", "fails");
+    vote("vote_history_test", "bbbbbbbbbbbb", "works");
+    db.prepare("INSERT INTO game_defaults (app_id, setting, value, updated) VALUES (5, 'controls', 'frame', '2026-12-07')").run();
+    db.prepare("INSERT INTO game_defaults_test (app_id, setting, value, updated) VALUES (5, 'controls', 'touch', '2026-12-01')").run();
+    db.prepare("INSERT INTO reports (id, app_id, voter, app, device, size, data, updated) VALUES (40, 5, 'aaaaaaaaaaaa', '0.9.6', 'quest', 3, 'eA==', '2026-12-07')").run();
+    db.prepare("INSERT INTO report_parts (report_id, seq, data) VALUES (40, 1, 'eQ==')").run();
+    const first = await (await copy()).json();
+    assert.deepEqual(first.skipped, []);
+    assert.equal(count("vote_history_test"), 3);
+    // An answer renewed in production since, and a player the test set already answers for, add nothing.
+    db.prepare("UPDATE vote_history SET updated = '2026-12-08' WHERE voter = 'aaaaaaaaaaaa'").run();
+    vote("vote_history", "bbbbbbbbbbbb", "fails");
+    await copy();
+    assert.equal(count("vote_history_test"), 3);
+    assert.equal(db.prepare("SELECT verdict FROM votes_test WHERE voter = 'bbbbbbbbbbbb'").get().verdict, "works");
+    assert.equal(db.prepare("SELECT value FROM game_defaults_test").get().value, "touch");
+    assert.equal(count("reports_test"), 0);
+    await copy();
+    assert.equal(count("vote_history_test"), 3);
+    assert.equal(count("report_parts_test"), 0);
+    assert.equal(count("vote_history"), 3);
+  });
+
+  it("writes into the test set only", async () => {
+    assert.equal((await copy("prod")).status, 400);
+  });
+});
+
 describe("the measured runs of the console", () => {
   it("gives every measured answer with its headset and the latest run of its player, and no player", async () => {
     const answer = (voter, held) => db.prepare("INSERT INTO vote_history (app_id, voter, verdict, app, game, device, updated, perf_seconds, perf_held, perf_target) VALUES (5, ?, 'works', '0.9.7', '1', 'quest', '2026-12-07', 600, ?, 90)").run(voter, held);
@@ -844,7 +879,7 @@ describe("what the developer tells the app about a game", () => {
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM game_defaults").get().n, 2);
     const listed = await (await ask("/console/api/game-defaults?env=prod")).json();
     assert.deepEqual(listed.games.map((g) => [g.appId, g.setting, g.value]), [[804530, "passthrough", "on"], [3748900, "passthrough", "on"]]);
-    assert.deepEqual(listed.settings, { passthrough: ["on"], launch_args: "text", controls: ["frame", "touch"] });
+    assert.deepEqual(listed.settings, { passthrough: ["on"], launch_args: "text", controls: ["frame", "touch"], mapping_quest: "text", mapping_pico: "text" });
     assert.equal((await setDefault({ value: null })).status, 200);
     assert.deepEqual(Object.keys((await (await publicList()).json()).games), ["3748900"]);
   });
@@ -855,6 +890,14 @@ describe("what the developer tells the app about a game", () => {
     assert.deepEqual((await (await publicList()).json()).games, { 804530: { controls: "frame" } });
     assert.equal((await setDefault({ setting: "controls", value: null })).status, 200);
     assert.deepEqual((await (await publicList()).json()).games, {});
+  });
+
+  it("names the default mapping of a family: a preset or links, nothing else", async () => {
+    const set = (value) => setDefault({ setting: "mapping_pico", value });
+    assert.equal((await set("faces")).status, 200);
+    assert.equal((await set("right:a>right:b;left:view>none")).status, 200);
+    for (const bad of ["auto", "banana", "right:a=right:b", 3]) assert.equal((await set(bad)).status, 400, JSON.stringify(bad));
+    assert.deepEqual((await (await publicList()).json()).games, { 804530: { mapping_pico: "right:a>right:b;left:view>none" } });
   });
 
   it("gives a game the arguments to start it with, tidied, an empty text for none at all, beside its other settings", async () => {

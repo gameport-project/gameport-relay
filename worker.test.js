@@ -1875,6 +1875,29 @@ describe("run figures sent with an answer", () => {
     assert.equal((await worker.fetch(read("/admin/run-figures", "wrong"), env)).status, 404);
   });
 
+  it("keeps the sharpening of a run, and the other figures in a database that has no column for it yet", async () => {
+    const { db, env } = fresh();
+    await worker.fetch(post(goodMessage({ run: { ...run, sharpening: "high" } })), env);
+    assert.equal(db.prepare("SELECT sharpening FROM run_figures").get().sharpening, "high");
+    assert.equal("sharpening" in validate(goodMessage({ run: { ...run, sharpening: "extreme" } })).vote.run, false);
+    const old = fresh();
+    old.db.exec("ALTER TABLE run_figures DROP COLUMN sharpen_area");
+    const before = fresh();
+    before.db.exec("ALTER TABLE run_figures DROP COLUMN sharpen_area");
+    await worker.fetch(post(goodMessage({ run: { ...run, sharpening: "low", sharpenArea: 70 } })), before.env);
+    assert.equal(before.db.prepare("SELECT sharpening FROM run_figures").get().sharpening, "low");
+    old.db.exec("ALTER TABLE run_figures DROP COLUMN sharpening");
+    await worker.fetch(post(goodMessage({ run: { ...run, sharpening: "high" } })), old.env);
+    assert.equal(old.db.prepare("SELECT soc FROM run_figures").get().soc, "SM8550");
+    assert.equal((await (await worker.fetch(read("/admin/run-figures"), old.env)).json()).runs.length, 1);
+  });
+
+  it("keeps what is said more about the controls only with their code", () => {
+    const said = (verdict, issues) => validate(goodMessage({ verdict, issues })).vote.issues;
+    assert.deepEqual(said("works", ["controls_hands", "no_controls", "closes"]), ["no_controls", "controls_hands"]);
+    assert.deepEqual(said("fails", ["controls_button", "closes"]), ["closes"]);
+  });
+
   it("an answer without figures stores none, and the test set keeps its own", async () => {
     const { db, env } = fresh();
     assert.equal((await worker.fetch(post(goodMessage()), env)).status, 204);

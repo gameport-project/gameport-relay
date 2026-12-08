@@ -11,10 +11,10 @@ import { changesOf } from "./changes.js";
 import { adoptionOf, dailyOf, daysEndingOn, devicesOf, evolutionOf, recentChanges, topGamesOf, topPlayersOf, versionsOf } from "./stats.js";
 import { compareVersions } from "./turns.js";
 import { DEVICE_CHOICES, deviceName as nameOf, knownModel, searchModels } from "./device_names.js";
-import { ISSUE_SET } from "./issues.js";
+import { ISSUE_SET, keptIssues } from "./issues.js";
 import { consolePage } from "./console_page.js";
 import { notifyVote } from "./notify.js";
-import { GAME_SETTINGS, HISTORY, LAUNCHES, RUN_COLUMNS, RUN_FIGURES, UNKNOWN_LAUNCH, WORKS_CODE, cleanLaunchArgs, controllerMappings, deviceName, readReport, readTurns, thisHour, voterHash } from "./worker.js";
+import { GAME_SETTINGS, HISTORY, LAUNCHES, RUN_FIGURES, UNKNOWN_LAUNCH, WORKS_CODE, cleanLaunchArgs, controllerMappings, deviceName, readReport, readTurns, thisHour, voterHash, withRunColumns } from "./worker.js";
 
 const VERDICTS = new Set(["works", "offline_only", "fails"]);
 const DEVICES = new Set(["quest", "pico", "phone", "tablet", "other"]);
@@ -224,7 +224,7 @@ async function performance(url, env) {
   }
   const runs = new Map();
   try {
-    const found = (await env.DB.prepare(`SELECT app_id AS appId, voter, device AS family, ${RUN_COLUMNS.map(([column, key]) => `${column} AS ${key}`).join(", ")} FROM ${RUN_FIGURES[table]} ORDER BY id`).all()).results;
+    const found = (await withRunColumns((columns) => env.DB.prepare(`SELECT app_id AS appId, voter, device AS family, ${columns.map(([column, key]) => `${column} AS ${key}`).join(", ")} FROM ${RUN_FIGURES[table]} ORDER BY id`).all())).results;
     for (const { appId, voter, family, ...figures } of found) runs.set(`${appId} ${voter} ${family}`, Object.fromEntries(Object.entries(figures).filter(([, value]) => value !== null)));
   } catch {
     // No table for it yet.
@@ -279,7 +279,7 @@ async function list(url, env) {
   // What the run measured, sent with the answer when the player agreed (migration 0031): the latest line of each player for the game. A database without the table shows none.
   const runs = new Map();
   try {
-    const lines = (await env.DB.prepare(`SELECT voter, ${RUN_COLUMNS.map(([column, key]) => `${column} AS ${key}`).join(", ")} FROM ${RUN_FIGURES[TABLES[url.searchParams.get("env")]]} WHERE app_id = ? ORDER BY id`).bind(appId).all()).results;
+    const lines = (await withRunColumns((columns) => env.DB.prepare(`SELECT voter, ${columns.map(([column, key]) => `${column} AS ${key}`).join(", ")} FROM ${RUN_FIGURES[TABLES[url.searchParams.get("env")]]} WHERE app_id = ? ORDER BY id`).bind(appId).all())).results;
     for (const { voter, ...figures } of lines) runs.set(voter, Object.fromEntries(Object.entries(figures).filter(([, value]) => value !== null)));
   } catch {
     // No table for it yet.
@@ -303,7 +303,7 @@ async function add(message, env, table, environment, ctx, origin) {
   // What the developer says went wrong, from the same fixed list as the app's: only for an answer that says something did.
   if (message.issues !== undefined && (!Array.isArray(message.issues) || message.issues.some((code) => typeof code !== "string" || !ISSUE_SET.has(code)))) return json(400, { error: "bad issues" });
   // An answer that works keeps only "no_controls" (the game works, the controls do not), as the app's does.
-  const issues = fields.verdict === "works" ? (message.issues ?? []).includes(WORKS_CODE) ? [WORKS_CODE] : [] : [...new Set(message.issues ?? [])];
+  const issues = keptIssues(fields.verdict, message.issues ?? []);
   const app = message.app || (await newestRelease(env, table)) || "admin";
   await env.DB.prepare(`INSERT INTO ${HISTORY[table]} (app_id, voter, verdict, app, game, device, offline, updated, voted_at, issues, model, codename) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
     .bind(message.appId, voter, fields.verdict, app, null, fields.device, offline, today, thisHour(), issues.length ? issues.join(",") : null, deviceName(message.model), deviceName(message.codename)).run();
@@ -330,7 +330,7 @@ async function change(message, env, table, environment) {
   const codename = message.model !== undefined ? null : row.codename;
   // The problems ticked by the player only go with an answer that says it fails: an answer made "works" from the console loses them, or it would count as "works with problems".
   // The one that stays is "no_controls", which an answer "works" may carry (the game works, the controls do not).
-  const issues = verdict === "works" ? (String(row.issues ?? "").split(",").includes(WORKS_CODE) ? WORKS_CODE : null) : row.issues;
+  const issues = verdict === "works" ? keptIssues(verdict, String(row.issues ?? "").split(",")).join(",") || null : row.issues;
   // "Worked offline" only means something for a vote that says it worked.
   const offline = verdict === "works" && (fields.offline ?? row.offline === 1) ? 1 : 0;
   let fixed = row.fixed;
@@ -1115,7 +1115,52 @@ async function setDefault(message, env, _table, environment) {
   return json(200, { ok: true });
 }
 
-const WRITES = { "/console/api/game-default-set": setDefault, "/console/api/add": add, "/console/api/change": change, "/console/api/remove": remove, "/console/api/report-handled": handleReport, "/console/api/report-remove": removeReport, "/console/api/reports-purge": purgeReports, "/console/api/incompatible-set": setIncompatible, "/console/api/reason-set": setReason, "/console/api/reason-remove": removeReason, "/console/api/incompatible-remove": removeIncompatible, "/console/api/notice-set": setNotice, "/console/api/notice-remove": removeNotice,"/console/api/seen": seen, "/console/api/player-label": setLabel };
+// What the copy of the production data into the test set takes: the tables whose lines are told apart by a key of their own (a line of the test set with the same key is kept)
+// and the ones that only grow (the lines of a player for a game come together, and only when the test set has none of that player for that game: what the test set holds is never
+// passed over by a copied line, and a second copy adds only the new players and games). Never the reports nor the libraries the players sent.
+const COPY_KEYED = ["incompatible_reasons", "incompatible", "game_notices", "game_defaults", "player_labels", "player_contacts", "controller_feedback", "vote_features"];
+const COPY_LINES = ["vote_history", "controller_feedback_history", "run_figures", "vote_launch"];
+
+/** Adds to the test set everything the production holds about the games and the players. Nothing of the test set is removed or changed, and doing it again adds only what is new. */
+async function copyToTest(_message, env, _table, environment) {
+  if (environment !== "test") return json(400, { error: "only into the test set" });
+  const columnsOf = async (table) => (await env.DB.prepare(`PRAGMA table_info(${table})`).all()).results.map((column) => column.name);
+  const shared = async (table) => {
+    const there = new Set(await columnsOf(`${table}_test`));
+    return (await columnsOf(table)).filter((column) => there.has(column));
+  };
+  const added = {};
+  const skipped = [];
+  const run = async (name, sql) => {
+    const result = await env.DB.prepare(sql).run();
+    added[name] = (added[name] ?? 0) + Number(result.meta?.changes ?? result.changes ?? 0);
+  };
+  // A database that lacks a table (a migration not run) is told, and the rest is copied.
+  const each = async (name, work) => {
+    try {
+      await work();
+    } catch {
+      skipped.push(name);
+    }
+  };
+  for (const table of COPY_KEYED) {
+    await each(table, async () => {
+      // A number the database gives itself is left to the test set; a name that is the key (a reason's id) is copied.
+      const columns = (await shared(table)).filter((column) => !(column === "id" && table === "controller_feedback"));
+      await run(table, `INSERT OR IGNORE INTO ${table}_test (${columns.join(", ")}) SELECT ${columns.join(", ")} FROM ${table}`);
+    });
+  }
+  for (const table of COPY_LINES) {
+    await each(table, async () => {
+      const columns = (await shared(table)).filter((column) => column !== "id");
+      await run(table, `INSERT INTO ${table}_test (${columns.join(", ")}) SELECT ${columns.join(", ")} FROM ${table} WHERE (app_id, voter) NOT IN (SELECT app_id, voter FROM ${table}_test) ORDER BY id`);
+    });
+  }
+  log("copy-to-test", { added, skipped });
+  return json(200, { added, skipped });
+}
+
+const WRITES = { "/console/api/copy-to-test": copyToTest, "/console/api/game-default-set": setDefault, "/console/api/add": add, "/console/api/change": change, "/console/api/remove": remove, "/console/api/report-handled": handleReport, "/console/api/report-remove": removeReport, "/console/api/reports-purge": purgeReports, "/console/api/incompatible-set": setIncompatible, "/console/api/reason-set": setReason, "/console/api/reason-remove": removeReason, "/console/api/incompatible-remove": removeIncompatible, "/console/api/notice-set": setNotice, "/console/api/notice-remove": removeNotice,"/console/api/seen": seen, "/console/api/player-label": setLabel };
 
 /** The page answers at /console and at an address that names the set and what is open: /console/prod, /console/test/1125240, /console/prod/version/0.9.4, /console/prod/reports, /console/prod/news, /console/test/reasons. */
 const PAGE_PATH = /^\/console\/?$|^\/console\/(test|prod)(\/(\d{1,10}|reports|news|reasons|incompatible|notices|defaults|players|performance|player\/[0-9a-f]{12}|version\/\d{1,3}\.\d{1,3}\.\d{1,3}(?:-alpha\.\d{1,5})?|device\/[\w%.\-:]{1,80}))?\/?$/;

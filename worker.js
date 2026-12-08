@@ -5,7 +5,7 @@
 
 import { handleConsole } from "./console.js";
 import { codesOf, deviceName as nameOf } from "./device_names.js";
-import { ISSUES, ISSUE_SET } from "./issues.js";
+import { ISSUES, PUBLIC_ISSUE_SET, keptIssues } from "./issues.js";
 import { notifyLibraries, notifyReport, notifyVote } from "./notify.js";
 import { compareVersions, fixedSince, parseVersion, turnsOf } from "./turns.js";
 
@@ -45,7 +45,12 @@ const isLaunchDefault = (value) => typeof value === "string" && value !== TYPED_
 // What the developer can tell the app about a game, from the console: the setting, and the values it takes (a list of words, or a check of a text). The app reads them on a public
 // route (ids and short texts) and applies them where the player did not choose; a setting that is not here is refused by the console and never published.
 // `controls` names the controls the app gives a game where the player left them on automatic.
-export const GAME_SETTINGS = { passthrough: new Set(["on"]), launch_args: { has: isLaunchDefault }, controls: new Set(["frame", "touch"]) };
+export const GAME_SETTINGS = { passthrough: new Set(["on"]), launch_args: { has: isLaunchDefault }, controls: new Set(["frame", "touch"]), mapping_quest: { has: isMappingDefault }, mapping_pico: { has: isMappingDefault } };
+
+/** A mapping the developer names for a game: one of the ready-made presets, or the links themselves as a player's feedback carries them. */
+function isMappingDefault(value) {
+  return typeof value === "string" && value !== "auto" && (CONTROLLER_PRESETS.has(value) || (value.length <= MAX_MAPPING_CHARS && MAPPING.test(value) && value.split(";").length <= MAX_MAPPING_BINDINGS));
+}
 const DEVICES = new Set(["quest", "pico", "phone", "tablet", "other"]);
 export { ISSUES };
 /** The one code of incident an answer "works" may carry: the game works, but the controls do not. */
@@ -101,7 +106,7 @@ export function validate(message) {
   vote.offline = message.offline === true && message.verdict === "works";
   // What went wrong only means something for an answer that says something did; a code this version does not know (a newer app) is left out, not refused. One code goes with "works"
   // too: "no_controls" (the game works, the controls do not), counted apart and never against the game; every other code is dropped from such an answer.
-  vote.issues = message.verdict === "works" ? (message.issues ?? []).includes(WORKS_CODE) ? [WORKS_CODE] : [] : ISSUES.filter((code) => (message.issues ?? []).includes(code));
+  vote.issues = keptIssues(message.verdict, ISSUES.filter((code) => (message.issues ?? []).includes(code)));
   // What became of the technical report the app sent just before this answer: only for an answer that says something went wrong, and a state this version does not know is left out.
   if (message.verdict !== "works" && REPORT_STATES.has(message.report)) vote.report = message.report;
   // How steadily the game ran, when the player agreed to send it: three whole numbers that make sense together, else left out (never a reason to lose the vote).
@@ -123,13 +128,15 @@ export function validate(message) {
 
 /** The whole numbers a run may carry, with their bounds (a value outside them, or not whole, is left out). Sizes are pixels of one eye, memories megabytes, times seconds. */
 const RUN_NUMBERS = {
-  ramMb: [256, 1_000_000], sizePercent: [10, 1000],
+  ramMb: [256, 1_000_000], sizePercent: [10, 1000], sharpenArea: [10, 100],
   drawnW: [64, 16384], drawnH: [64, 16384], givenW: [64, 16384], givenH: [64, 16384], recommendedW: [64, 16384], recommendedH: [64, 16384],
   fpsMedian: [0, 1000], fpsLow: [0, 1000], fpsTarget: [0, 1000], fpsSamples: [0, 86_400], slowestStretch: [0, 86_400],
   peakMb: [0, 1_000_000], minFreeMb: [0, 1_000_000], startupS: [0, 3600], runSeconds: [0, 86_400],
 };
 // "optimizer": a tool of the device (Quest Games Optimizer, or system settings of the same kind) forced the image, and GamePort's own settings were left out.
 const SIZE_MODES = new Set(["default", "custom", "optimizer"]);
+// "on" where there is no strength to choose; "stopped" when the sharpening turned itself off in the game.
+const SHARPENINGS = new Set(["off", "on", "low", "medium", "high", "stopped"]);
 
 /**
  * What a run measured, as the app sends it with the answer: known whole numbers within their bounds, the chip and the system build as short plain names, and whether a size was chosen.
@@ -146,6 +153,7 @@ export function cleanRun(run) {
   if (soc) out.soc = soc;
   if (osBuild) out.osBuild = osBuild;
   if (SIZE_MODES.has(run.sizeMode)) out.sizeMode = run.sizeMode;
+  if (SHARPENINGS.has(run.sharpening)) out.sharpening = run.sharpening;
   return Object.keys(out).length ? out : null;
 }
 
@@ -401,8 +409,23 @@ export const RUN_COLUMNS = [
   ["soc", "soc"], ["ram_mb", "ramMb"], ["os_build", "osBuild"], ["size_mode", "sizeMode"], ["size_percent", "sizePercent"],
   ["drawn_w", "drawnW"], ["drawn_h", "drawnH"], ["given_w", "givenW"], ["given_h", "givenH"], ["recommended_w", "recommendedW"], ["recommended_h", "recommendedH"],
   ["fps_median", "fpsMedian"], ["fps_low", "fpsLow"], ["fps_target", "fpsTarget"], ["fps_samples", "fpsSamples"], ["slowest_stretch", "slowestStretch"],
-  ["peak_mb", "peakMb"], ["min_free_mb", "minFreeMb"], ["startup_s", "startupS"], ["run_seconds", "runSeconds"],
+  ["peak_mb", "peakMb"], ["min_free_mb", "minFreeMb"], ["startup_s", "startupS"], ["run_seconds", "runSeconds"], ["sharpening", "sharpening"], ["sharpen_area", "sharpenArea"],
 ];
+
+// The columns added since the table was made, newest first: sharpen_area (migration 0035), sharpening (0034).
+const LATER_RUN_COLUMNS = ["sharpen_area", "sharpening"];
+
+/** Runs [work] with every column of the figures, then without those a database behind in its migrations lacks, the newest first: the figures are not lost for it. */
+export async function withRunColumns(work) {
+  for (let left = 0; left < LATER_RUN_COLUMNS.length; left++) {
+    try {
+      return await work(RUN_COLUMNS.filter(([column]) => !LATER_RUN_COLUMNS.slice(0, left).includes(column)));
+    } catch {
+      // Tried again with one column less.
+    }
+  }
+  return work(RUN_COLUMNS.filter(([column]) => !LATER_RUN_COLUMNS.includes(column)));
+}
 
 /**
  * Keeps what a run measured, one line per answer that carries it, in a table of its own that only the developer reads: never in the votes the site and the totals are made from. A database
@@ -412,9 +435,11 @@ async function saveRunFigures(env, table, voter, checked) {
   const run = checked.run;
   if (!run) return;
   try {
-    const columns = ["app_id", "voter", "voted_at", "verdict", "app", "device", "model", ...RUN_COLUMNS.map(([column]) => column)];
-    const values = [checked.appId, voter, new Date().toISOString(), checked.verdict, checked.app, checked.device, checked.model ?? null, ...RUN_COLUMNS.map(([, key]) => run[key] ?? null)];
-    await env.DB.prepare(`INSERT INTO ${RUN_FIGURES[table]} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`).bind(...values).run();
+    await withRunColumns(async (figures) => {
+      const columns = ["app_id", "voter", "voted_at", "verdict", "app", "device", "model", ...figures.map(([column]) => column)];
+      const values = [checked.appId, voter, new Date().toISOString(), checked.verdict, checked.app, checked.device, checked.model ?? null, ...figures.map(([, key]) => run[key] ?? null)];
+      await env.DB.prepare(`INSERT INTO ${RUN_FIGURES[table]} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`).bind(...values).run();
+    });
   } catch {
     // No table for it yet.
   }
@@ -706,9 +731,11 @@ async function adminRunFigures(request, env, table) {
   const app = new URL(request.url).searchParams.get("app");
   if (app !== null && !/^\d{1,10}$/.test(app)) return reply(400, { error: "bad app" });
   try {
-    const columns = ["app_id AS appId", "voted_at AS votedAt", "verdict", "app", "device", "model", ...RUN_COLUMNS.map(([column, key]) => `${column} AS ${key}`)];
-    const statement = env.DB.prepare(`SELECT ${columns.join(", ")} FROM ${table} ${app === null ? "" : "WHERE app_id = ?"} ORDER BY id DESC LIMIT 500`);
-    const rows = (await (app === null ? statement.all() : statement.bind(Number(app)).all())).results;
+    const rows = (await withRunColumns((figures) => {
+      const columns = ["app_id AS appId", "voted_at AS votedAt", "verdict", "app", "device", "model", ...figures.map(([column, key]) => `${column} AS ${key}`)];
+      const statement = env.DB.prepare(`SELECT ${columns.join(", ")} FROM ${table} ${app === null ? "" : "WHERE app_id = ?"} ORDER BY id DESC LIMIT 500`);
+      return app === null ? statement.all() : statement.bind(Number(app)).all();
+    })).results;
     return reply(200, { runs: rows });
   } catch {
     return reply(500, { error: "not read" });
@@ -769,7 +796,7 @@ async function summary(env, table) {
     const game = byGame.get(row.appId);
     if (!game) continue;
     for (const code of String(row.issues).split(",")) {
-      if (!ISSUE_SET.has(code)) continue;
+      if (!PUBLIC_ISSUE_SET.has(code)) continue;
       game.issues = { ...game.issues, [code]: (game.issues?.[code] ?? 0) + 1 };
       const device = game.devices[row.device];
       if (device) device.issues = { ...device.issues, [code]: (device.issues?.[code] ?? 0) + 1 };
@@ -808,7 +835,7 @@ async function summary(env, table) {
     const model = row.model ? byGame.get(row.appId)?.devices[row.device]?.models?.[row.model] : null;
     if (!model) continue;
     for (const code of String(row.issues).split(",")) {
-      if (ISSUE_SET.has(code)) model.issues = { ...model.issues, [code]: (model.issues?.[code] ?? 0) + 1 };
+      if (PUBLIC_ISSUE_SET.has(code)) model.issues = { ...model.issues, [code]: (model.issues?.[code] ?? 0) + 1 };
     }
   }
   // From which version a game works after it did not, which version still works and from which it broke, for each kind of device: read in the history of the answers (nothing
@@ -879,7 +906,7 @@ async function gameReports(env, table, appId) {
     const key = [row.device, row.model, row.version, row.verdict].join("\u0000");
     const line = grouped.get(key) ?? { device: row.device, model: row.model, version: row.version, verdict: row.verdict, n: 0, issues: {} };
     line.n += 1;
-    for (const code of String(row.issues ?? "").split(",")) if (ISSUE_SET.has(code)) line.issues[code] = (line.issues[code] ?? 0) + 1;
+    for (const code of String(row.issues ?? "").split(",")) if (PUBLIC_ISSUE_SET.has(code)) line.issues[code] = (line.issues[code] ?? 0) + 1;
     grouped.set(key, line);
   }
   // How steadily each line ran the game, for the players who sent their numbers (nothing before migration 0020): a line shows a figure only from MIN_PERF_PLAYERS of them.
