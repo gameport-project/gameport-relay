@@ -80,6 +80,9 @@ input[type=search]:focus, .field:focus { border-color:rgba(255,255,255,.4); }
 .report-state { margin-top:6px; }
 .tgl-row { display:flex; align-items:center; justify-content:space-between; gap:16px; cursor:pointer; padding:6px 0; font-weight:600; }
 .tgl-row small { display:block; font-weight:400; font-size:12px; margin-top:2px; }
+.families { display:flex; flex-wrap:wrap; align-items:center; gap:18px; flex:none; }
+.families label { display:flex; align-items:center; gap:8px; font-weight:400; cursor:pointer; }
+.tgl-row .where { display:flex; align-items:center; gap:6px; font-weight:400; }
 .tgl { appearance:none; -webkit-appearance:none; flex:none; margin:0; width:46px; height:26px; border-radius:999px; background:rgba(255,255,255,.16); border:1px solid var(--line); position:relative; cursor:pointer; transition:background .15s; }
 .tgl::after { content:""; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .15s; }
 .tgl:checked { background:#4cc38a; border-color:transparent; }
@@ -1005,11 +1008,11 @@ function showDefaults() {
   drawDefaults();
 }
 
-/** For the open game, a switch by family for each workaround described, and where it is on. */
+/** For the open game, one row for each workaround described, laid out like the other settings: its words, and a switch for each family of device. */
 function workaroundSwitches(g) {
-  var rows = state.workarounds.map(function (w) {
+  return el("div", {}, state.workarounds.map(function (w) {
     var switches = ["meta", "pico"].map(function (family) {
-      var name = family === "meta" ? "On Quest" : "On Pico";
+      var name = family === "meta" ? "Quest" : "Pico";
       var was = state.workaroundGames.some(function (r) { return r.appId === g.appid && r.id === w.id && r.family === family; });
       var input = el("input", { type: "checkbox", class: "tgl", role: "switch", "aria-label": w.name_en + ", " + name });
       input.checked = was;
@@ -1019,11 +1022,10 @@ function workaroundSwitches(g) {
         input.disabled = true;
         call("/console/api/game-workaround-set", { appId: g.appid, id: w.id, family: family, on: wanted }).then(function () { toast("Saved"); loadDefaults(); }).catch(function (e) { input.checked = !wanted; input.disabled = false; toast(e.message, true); });
       });
-      return el("label", { class: "tgl-row" }, [el("span", { text: name }), input]);
+      return el("label", {}, [el("span", { text: name }), input]);
     });
-    return el("div", {}, [el("strong", { text: w.name_en }), el("small", { class: "muted", text: w.text_en })].concat(switches));
-  });
-  return el("div", { class: "stack" }, [el("h4", { text: "Workarounds" })].concat(rows.length ? rows : [el("p", { class: "muted", text: "No workaround is described." })]));
+    return el("div", { class: "tgl-row" }, [el("span", {}, [document.createTextNode(w.name_en), el("small", { class: "muted", text: w.text_en })]), el("span", { class: "families" }, switches)]);
+  }));
 }
 
 /** The workarounds that are described, each to change or remove, and the form that adds one. */
@@ -1043,10 +1045,13 @@ function workaroundList() {
       if (!confirmWrite("Remove the workaround " + w.id + " and switch it off for every game.")) return;
       call("/console/api/workaround-remove", { id: w.id }).then(function () { toast("Removed"); loadDefaults(); }).catch(function (e) { toast(e.message, true); });
     });
-    var where = games.map(function (r) { return el("span", {}, [gameLink(r.appId), el("span", { class: "chip", text: r.family === "meta" ? "Quest" : "Pico" })]); });
-    return el("div", {}, [el("strong", { text: w.name_en }), el("span", { class: "chip", text: w.id })].concat(where, [edit, remove]));
+    var where = games.map(function (r) { return el("span", { class: "where" }, [gameLink(r.appId), el("span", { class: "chip", text: r.family === "meta" ? "Quest" : "Pico" })]); });
+    return el("div", { class: "tgl-row" }, [
+      el("span", {}, [document.createTextNode(w.name_en), el("small", { class: "muted", text: w.id }), el("span", { class: "families" }, where)]),
+      el("span", { class: "families" }, [edit, remove]),
+    ]);
   });
-  return el("div", { class: "stack" }, [el("h3", { text: "Workarounds" })].concat(rows.length ? rows : [el("p", { class: "muted", text: "No workaround is described." })], [el("h4", { text: "Add or change a workaround" }), form]));
+  return el("div", {}, [el("h3", { text: "Workarounds" })].concat(rows.length ? rows : [el("p", { class: "muted", text: "No workaround is described." })], [el("h3", { text: "Add or change a workaround" }), form]));
 }
 
 /** The list of what the app is told, game by game, to look at it and to take a setting away. */
