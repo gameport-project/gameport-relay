@@ -518,7 +518,7 @@ var FR = {
   "Declared by the app, unless the player chose otherwise": "Déclaré par l'app, sauf si le joueur a choisi autrement",
   "What the app is told about each game. It reads this again within about 10 minutes, when GamePort or a game page opens, and applies it where the player left the choice on automatic. A game is added from its own page.": "Ce que l'app sait de chaque jeu. Elle le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu, et l'applique là où le joueur a laissé le choix sur automatique. Un jeu s'ajoute depuis sa propre page.",
   "No game has a setting.": "Aucun jeu n'a de réglage.", "Passthrough declared": "Passthrough déclaré", "Compatibility": "Compatibilité",
-  "Settings sent to the app:": "Réglages envoyés à l'app :", "none": "aucun", "passthrough declared": "passthrough déclaré", "launch arguments": "arguments de lancement",
+  "Settings sent to the app:": "Réglages envoyés à l'app :", "Workarounds": "Contournements", "Change": "Modifier", "workarounds": "contournements", "On Quest": "Sur Quest", "On Pico": "Sur Pico", "No workaround is described.": "Aucun contournement n'est décrit.", "Add or change a workaround": "Ajouter ou modifier un contournement", "Identifier (the one the app knows)": "Identifiant (celui que l'app connaît)", "Name in English": "Nom en anglais", "Name in French": "Nom en français", "Text in English": "Texte en anglais", "Text in French": "Texte en français", "Save": "Enregistrer", "none": "aucun", "passthrough declared": "passthrough déclaré", "launch arguments": "arguments de lancement",
   "Controls": "Contrôles", "controls": "contrôles", "Automatic": "Automatique", "Given by the app, unless the player chose otherwise": "Donnés par l'app, sauf choix contraire du joueur",
   "Launch arguments": "Arguments de lancement", "Arguments": "Arguments", "no argument": "aucun argument", "custom arguments": "arguments personnalisés", "unknown": "inconnu",
   "No argument": "Aucun argument", "Only for VR games on headsets, unless the player chose otherwise": "Seulement pour les jeux VR sur les casques, sauf si le joueur a choisi autrement",
@@ -669,8 +669,12 @@ var FR_RULES = [
   [/ fixed (.+), was (.+)/g, " corrigé $1, était $2"], [/\\bFixed (.+), was (.+)/g, "Corrigé $1, était $2"],
   [/\\bDelete this vote\\?/g, "Supprimer ce vote ?"], [/\\bThis changes the real votes at once\\./g, "Cela change les vrais votes immédiatement."],
   [/\\bChange a vote of (.+): (.+) becomes (.+)\\. The problems ticked by the player are removed\\./g, "Modifier un vote de $1 : $2 devient $3. Les problèmes cochés par le joueur sont retirés."],
+  [/\\bTurn on: (.+)\\. The app reads it again within about 10 minutes, when GamePort or a game page opens\\./g, "Activer : $1. L'app le relit en une dizaine de minutes, à l'ouverture de GamePort ou d'une page de jeu."],
+  [/\\bTurn off: (.+)\\. The app reads it again within about 10 minutes, when GamePort or a game page opens\\./g, "Désactiver : $1. L'app le relit en une dizaine de minutes, à l'ouverture de GamePort ou d'une page de jeu."],
   [/\\bDeclare the passthrough for (.+)\\. The app reads it again within about 10 minutes, when GamePort or a game page opens\\./g, "Déclarer le passthrough pour $1. L'app le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu."],
   [/\\bStop declaring the passthrough for (.+)\\. The app reads it again within about 10 minutes, when GamePort or a game page opens\\./g, "Arrêter de déclarer le passthrough pour $1. L'app le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu."],
+  [/\\bSave the workaround (\\S+)\\./g, "Enregistrer le contournement $1."],
+  [/\\bRemove the workaround (\\S+) and switch it off for every game\\./g, "Supprimer le contournement $1 et le désactiver pour tous les jeux."],
   [/\\bRemove the (.+) setting of app (\\d+)/g, "Retirer le réglage $1 de l'app $2"],
   [/\\bGive (.+) these launch arguments: (.+)\\. The app reads it again within about 10 minutes, when GamePort or a game page opens\\./g, "Donner à $1 ces arguments de lancement : $2. L'app le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu."],
   [/\\bStart (.+) with no argument at all\\. The app reads it again within about 10 minutes, when GamePort or a game page opens\\./g, "Lancer $1 sans aucun argument. L'app le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu."],
@@ -747,7 +751,7 @@ window.confirm = function (text) { return nativeConfirm.call(window, LANG === "f
 var CATALOG = "https://raw.githubusercontent.com/gameport-project/gameport-catalog/main/v1/catalog.json";
 var DEVICES = ["quest", "pico", "phone", "tablet", "other"];
 var VERDICTS = { works: "Works", offline_only: "Offline only", fails: "Does not work" };
-var state = { env: "test", games: [], current: null, votes: [], counts: {}, onlyVoted: false, mine: false, incompat: {}, reasons: [], view: "", playerId: null, statuses: {}, defaults: {}, defaultRows: [], extra: {}, unhandled: 0, waiting: {}, news: null, device: "all", ready: false };
+var state = { env: "test", games: [], current: null, votes: [], counts: {}, onlyVoted: false, mine: false, incompat: {}, reasons: [], view: "", playerId: null, statuses: {}, defaults: {}, defaultRows: [], workarounds: [], workaroundGames: [], extra: {}, unhandled: 0, waiting: {}, news: null, device: "all", ready: false };
 
 function el(tag, attrs, children) {
   var node = document.createElement(tag);
@@ -845,7 +849,12 @@ function loadIncompatible() {
 
 /** What the developer tells the app about each game, for this set: read again after each change, and drawn where it is open. */
 function loadDefaults() {
-  return call("/console/api/game-defaults?env=" + state.env).then(function (data) {
+  // The workarounds are read apart: a database without their tables still shows the other settings.
+  var workarounds = call("/console/api/workarounds?env=" + state.env).catch(function () { return { workarounds: [], games: [] }; });
+  return Promise.all([call("/console/api/game-defaults?env=" + state.env), workarounds]).then(function (answers) {
+    var data = answers[0];
+    state.workarounds = answers[1].workarounds;
+    state.workaroundGames = answers[1].games;
     state.defaultRows = data.games;
     state.defaults = {};
     data.games.forEach(function (row) { (state.defaults[row.appId] = state.defaults[row.appId] || {})[row.setting] = row.value; });
@@ -972,12 +981,13 @@ function drawGameDefaults() {
   });
   // Folded like the blocks around it, with the line saying where the game stands; it stays open after a change, so the result is seen.
   var mine = state.defaults[g.appid] || {};
-  var told = [on ? "passthrough declared" : null, mine.controls ? "controls" : null, mine.mapping_quest ? "Default mapping on Quest" : null, mine.mapping_pico ? "Default mapping on Pico" : null, mine.launch_args === undefined ? null : "launch arguments"].filter(Boolean);
+  var told = [on ? "passthrough declared" : null, state.workaroundGames.some(function (w) { return w.appId === g.appid; }) ? "workarounds" : null, mine.controls ? "controls" : null, mine.mapping_quest ? "Default mapping on Quest" : null, mine.mapping_pico ? "Default mapping on Pico" : null, mine.launch_args === undefined ? null : "launch arguments"].filter(Boolean);
   var box = el("details", { class: "incompat" }, [
     // Each word is its own node, so each is translated whatever the others are.
     el("summary", {}, [el("span", { text: "Settings sent to the app:" })].concat((told.length ? told : ["none"]).map(function (word) { return el("span", { class: "chip", text: word }); }))),
     el("div", { class: "add stack" }, [
       el("label", { class: "tgl-row" }, [el("span", {}, [document.createTextNode("Passthrough"), el("small", { class: "muted", text: "Declared by the app, unless the player chose otherwise" })]), toggle]),
+      workaroundSwitches(g),
       controlsDefault(g),
       mappingDefault(g, "quest"),
       mappingDefault(g, "pico"),
@@ -995,12 +1005,57 @@ function showDefaults() {
   drawDefaults();
 }
 
+/** For the open game, a switch by family for each workaround described, and where it is on. */
+function workaroundSwitches(g) {
+  var rows = state.workarounds.map(function (w) {
+    var switches = ["meta", "pico"].map(function (family) {
+      var name = family === "meta" ? "On Quest" : "On Pico";
+      var was = state.workaroundGames.some(function (r) { return r.appId === g.appid && r.id === w.id && r.family === family; });
+      var input = el("input", { type: "checkbox", class: "tgl", role: "switch", "aria-label": w.name_en + ", " + name });
+      input.checked = was;
+      input.addEventListener("change", function () {
+        var wanted = input.checked;
+        if (!confirmWrite((wanted ? "Turn on: " : "Turn off: ") + w.name_en + " (" + name + "), " + g.name + ". The app reads it again within about 10 minutes, when GamePort or a game page opens.")) { input.checked = !wanted; return; }
+        input.disabled = true;
+        call("/console/api/game-workaround-set", { appId: g.appid, id: w.id, family: family, on: wanted }).then(function () { toast("Saved"); loadDefaults(); }).catch(function (e) { input.checked = !wanted; input.disabled = false; toast(e.message, true); });
+      });
+      return el("label", { class: "tgl-row" }, [el("span", { text: name }), input]);
+    });
+    return el("div", {}, [el("strong", { text: w.name_en }), el("small", { class: "muted", text: w.text_en })].concat(switches));
+  });
+  return el("div", { class: "stack" }, [el("h4", { text: "Workarounds" })].concat(rows.length ? rows : [el("p", { class: "muted", text: "No workaround is described." })]));
+}
+
+/** The workarounds that are described, each to change or remove, and the form that adds one. */
+function workaroundList() {
+  var fields = [["id", "Identifier (the one the app knows)", false], ["name_en", "Name in English", false], ["name_fr", "Name in French", false], ["text_en", "Text in English", true], ["text_fr", "Text in French", true]];
+  var inputs = {};
+  var form = el("div", { class: "add stack" }, fields.map(function (f) { inputs[f[0]] = textField(f[1], "", f[2]); return inputs[f[0]]; }).concat([textButton(ICON_PIN, "Save", "", function () {
+    var message = {};
+    fields.forEach(function (f) { message[f[0]] = inputs[f[0]].value.trim(); });
+    if (!confirmWrite("Save the workaround " + message.id + ".")) return;
+    call("/console/api/workaround-save", message).then(function () { toast("Saved"); loadDefaults(); }).catch(function (e) { toast(e.message, true); });
+  })]));
+  var rows = state.workarounds.map(function (w) {
+    var games = state.workaroundGames.filter(function (r) { return r.id === w.id; });
+    var edit = textButton(ICON_PIN, "Change", "", function () { fields.forEach(function (f) { inputs[f[0]].value = w[f[0]]; }); inputs.name_en.focus(); });
+    var remove = textButton(ICON_TRASH, "Remove", "danger", function () {
+      if (!confirmWrite("Remove the workaround " + w.id + " and switch it off for every game.")) return;
+      call("/console/api/workaround-remove", { id: w.id }).then(function () { toast("Removed"); loadDefaults(); }).catch(function (e) { toast(e.message, true); });
+    });
+    var where = games.map(function (r) { return el("span", {}, [gameLink(r.appId), el("span", { class: "chip", text: r.family === "meta" ? "Quest" : "Pico" })]); });
+    return el("div", {}, [el("strong", { text: w.name_en }), el("span", { class: "chip", text: w.id })].concat(where, [edit, remove]));
+  });
+  return el("div", { class: "stack" }, [el("h3", { text: "Workarounds" })].concat(rows.length ? rows : [el("p", { class: "muted", text: "No workaround is described." })], [el("h4", { text: "Add or change a workaround" }), form]));
+}
+
 /** The list of what the app is told, game by game, to look at it and to take a setting away. */
 function drawDefaults() {
   var panel = document.getElementById("detail");
   panel.textContent = "";
   panel.appendChild(el("h2", { text: "Game settings (" + (state.env === "prod" ? "production" : "test") + ")" }));
   panel.appendChild(el("p", { class: "muted", text: "What the app is told about each game. It reads this again within about 10 minutes, when GamePort or a game page opens, and applies it where the player left the choice on automatic. A game is added from its own page." }));
+  panel.appendChild(workaroundList());
   if (!state.defaultRows.length) {
     panel.appendChild(el("p", { class: "muted", text: "No game has a setting." }));
     return;

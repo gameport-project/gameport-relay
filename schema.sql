@@ -402,3 +402,38 @@ CREATE TABLE IF NOT EXISTS vote_launch_test (
 );
 CREATE INDEX IF NOT EXISTS vote_launch_test_game ON vote_launch_test (app_id, id);
 CREATE INDEX IF NOT EXISTS vote_launch_test_player ON vote_launch_test (voter);
+
+-- The workarounds the developer describes in the console, and the games each is switched on for, by family of device.
+CREATE TABLE IF NOT EXISTS workarounds (
+  id      TEXT NOT NULL PRIMARY KEY,
+  name_en TEXT NOT NULL,
+  name_fr TEXT NOT NULL,
+  text_en TEXT NOT NULL,
+  text_fr TEXT NOT NULL,
+  updated TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS game_workarounds (
+  app_id  INTEGER NOT NULL,
+  id      TEXT    NOT NULL,
+  family  TEXT    NOT NULL,  -- meta (Quest) or pico
+  updated TEXT    NOT NULL,
+  PRIMARY KEY (app_id, id, family)
+);
+
+CREATE TABLE IF NOT EXISTS workarounds_test (
+  id      TEXT NOT NULL PRIMARY KEY,
+  name_en TEXT NOT NULL,
+  name_fr TEXT NOT NULL,
+  text_en TEXT NOT NULL,
+  text_fr TEXT NOT NULL,
+  updated TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS game_workarounds_test (
+  app_id  INTEGER NOT NULL,
+  id      TEXT    NOT NULL,
+  family  TEXT    NOT NULL,  -- meta (Quest) or pico
+  updated TEXT    NOT NULL,
+  PRIMARY KEY (app_id, id, family)
+);

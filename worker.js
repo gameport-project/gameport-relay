@@ -45,6 +45,8 @@ const isLaunchDefault = (value) => typeof value === "string" && value !== TYPED_
 // What the developer can tell the app about a game, from the console: the setting, and the values it takes (a list of words, or a check of a text). The app reads them on a public
 // route (ids and short texts) and applies them where the player did not choose; a setting that is not here is refused by the console and never published.
 // `controls` names the controls the app gives a game where the player left them on automatic.
+export const WORKAROUND_ID = /^[a-z][a-z0-9_]{0,31}$/;
+export const WORKAROUND_FAMILIES = new Set(["meta", "pico"]);
 export const GAME_SETTINGS = { passthrough: new Set(["on"]), launch_args: { has: isLaunchDefault }, controls: new Set(["frame", "touch"]), mapping_quest: { has: isMappingDefault }, mapping_pico: { has: isMappingDefault } };
 
 /** A mapping the developer names for a game: one of the ready-made presets, or the links themselves as a player's feedback carries them. */
@@ -972,7 +974,7 @@ async function incompatibleList(env, table, reasonsTable, withDevices) {
 }
 
 /** What the developer told the app about each game: `{ "804530": { "passthrough": "on", "launch_args": "-vrmode oculus" } }`. Nothing about any player; a setting this version does not know is left out. */
-async function gameDefaults(env, table) {
+async function gameDefaults(env, table, environment) {
   let rows;
   try {
     rows = (await env.DB.prepare(`SELECT app_id AS appId, setting, value FROM ${table} ORDER BY app_id, setting`).all()).results;
@@ -984,7 +986,33 @@ async function gameDefaults(env, table) {
     if (!GAME_SETTINGS[row.setting]?.has(row.value)) continue;
     (games[row.appId] ??= {})[row.setting] = row.value;
   }
-  return reply(200, { v: 1, games }, { "cache-control": "public, max-age=300" });
+  const workarounds = await addWorkarounds(env, environment === "test" ? "_test" : "", games);
+  if (workarounds === null) return reply(500, { error: "not read" });
+  return reply(200, { v: 1, ...(Object.keys(workarounds).length ? { workarounds } : {}), games }, { "cache-control": "public, max-age=300" });
+}
+
+/**
+ * The workarounds with their words, and in [games] the ones switched on for each game, as a comma separated text for each family (`workarounds_meta`, `workarounds_pico`):
+ * new keys with text values, which an app from before them passes over. Only a described workaround is published. A database without the tables says none.
+ */
+async function addWorkarounds(env, suffix, games) {
+  const told = {};
+  try {
+    for (const row of (await env.DB.prepare(`SELECT id, name_en, name_fr, text_en, text_fr FROM workarounds${suffix} ORDER BY id`).all()).results) {
+      if (WORKAROUND_ID.test(row.id)) told[row.id] = { name_en: row.name_en, name_fr: row.name_fr, text_en: row.text_en, text_fr: row.text_fr };
+    }
+    for (const row of (await env.DB.prepare(`SELECT app_id AS appId, id, family FROM game_workarounds${suffix} ORDER BY app_id, family, id`).all()).results) {
+      if (!Object.hasOwn(told, row.id) || !WORKAROUND_FAMILIES.has(row.family)) continue;
+      const game = (games[row.appId] ??= {});
+      const key = `workarounds_${row.family}`;
+      game[key] = game[key] ? `${game[key]},${row.id}` : row.id;
+    }
+  } catch (error) {
+    // A database without the tables says none. Any other failure is told apart: a list without them would replace the good one in the app for as long as it is kept.
+    if (/no such table/i.test(String(error?.message))) return {};
+    return null;
+  }
+  return told;
 }
 
 /**
@@ -1050,7 +1078,7 @@ export default {
     const route = ROUTES[path];
     if (!route) return reply(404, { error: "not found" });
     if (!env.DB) return reply(500, { error: "relay not configured" });
-    if (route.defaults) return request.method === "GET" ? gameDefaults(env, route.table) : reply(405, { error: "use GET" });
+    if (route.defaults) return request.method === "GET" ? gameDefaults(env, route.table, route.table.endsWith("_test") ? "test" : "prod") : reply(405, { error: "use GET" });
     if (route.notices) return request.method === "GET" ? noticesList(env, route.table) : reply(405, { error: "use GET" });
     if (route.list) return request.method === "GET" ? incompatibleList(env, route.table, route.reasons, new URL(request.url).searchParams.get("v") === "2") : reply(405, { error: "use GET" });
     if (route.controllers) return request.method === "POST" ? controllers(request, env, route.table) : reply(405, { error: "use POST" });

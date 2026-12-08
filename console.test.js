@@ -860,6 +860,23 @@ describe("the measured runs of the console", () => {
 });
 
 describe("what the developer tells the app about a game", () => {
+  it("describes a workaround, switches it on by family and publishes both, keeping what was there", async () => {
+    const post = (path, body) => ask(`/console/api/${path}`, { method: "POST", body: { env: "prod", ...body } });
+    const words = { id: "presence", name_en: "Hands", name_fr: "Mains", text_en: "For a game.", text_fr: "Pour un jeu." };
+    assert.equal((await post("game-workaround-set", { appId: 10, id: "presence", family: "meta", on: true })).status, 400);
+    assert.equal((await post("workaround-save", { ...words, id: "Not An Id" })).status, 400);
+    assert.equal((await post("workaround-save", { ...words, text_fr: "" })).status, 400);
+    assert.equal((await post("workaround-save", words)).status, 200);
+    assert.equal((await post("game-workaround-set", { appId: 10, id: "presence", family: "tv", on: true })).status, 400);
+    assert.equal((await post("game-workaround-set", { appId: 10, id: "presence", family: "meta", on: true })).status, 200);
+    await post("game-default-set", { appId: 10, setting: "passthrough", value: "on" });
+    const published = await (await worker.fetch(new Request(`${ORIGIN}/game-defaults`), env)).json();
+    assert.deepEqual(published, { v: 1, workarounds: { presence: { name_en: "Hands", name_fr: "Mains", text_en: "For a game.", text_fr: "Pour un jeu." } }, games: { 10: { passthrough: "on", workarounds_meta: "presence" } } });
+    assert.equal((await (await worker.fetch(new Request(`${ORIGIN}/test/game-defaults`), env)).json()).workarounds, undefined);
+    assert.equal((await post("workaround-remove", { id: "presence" })).status, 200);
+    assert.deepEqual(await (await worker.fetch(new Request(`${ORIGIN}/game-defaults`), env)).json(), { v: 1, games: { 10: { passthrough: "on" } } });
+  });
+
   const setDefault = (body) => ask("/console/api/game-default-set", { method: "POST", body: { env: "prod", appId: 804530, setting: "passthrough", value: "on", ...body } });
   const publicList = async (path = "/game-defaults") => (await worker.fetch(new Request(`${ORIGIN}${path}`), env));
 

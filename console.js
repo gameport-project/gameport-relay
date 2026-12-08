@@ -14,7 +14,7 @@ import { DEVICE_CHOICES, deviceName as nameOf, knownModel, searchModels } from "
 import { ISSUE_SET, keptIssues } from "./issues.js";
 import { consolePage } from "./console_page.js";
 import { notifyVote } from "./notify.js";
-import { GAME_SETTINGS, HISTORY, LAUNCHES, RUN_FIGURES, UNKNOWN_LAUNCH, WORKS_CODE, cleanLaunchArgs, controllerMappings, deviceName, readReport, readTurns, thisHour, voterHash, withRunColumns } from "./worker.js";
+import { GAME_SETTINGS, WORKAROUND_FAMILIES, WORKAROUND_ID, HISTORY, LAUNCHES, RUN_FIGURES, UNKNOWN_LAUNCH, WORKS_CODE, cleanLaunchArgs, controllerMappings, deviceName, readReport, readTurns, thisHour, voterHash, withRunColumns } from "./worker.js";
 
 const VERDICTS = new Set(["works", "offline_only", "fails"]);
 const DEVICES = new Set(["quest", "pico", "phone", "tablet", "other"]);
@@ -1115,10 +1115,63 @@ async function setDefault(message, env, _table, environment) {
   return json(200, { ok: true });
 }
 
+const workaroundTables = (environment) => environment === "test" ? ["workarounds_test", "game_workarounds_test"] : environment === "prod" ? ["workarounds", "game_workarounds"] : null;
+
+/** The workarounds of the chosen set and the games each is on for. */
+async function listWorkarounds(url, env) {
+  const tables = workaroundTables(url.searchParams.get("env"));
+  if (!tables) return json(400, { error: "bad env" });
+  const workarounds = (await env.DB.prepare(`SELECT id, name_en, name_fr, text_en, text_fr, updated FROM ${tables[0]} ORDER BY id`).all()).results;
+  const games = (await env.DB.prepare(`SELECT app_id AS appId, id, family, updated FROM ${tables[1]} ORDER BY app_id, id, family`).all()).results;
+  return json(200, { workarounds, games });
+}
+
+/** Describes a workaround, or changes its words. Its effect is the app's: an id the app does not know is shown to nobody. */
+async function saveWorkaround(message, env, _table, environment) {
+  const [table] = workaroundTables(environment);
+  if (typeof message.id !== "string" || !WORKAROUND_ID.test(message.id)) return json(400, { error: "bad id" });
+  const words = [["name_en", 80], ["name_fr", 80], ["text_en", 400], ["text_fr", 400]].map(([key, most]) => {
+    const text = typeof message[key] === "string" ? message[key].trim() : "";
+    return text.length > 0 && text.length <= most ? text : null;
+  });
+  if (words.includes(null)) return json(400, { error: "every text is needed" });
+  await env.DB.prepare(`INSERT INTO ${table} (id, name_en, name_fr, text_en, text_fr, updated) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET name_en = excluded.name_en, name_fr = excluded.name_fr, text_en = excluded.text_en, text_fr = excluded.text_fr, updated = excluded.updated`)
+    .bind(message.id, ...words, new Date().toISOString().slice(0, 10)).run();
+  log("workaround-save", { env: environment, id: message.id });
+  return json(200, { ok: true });
+}
+
+/** Takes a workaround away, with the games it was on for. */
+async function removeWorkaround(message, env, _table, environment) {
+  const [table, games] = workaroundTables(environment);
+  if (typeof message.id !== "string" || !WORKAROUND_ID.test(message.id)) return json(400, { error: "bad id" });
+  await env.DB.prepare(`DELETE FROM ${games} WHERE id = ?`).bind(message.id).run();
+  await env.DB.prepare(`DELETE FROM ${table} WHERE id = ?`).bind(message.id).run();
+  log("workaround-remove", { env: environment, id: message.id });
+  return json(200, { ok: true });
+}
+
+/** Switches a described workaround on or off for a game on one family of device. */
+async function setGameWorkaround(message, env, _table, environment) {
+  const [table, games] = workaroundTables(environment);
+  if (!validId(message.appId)) return json(400, { error: "bad appId" });
+  if (typeof message.id !== "string" || !WORKAROUND_ID.test(message.id)) return json(400, { error: "bad id" });
+  if (!WORKAROUND_FAMILIES.has(message.family)) return json(400, { error: "bad family" });
+  if (message.on !== true) {
+    await env.DB.prepare(`DELETE FROM ${games} WHERE app_id = ? AND id = ? AND family = ?`).bind(message.appId, message.id, message.family).run();
+  } else {
+    if (!(await env.DB.prepare(`SELECT id FROM ${table} WHERE id = ?`).bind(message.id).all()).results.length) return json(400, { error: "unknown workaround" });
+    await env.DB.prepare(`INSERT INTO ${games} (app_id, id, family, updated) VALUES (?, ?, ?, ?) ON CONFLICT (app_id, id, family) DO NOTHING`)
+      .bind(message.appId, message.id, message.family, new Date().toISOString().slice(0, 10)).run();
+  }
+  log("game-workaround-set", { env: environment, appId: message.appId, id: message.id, family: message.family, on: message.on === true });
+  return json(200, { ok: true });
+}
+
 // What the copy of the production data into the test set takes: the tables whose lines are told apart by a key of their own (a line of the test set with the same key is kept)
 // and the ones that only grow (the lines of a player for a game come together, and only when the test set has none of that player for that game: what the test set holds is never
 // passed over by a copied line, and a second copy adds only the new players and games). Never the reports nor the libraries the players sent.
-const COPY_KEYED = ["incompatible_reasons", "incompatible", "game_notices", "game_defaults", "player_labels", "player_contacts", "controller_feedback", "vote_features"];
+const COPY_KEYED = ["incompatible_reasons", "incompatible", "game_notices", "game_defaults", "workarounds", "game_workarounds", "player_labels", "player_contacts", "controller_feedback", "vote_features"];
 const COPY_LINES = ["vote_history", "controller_feedback_history", "run_figures", "vote_launch"];
 
 /** Adds to the test set everything the production holds about the games and the players. Nothing of the test set is removed or changed, and doing it again adds only what is new. */
@@ -1160,7 +1213,7 @@ async function copyToTest(_message, env, _table, environment) {
   return json(200, { added, skipped });
 }
 
-const WRITES = { "/console/api/copy-to-test": copyToTest, "/console/api/game-default-set": setDefault, "/console/api/add": add, "/console/api/change": change, "/console/api/remove": remove, "/console/api/report-handled": handleReport, "/console/api/report-remove": removeReport, "/console/api/reports-purge": purgeReports, "/console/api/incompatible-set": setIncompatible, "/console/api/reason-set": setReason, "/console/api/reason-remove": removeReason, "/console/api/incompatible-remove": removeIncompatible, "/console/api/notice-set": setNotice, "/console/api/notice-remove": removeNotice,"/console/api/seen": seen, "/console/api/player-label": setLabel };
+const WRITES = { "/console/api/copy-to-test": copyToTest, "/console/api/game-default-set": setDefault, "/console/api/workaround-save": saveWorkaround, "/console/api/workaround-remove": removeWorkaround, "/console/api/game-workaround-set": setGameWorkaround, "/console/api/add": add, "/console/api/change": change, "/console/api/remove": remove, "/console/api/report-handled": handleReport, "/console/api/report-remove": removeReport, "/console/api/reports-purge": purgeReports, "/console/api/incompatible-set": setIncompatible, "/console/api/reason-set": setReason, "/console/api/reason-remove": removeReason, "/console/api/incompatible-remove": removeIncompatible, "/console/api/notice-set": setNotice, "/console/api/notice-remove": removeNotice,"/console/api/seen": seen, "/console/api/player-label": setLabel };
 
 /** The page answers at /console and at an address that names the set and what is open: /console/prod, /console/test/1125240, /console/prod/version/0.9.4, /console/prod/reports, /console/prod/news, /console/test/reasons. */
 const PAGE_PATH = /^\/console\/?$|^\/console\/(test|prod)(\/(\d{1,10}|reports|news|reasons|incompatible|notices|defaults|players|performance|player\/[0-9a-f]{12}|version\/\d{1,3}\.\d{1,3}\.\d{1,3}(?:-alpha\.\d{1,5})?|device\/[\w%.\-:]{1,80}))?\/?$/;
@@ -1195,6 +1248,7 @@ export async function handleConsole(request, env, ctx) {
     if (url.pathname === "/console/api/incompatible") return request.method === "GET" ? await listIncompatible(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/notices") return request.method === "GET" ? await listNotices(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/reports") return request.method === "GET" ? await listReports(url, env) : json(405, { error: "use GET" });
+    if (url.pathname === "/console/api/workarounds") return request.method === "GET" ? await listWorkarounds(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/game-defaults") return request.method === "GET" ? await listDefaults(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/players") return request.method === "GET" ? await playersList(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/player") return request.method === "GET" ? await player(url, env) : json(405, { error: "use GET" });
