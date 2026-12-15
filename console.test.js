@@ -211,6 +211,14 @@ describe("reading the votes", () => {
     assert.doesNotThrow(() => new Function(script));
   });
 
+  it("opens every page the server serves from its own address, so a reload does not fall back to the home of the test set", async () => {
+    const html = await (await ask("/console")).text();
+    const route = html.match(/var route = location\.pathname\.match\((.*)\);/)[1];
+    for (const section of ["reports", "news", "reasons", "incompatible", "notices", "defaults", "players", "performance"]) {
+      assert.ok(route.includes("|" + section + "|") || route.includes("(\\d+|" + section + "|"), section + " is missing from the address the page reads");
+    }
+  });
+
   it("lists the votes of a game in the real set or the test set, and nothing from another game", async () => {
     vote(5, "aaaaaaaaaaaa");
     vote(6, "bbbbbbbbbbbb");
@@ -251,6 +259,19 @@ describe("the arguments the answers were given with", () => {
     for (const path of [`/console/api/player?env=prod&voter=${hash}`, "/console/api/version?env=prod&app=0.9.6", "/console/api/device?env=prod&name=kind%3Aquest"]) {
       const listed = (await (await ask(path)).json()).votes.filter((v) => v.voter === hash);
       assert.deepEqual(listed.map((v) => v.launch), [{ args: "-vrmode oculus", source: "list" }], path);
+    }
+  });
+
+  it("gives each vote the context it was cast with, on the page of the game, of the player, of the version and of the device", async () => {
+    await give(A, { ctx: { os: "10", sdk: 29, osb: "5.13.8", pat: 15012, cur: true, free: 43200, ram: 7936, run: 312 } });
+    await give(B);
+    const data = await votes();
+    const mine = data.votes.find((v) => v.context);
+    assert.deepEqual(mine.context, { os: "10", sdk: 29, osBuild: "5.13.8", patch: 15012, upToDate: true, freeMb: 43200, ramMb: 7936, runSeconds: 312 });
+    assert.equal(data.votes.filter((v) => v.context).length, 1);
+    for (const path of [`/console/api/player?env=prod&voter=${mine.voter}`, "/console/api/version?env=prod&app=0.9.6", "/console/api/device?env=prod&name=kind%3Aquest"]) {
+      const listed = (await (await ask(path)).json()).votes.filter((v) => v.voter === mine.voter);
+      assert.deepEqual(listed.map((v) => v.context?.os), ["10"], path);
     }
   });
 

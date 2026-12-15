@@ -437,3 +437,39 @@ CREATE TABLE IF NOT EXISTS game_workarounds_test (
   updated TEXT    NOT NULL,
   PRIMARY KEY (app_id, id, family)
 );
+
+-- What the device and the game were like when a player answered (migration 0037): one line for each player and game, read by the console only.
+CREATE TABLE IF NOT EXISTS vote_context (
+  app_id   INTEGER NOT NULL,
+  voter    TEXT    NOT NULL,
+  os       TEXT,     -- the version of Android
+  sdk      INTEGER,  -- its API level
+  os_build TEXT,     -- the system of the maker (PICO OS 5.13.8, a Horizon OS build)
+  patch    INTEGER,  -- the patch number the game carried
+  up_to_date INTEGER, -- 1 when that is the patch of the GamePort that answered, 0 when it is older
+  free_mb  INTEGER,  -- the free space of the device, rounded down
+  ram_mb   INTEGER,  -- the memory of the device, rounded
+  hz       INTEGER,  -- the refresh rate the player chose for the game, 0 for none
+  cpu      INTEGER,  -- the CPU level the player chose, -1 for none
+  gpu      INTEGER,  -- the GPU level the player chose, -1 for none
+  run_s    INTEGER,  -- how long the last run lasted, in seconds
+  updated  TEXT    NOT NULL,
+  PRIMARY KEY (app_id, voter)
+);
+CREATE TABLE IF NOT EXISTS vote_context_test (
+  app_id   INTEGER NOT NULL,
+  voter    TEXT    NOT NULL,
+  os       TEXT,
+  sdk      INTEGER,
+  os_build TEXT,
+  patch    INTEGER,
+  up_to_date INTEGER,
+  free_mb  INTEGER,
+  ram_mb   INTEGER,
+  hz       INTEGER,
+  cpu      INTEGER,
+  gpu      INTEGER,
+  run_s    INTEGER,
+  updated  TEXT    NOT NULL,
+  PRIMARY KEY (app_id, voter)
+);

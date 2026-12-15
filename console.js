@@ -14,7 +14,7 @@ import { DEVICE_CHOICES, deviceName as nameOf, knownModel, searchModels } from "
 import { ISSUE_SET, keptIssues } from "./issues.js";
 import { consolePage } from "./console_page.js";
 import { notifyVote } from "./notify.js";
-import { GAME_SETTINGS, WORKAROUND_FAMILIES, WORKAROUND_ID, HISTORY, LAUNCHES, RUN_FIGURES, UNKNOWN_LAUNCH, WORKS_CODE, cleanLaunchArgs, controllerMappings, deviceName, readReport, readTurns, thisHour, voterHash, withRunColumns } from "./worker.js";
+import { CONTEXTS, GAME_SETTINGS, WORKAROUND_FAMILIES, WORKAROUND_ID, HISTORY, LAUNCHES, RUN_FIGURES, UNKNOWN_LAUNCH, WORKS_CODE, cleanLaunchArgs, controllerMappings, deviceName, readReport, readTurns, thisHour, voterHash, withRunColumns } from "./worker.js";
 
 const VERDICTS = new Set(["works", "offline_only", "fails"]);
 const DEVICES = new Set(["quest", "pico", "phone", "tablet", "other"]);
@@ -183,6 +183,32 @@ async function launchLines(env, table, where, binds) {
 }
 
 /**
+ * What the device and the game were like at the answers that match [where] (about the alias v of the votes): the line of each player and game. A database that has not had migration 0037 has none.
+ */
+async function contextLines(env, table, where, binds) {
+  try {
+    return (await env.DB.prepare(
+      `SELECT c.app_id AS appId, c.voter, c.os, c.sdk, c.os_build AS osBuild, c.patch, c.up_to_date AS upToDate, c.free_mb AS freeMb, c.ram_mb AS ramMb, c.hz, c.cpu, c.gpu, c.run_s AS runSeconds, c.updated AS savedAt ` +
+      `FROM ${CONTEXTS[table]} c JOIN ${table} v ON v.app_id = c.app_id AND v.voter = c.voter WHERE ${where}`,
+    ).bind(...binds).all()).results;
+  } catch {
+    return [];
+  }
+}
+
+/** Gives each vote the context it was cast with, as `context`: the line of its player and game, when it was saved on the day of the answer or after, never one from before it. */
+function withContext(votes, lines) {
+  const by = new Map(lines.map(({ appId, voter, savedAt, ...line }) => [`${appId} ${voter}`, { savedAt, line }]));
+  return votes.map((vote) => {
+    const found = by.get(`${vote.appId} ${vote.voter}`);
+    if (!found || found.savedAt.slice(0, 10) < vote.updated) return vote;
+    const context = Object.fromEntries(Object.entries(found.line).filter(([, value]) => value !== null));
+    if (context.upToDate !== undefined) context.upToDate = context.upToDate === 1;
+    return Object.keys(context).length ? { ...vote, context } : vote;
+  });
+}
+
+/**
  * Gives each vote the arguments it was cast with, as `launch`: the last line of its player and game, when it is of the same version of GamePort and not older than the answer. Else
  * nothing: the answer that counts came without them (an older app, or added by hand), and what an earlier one said is not told as its own.
  */
@@ -285,7 +311,7 @@ async function list(url, env) {
     // No table for it yet.
   }
   const lines = await launchLines(env, table, "v.app_id = ?", [appId]);
-  const votes = withLaunch(rows, lines);
+  const votes = withContext(withLaunch(rows, lines), await contextLines(env, table, "v.app_id = ?", [appId]));
   return json(200, { synth, deviceChoices: DEVICE_CHOICES, launches: launchAnswers(votes, lines), votes: votes.map((row) => ({ ...row, ...(runs.has(row.voter) ? { run: runs.get(row.voter) } : {}), offline: row.offline === 1, deviceName: nameOf(row.model, row.codename, row.device), ...(trails.has(row.voter) ? { trail: trails.get(row.voter).map(({ voter, ...line }) => line) } : {}) })) });
 }
 
@@ -357,6 +383,11 @@ async function remove(message, env, table, environment) {
     await env.DB.prepare(`DELETE FROM ${LAUNCHES[table]} WHERE app_id = ? AND voter = ?`).bind(message.appId, message.voter).run();
   } catch {
     // No table for the arguments yet (migration 0033).
+  }
+  try {
+    await env.DB.prepare(`DELETE FROM ${CONTEXTS[table]} WHERE app_id = ? AND voter = ?`).bind(message.appId, message.voter).run();
+  } catch {
+    // No table for the context yet (migration 0037).
   }
   log("remove", { env: environment, appId: message.appId, voter: message.voter, was: { verdict: row.verdict, device: row.device, fixed: row.fixed } });
   return json(200, { ok: true });
@@ -530,7 +561,7 @@ async function player(url, env) {
       // No table for it yet (migration 0022).
     }
   }
-  const launched = withLaunch(votes, await launchLines(env, table, "v.voter = ?", [voter]));
+  const launched = withContext(withLaunch(votes, await launchLines(env, table, "v.voter = ?", [voter])), await contextLines(env, table, "v.voter = ?", [voter]));
   return json(200, { voter, label: shown, votes: launched.map((row) => ({ ...row, offline: row.offline === 1, deviceName: nameOf(row.model, row.codename, row.device), ...(trails.has(row.appId) ? { trail: trails.get(row.appId) } : {}) })), reports });
 }
 
@@ -550,7 +581,7 @@ async function votesWhere(environment, where, binds, env) {
   } catch {
     rows = (await read(false)).results;
   }
-  return withLaunch(rows, await launchLines(env, table, where, binds)).map((row) => ({ ...row, label: row.label ?? null, offline: row.offline === 1, deviceName: nameOf(row.model, row.codename, row.device) }));
+  return withContext(withLaunch(rows, await launchLines(env, table, where, binds)), await contextLines(env, table, where, binds)).map((row) => ({ ...row, label: row.label ?? null, offline: row.offline === 1, deviceName: nameOf(row.model, row.codename, row.device) }));
 }
 
 /**
@@ -1171,7 +1202,7 @@ async function setGameWorkaround(message, env, _table, environment) {
 // What the copy of the production data into the test set takes: the tables whose lines are told apart by a key of their own (a line of the test set with the same key is kept)
 // and the ones that only grow (the lines of a player for a game come together, and only when the test set has none of that player for that game: what the test set holds is never
 // passed over by a copied line, and a second copy adds only the new players and games). Never the reports nor the libraries the players sent.
-const COPY_KEYED = ["incompatible_reasons", "incompatible", "game_notices", "game_defaults", "workarounds", "game_workarounds", "player_labels", "player_contacts", "controller_feedback", "vote_features"];
+const COPY_KEYED = ["incompatible_reasons", "incompatible", "game_notices", "game_defaults", "workarounds", "game_workarounds", "player_labels", "player_contacts", "controller_feedback", "vote_features", "vote_context"];
 const COPY_LINES = ["vote_history", "controller_feedback_history", "run_figures", "vote_launch"];
 
 /** Adds to the test set everything the production holds about the games and the players. Nothing of the test set is removed or changed, and doing it again adds only what is new. */

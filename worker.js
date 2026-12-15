@@ -125,7 +125,26 @@ export function validate(message) {
   // The arguments the game was started with when the player answered, and where they came from; absent for an older app, left out when not understood.
   const launch = cleanLaunch(message.launch);
   if (launch) vote.launch = launch;
+  // What the device and the game were like at the answer (system, patch, space, settings, length of the run): whole numbers and short plain names, else left out (never a reason to lose the vote).
+  const context = cleanContext(message.ctx);
+  if (context) vote.context = context;
   return { vote };
+}
+
+/** The whole numbers the context of an answer may carry, with their bounds (a value outside them, or not whole, is left out). Sizes are megabytes, the run seconds. */
+const CONTEXT_NUMBERS = { sdk: [1, 99], pat: [0, 10_000_000], free: [0, 100_000_000], ram: [256, 1_000_000], hz: [0, 240], cpu: [-1, 9], gpu: [-1, 9], run: [0, 86_400] };
+
+/** The context of an answer as the app says it, with only the known fields that make sense; null when none does. */
+export function cleanContext(raw) {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const context = {};
+  for (const [key, [low, high]] of Object.entries(CONTEXT_NUMBERS)) if (Number.isInteger(raw[key]) && raw[key] >= low && raw[key] <= high) context[key] = raw[key];
+  // The version of Android is a short number ("10", "14"), the system of the maker a short plain name or number ("5.13.8").
+  if (typeof raw.os === "string" && /^[0-9][0-9.]{0,11}$/.test(raw.os)) context.os = raw.os;
+  const build = deviceName(raw.osb);
+  if (build) context.osb = build;
+  if (typeof raw.cur === "boolean" && context.pat !== undefined) context.cur = raw.cur;
+  return Object.keys(context).length ? context : null;
 }
 
 /** The whole numbers a run may carry, with their bounds (a value outside them, or not whole, is left out). Sizes are pixels of one eye, memories megabytes, times seconds. */
@@ -327,6 +346,8 @@ export const CONTACTS = { votes: "player_contacts", votes_test: "player_contacts
 export const FEATURES = { votes: "vote_features", votes_test: "vote_features_test" };
 // The arguments a game was started with, one line per answer that says them, for the same two sets: read by the console only.
 export const LAUNCHES = { votes: "vote_launch", votes_test: "vote_launch_test" };
+// What the device and the game were like when a player answered, one line for each player and game, for the same two sets: read by the console only.
+export const CONTEXTS = { votes: "vote_context", votes_test: "vote_context_test" };
 /** The source of the line that marks an answer that said no arguments, after one that did: the relay writes it, an app cannot send it. */
 export const UNKNOWN_LAUNCH = "unknown";
 
@@ -476,6 +497,24 @@ async function saveFeatures(env, table, voter, checked) {
 }
 
 /**
+ * Keeps what the device and the game were like at the answer, one line for each player and game, renewed by the next answer that says it. A database that has not had migration 0037 has no
+ * such table: nothing is kept, and the answer is never lost for it. An answer that says nothing leaves the line as it is.
+ */
+async function saveContext(env, table, voter, checked) {
+  const c = checked.context;
+  if (!c) return;
+  try {
+    await env.DB.prepare(
+      `INSERT INTO ${CONTEXTS[table]} (app_id, voter, os, sdk, os_build, patch, up_to_date, free_mb, ram_mb, hz, cpu, gpu, run_s, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ` +
+      `ON CONFLICT (app_id, voter) DO UPDATE SET os = excluded.os, sdk = excluded.sdk, os_build = excluded.os_build, patch = excluded.patch, up_to_date = excluded.up_to_date, free_mb = excluded.free_mb, ` +
+      `ram_mb = excluded.ram_mb, hz = excluded.hz, cpu = excluded.cpu, gpu = excluded.gpu, run_s = excluded.run_s, updated = excluded.updated`,
+    ).bind(checked.appId, voter, c.os ?? null, c.sdk ?? null, c.osb ?? null, c.pat ?? null, c.cur === undefined ? null : c.cur ? 1 : 0, c.free ?? null, c.ram ?? null, c.hz ?? null, c.cpu ?? null, c.gpu ?? null, c.run ?? null, new Date().toISOString()).run();
+  } catch {
+    // No table for it yet.
+  }
+}
+
+/**
  * Keeps the arguments the game was started with, one line per answer that says them, in a table of its own that only the console reads: never in the votes the site and the totals are
  * made from. An answer that says none, from a player who has such a line for the game, adds a line of source UNKNOWN_LAUNCH, so it never inherits what an earlier answer said. A
  * database that has not had migration 0033 has no such table: nothing is kept, and the answer is never lost for it.
@@ -559,6 +598,7 @@ async function vote(request, env, table, ctx) {
   await saveRunFigures(env, table, voter, checked);
   await saveFeatures(env, table, voter, checked);
   await saveLaunch(env, table, voter, checked);
+  await saveContext(env, table, voter, checked);
   if (checked.model) await alignDevice(env, table, voter, checked.device, checked.model, checked.codename);
   // Each set tells its own channel: the real votes the real one, the test set the one for tries.
   if (table === "votes" || table === "votes_test") {

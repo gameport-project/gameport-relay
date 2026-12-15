@@ -508,6 +508,34 @@ describe("the reports", () => {
     assert.equal((await give({ framePlugin: true })).status, 204);
   });
 
+  it("keeps the context of an answer (system, patch, space, settings, run), once per player and game, and never loses the answer for it", async () => {
+    const give = (ctx) => worker.fetch(post(goodMessage({ appId: 2081470, ...(ctx === undefined ? {} : { ctx }) })), env);
+    const kept = () => db.prepare("SELECT os, sdk, os_build, patch, up_to_date, free_mb, ram_mb, hz, cpu, gpu, run_s FROM vote_context").all().map((row) => ({ ...row }));
+    assert.equal((await give({ os: "10", sdk: 29, osb: "5.13.8", pat: 15012, cur: true, free: 43200, ram: 7936, hz: 90, cpu: 3, gpu: -1, run: 312 })).status, 204);
+    assert.deepEqual(kept(), [{ os: "10", sdk: 29, os_build: "5.13.8", patch: 15012, up_to_date: 1, free_mb: 43200, ram_mb: 7936, hz: 90, cpu: 3, gpu: -1, run_s: 312 }]);
+    // The next answer renews the line, and one that says nothing leaves it as it is.
+    assert.equal((await give({ os: "14", sdk: 34, pat: 15000, cur: false })).status, 204);
+    assert.deepEqual(kept().map((row) => [row.os, row.sdk, row.os_build, row.patch, row.up_to_date, row.free_mb]), [["14", 34, null, 15000, 0, null]]);
+    assert.equal((await give(undefined)).status, 204);
+    assert.equal(kept().length, 1);
+    assert.equal(kept()[0].os, "14");
+    // Whatever does not make sense is left out, and the answer is kept all the same; nothing sensible at all keeps no line.
+    assert.equal((await give({ os: "10; DROP TABLE votes", sdk: 5000, osb: "<b>", pat: 1.5, cur: "yes", free: -1, cpu: 99, run: "long" })).status, 204);
+    assert.equal(kept()[0].os, "14");
+    db.exec("DELETE FROM vote_context");
+    assert.equal((await give({ os: "x", sdk: "y" })).status, 204);
+    assert.equal((await give([1, 2])).status, 204);
+    assert.deepEqual(kept(), []);
+    // The flag of the patch says nothing without the patch.
+    assert.equal((await give({ cur: true, os: "10" })).status, 204);
+    assert.equal(kept()[0].up_to_date, null);
+    // Nothing of it reaches the votes.
+    assert.throws(() => db.prepare("SELECT sdk FROM votes").all());
+    // A database that has not had the migration saves the answer without it.
+    db.exec("DROP TABLE vote_context");
+    assert.equal((await give({ os: "10" })).status, 204);
+  });
+
   it("keeps the arguments the game was started with, one line per answer, and never loses the answer for them", async () => {
     const give = (extra, path) => worker.fetch(post(goodMessage(extra), path), env);
     const kept = (table = "vote_launch") => db.prepare(`SELECT app_id, verdict, app, device, model, args, source FROM ${table} ORDER BY id`).all().map((row) => ({ ...row }));
