@@ -1,0 +1,8 @@
+{
+  "Meta Quest 2": { "width": 1440, "height": 1584 },
+  "Meta Quest 3": { "width": 1680, "height": 1760 },
+  "Meta Quest 3S": { "width": 1680, "height": 1760 },
+  "Pico 4": { "width": 1504, "height": 1504 },
+  "Pico 4 Pro": { "width": 1504, "height": 1504 },
+  "Pico 4 Ultra": { "width": 1920, "height": 1920 }
+}

@@ -14,6 +14,7 @@ import { DEVICE_CHOICES, deviceName as nameOf, knownModel, searchModels } from "
 import { ISSUE_SET, keptIssues } from "./issues.js";
 import { consolePage } from "./console_page.js";
 import { notifyVote } from "./notify.js";
+import DEVICE_RESOLUTIONS from "./device_resolutions.json" with { type: "json" };
 import { CONTEXTS, GAME_SETTINGS, WORKAROUND_FAMILIES, WORKAROUND_ID, HISTORY, LAUNCHES, RUN_FIGURES, UNKNOWN_LAUNCH, WORKS_CODE, cleanLaunchArgs, controllerMappings, deviceName, readReport, readTurns, thisHour, voterHash, withRunColumns } from "./worker.js";
 
 const VERDICTS = new Set(["works", "offline_only", "fails"]);
@@ -246,7 +247,7 @@ async function performance(url, env) {
   try {
     rows = (await env.DB.prepare(`SELECT app_id AS appId, voter, device, model, codename, updated, perf_seconds AS perfSeconds, perf_held AS perfHeld, perf_target AS perfTarget FROM ${table} WHERE perf_seconds > 0 ORDER BY app_id, updated`).all()).results;
   } catch {
-    return json(200, { lines: [] });
+    return json(200, { lines: [], resolutions: DEVICE_RESOLUTIONS });
   }
   const runs = new Map();
   try {
@@ -256,6 +257,7 @@ async function performance(url, env) {
     // No table for it yet.
   }
   return json(200, {
+    resolutions: DEVICE_RESOLUTIONS,
     lines: rows.map(({ voter, model, codename, ...row }) => {
       const run = runs.get(`${row.appId} ${voter} ${row.device}`);
       return { ...row, deviceName: groupName(row.device, model, codename), ...(run ? { run } : {}) };
