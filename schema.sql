@@ -327,7 +327,8 @@ CREATE TABLE IF NOT EXISTS run_figures (
   startup_s INTEGER,
   run_seconds INTEGER,
   sharpening TEXT,
-  sharpen_area INTEGER
+  sharpen_area INTEGER,
+  space_warp INTEGER
 );
 CREATE INDEX IF NOT EXISTS run_figures_game ON run_figures (app_id, id);
 CREATE TABLE IF NOT EXISTS run_figures_test (
@@ -353,7 +354,8 @@ CREATE TABLE IF NOT EXISTS run_figures_test (
   startup_s INTEGER,
   run_seconds INTEGER,
   sharpening TEXT,
-  sharpen_area INTEGER
+  sharpen_area INTEGER,
+  space_warp INTEGER
 );
 CREATE INDEX IF NOT EXISTS run_figures_test_game ON run_figures_test (app_id, id);
 

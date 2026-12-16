@@ -149,7 +149,7 @@ export function cleanContext(raw) {
 
 /** The whole numbers a run may carry, with their bounds (a value outside them, or not whole, is left out). Sizes are pixels of one eye, memories megabytes, times seconds. */
 const RUN_NUMBERS = {
-  ramMb: [256, 1_000_000], sizePercent: [10, 1000], sharpenArea: [10, 100],
+  ramMb: [256, 1_000_000], sizePercent: [10, 1000], sharpenArea: [10, 100], spaceWarp: [1, 1],
   drawnW: [64, 16384], drawnH: [64, 16384], givenW: [64, 16384], givenH: [64, 16384], recommendedW: [64, 16384], recommendedH: [64, 16384],
   fpsMedian: [0, 1000], fpsLow: [0, 1000], fpsTarget: [0, 1000], fpsSamples: [0, 86_400], slowestStretch: [0, 86_400],
   peakMb: [0, 1_000_000], minFreeMb: [0, 1_000_000], startupS: [0, 3600], runSeconds: [0, 86_400],
@@ -432,11 +432,11 @@ export const RUN_COLUMNS = [
   ["soc", "soc"], ["ram_mb", "ramMb"], ["os_build", "osBuild"], ["size_mode", "sizeMode"], ["size_percent", "sizePercent"],
   ["drawn_w", "drawnW"], ["drawn_h", "drawnH"], ["given_w", "givenW"], ["given_h", "givenH"], ["recommended_w", "recommendedW"], ["recommended_h", "recommendedH"],
   ["fps_median", "fpsMedian"], ["fps_low", "fpsLow"], ["fps_target", "fpsTarget"], ["fps_samples", "fpsSamples"], ["slowest_stretch", "slowestStretch"],
-  ["peak_mb", "peakMb"], ["min_free_mb", "minFreeMb"], ["startup_s", "startupS"], ["run_seconds", "runSeconds"], ["sharpening", "sharpening"], ["sharpen_area", "sharpenArea"],
+  ["peak_mb", "peakMb"], ["min_free_mb", "minFreeMb"], ["startup_s", "startupS"], ["run_seconds", "runSeconds"], ["sharpening", "sharpening"], ["sharpen_area", "sharpenArea"], ["space_warp", "spaceWarp"],
 ];
 
-// The columns added since the table was made, newest first: sharpen_area (migration 0035), sharpening (0034).
-const LATER_RUN_COLUMNS = ["sharpen_area", "sharpening"];
+// The columns added since the table was made, newest first: space_warp (migration 0038), sharpen_area (0035), sharpening (0034).
+const LATER_RUN_COLUMNS = ["space_warp", "sharpen_area", "sharpening"];
 
 /** Runs [work] with every column of the figures, then without those a database behind in its migrations lacks, the newest first: the figures are not lost for it. */
 export async function withRunColumns(work) {

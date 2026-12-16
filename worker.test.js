@@ -1920,6 +1920,17 @@ describe("run figures sent with an answer", () => {
     assert.equal((await (await worker.fetch(read("/admin/run-figures"), old.env)).json()).runs.length, 1);
   });
 
+  it("keeps the space warp of a run, and the other figures in a database that has no column for it yet", async () => {
+    const { db, env } = fresh();
+    await worker.fetch(post(goodMessage({ run: { ...run, spaceWarp: 1 } })), env);
+    assert.equal(db.prepare("SELECT space_warp FROM run_figures").get().space_warp, 1);
+    assert.equal("spaceWarp" in validate(goodMessage({ run: { ...run, spaceWarp: 2 } })).vote.run, false);
+    const old = fresh();
+    old.db.exec("ALTER TABLE run_figures DROP COLUMN space_warp");
+    await worker.fetch(post(goodMessage({ run: { ...run, spaceWarp: 1 } })), old.env);
+    assert.equal(old.db.prepare("SELECT soc FROM run_figures").get().soc, "SM8550");
+  });
+
   it("keeps what is said more about the controls only with their code", () => {
     const said = (verdict, issues) => validate(goodMessage({ verdict, issues })).vote.issues;
     assert.deepEqual(said("works", ["controls_hands", "no_controls", "closes"]), ["no_controls", "controls_hands"]);
