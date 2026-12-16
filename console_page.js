@@ -382,6 +382,8 @@ details.fold.entry > .notice-field { margin-bottom:12px; }
 .perf-line { display:grid; grid-template-columns:minmax(80px,120px) 52px minmax(120px,180px) 150px auto 70px auto; align-items:center; justify-content:start; gap:12px; font-size:14px; }
 .perf-line .pad-track { width:110px; } .perf-line .perf-badge { white-space:nowrap; }
 .perf-players { width:80px; text-align:right; }
+.perf-changed { display:inline-flex; align-items:center; gap:6px; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:600; color:#6aa9ff; background:rgba(106,169,255,.12); border:1px solid rgba(106,169,255,.35); cursor:help; white-space:nowrap; }
+.perf-mid-multi > span { display:block; } .perf-mid-multi b { font-size:13px; }
 .perf-mid { display:inline-flex; flex-direction:column; min-width:150px; line-height:1.25; font-variant-numeric:tabular-nums; white-space:nowrap; } .perf-mid b { font-weight:700; } .perf-mid small { color:var(--muted); font-size:12px; }
 .tested-tip { display:flex; flex-direction:column; gap:4px; }
 .tip .mk-works { color:#4cc38a; } .tip .mk-offline_only { color:#f0b24a; } .tip .mk-fails { color:#ef6b6b; }
@@ -2170,7 +2172,12 @@ function perfTip(v, run, ratio, held, target, level) {
   if (run.drawnW) {
     var sizeValues = [strong(run.drawnW + " × " + run.drawnH)];
     if (run.recommendedW) sizeValues.push(muted(L("recommended ", "recommandée ") + run.recommendedW + " × " + run.recommendedH));
-    if (run.sizeMode) sizeValues.push(el("span", { class: "ptip-chip t-size", text: run.sizeMode === "optimizer" ? L("Forced by an optimizer (QGO)", "Forcée par un optimiseur (QGO)") : run.sizeMode === "custom" ? L("Custom ", "Personnalisée ") + (run.sizePercent ? run.sizePercent + " %" : "") : L("Unchanged", "Inchangée") }));
+    if (run.sizeMode) {
+      var effective = sizeModeOf(run);
+      sizeValues.push(el("span", { class: "ptip-chip t-size", text: effective === "optimizer" ? L("Forced by an optimizer (QGO)", "Forcée par un optimiseur (QGO)") : effective === "custom" ? L("Custom ", "Personnalisée ") + (run.sizePercent ? run.sizePercent + " %" : "") : L("Unchanged", "Inchangée") }));
+      // An optimizer that is there but left the image as it comes is told apart: it may still have changed other things.
+      if (run.sizeMode === "optimizer" && effective === "default") sizeValues.push(el("span", { class: "ptip-chip t-size", text: L("Optimizer (QGO) active", "Optimiseur (QGO) actif") }));
+    }
     if (run.sharpening) sizeValues.push(el("span", { class: "ptip-chip t-size", text: sharpeningText(run.sharpening, run.sharpenArea) }));
     rows.push(perfRow(ICON_IMAGE, "t-size", L("Image", "Image"), sizeValues));
   } else if (run.sharpening) rows.push(perfRow(ICON_IMAGE, "t-size", L("Image", "Image"), [strong(sharpeningText(run.sharpening, run.sharpenArea))]));
@@ -2215,7 +2222,7 @@ function perfGames(lines, device) {
   lines.forEach(function (line) {
     if (device && line.deviceName !== device) return;
     var run = line.run || {};
-    var mode = run.sizeMode || "unknown";
+    var mode = sizeModeOf(run);
     var percent = mode === "custom" ? run.sizePercent || 0 : 0;
     var game = games[line.appId] || (games[line.appId] = { appId: line.appId, combos: {}, latest: line.updated });
     if (line.updated > game.latest) game.latest = line.updated;
@@ -2244,23 +2251,32 @@ function perfGames(lines, device) {
     });
     combos.sort(function (a, b) { return (a.mode === "default" ? 0 : 1) - (b.mode === "default" ? 0 : 1) || (a.sharp ? 1 : 0) - (b.sharp ? 1 : 0) || b.players - a.players || b.seconds - a.seconds; });
     var main = combos[0].mode === "default" ? combos[0] : null;
-    var out = { appId: game.appId, combos: combos, latest: game.latest, main: main };
-    if (main) {
-      // The game is read over every player measured with the same image setting as the main combination, whatever their headset and frame rate: each is brought back to his own rate asked for first.
-      var same = combos.filter(function (c) { return c.mode === "default" && c.sharp === main.sharp && c.area === main.area; });
-      var ratios = [];
-      out.players = 0; out.devices = []; out.targets = [];
-      same.forEach(function (c) {
-        ratios = ratios.concat(c.ratios);
-        out.players += c.players;
-        if (out.devices.indexOf(c.device) < 0) out.devices.push(c.device);
-        if (out.targets.indexOf(c.target) < 0) out.targets.push(c.target);
-      });
-      out.share = Math.round(median(ratios));
-      out.low = Math.min.apply(null, ratios);
-      out.high = Math.max.apply(null, ratios);
-      out.single = same.length === 1 ? main : null;
-    }
+    var out = { appId: game.appId, combos: combos, latest: game.latest, main: main, changed: !main };
+    // The game is read over every player measured with the same image setting as the main combination, whatever their headset and frame rate: each is brought back to his own rate asked for first.
+    // A game measured only with a changed resolution is read over all its players, and marked [changed]: it is shown, but kept out of the ranking of the games with the image as it comes.
+    var same = main ? combos.filter(function (c) { return c.mode === "default" && c.sharp === main.sharp && c.area === main.area; }) : combos;
+    var ratios = [];
+    out.players = 0; out.devices = []; out.targets = [];
+    same.forEach(function (c) {
+      ratios = ratios.concat(c.ratios);
+      out.players += c.players;
+      if (out.devices.indexOf(c.device) < 0) out.devices.push(c.device);
+      if (out.targets.indexOf(c.target) < 0) out.targets.push(c.target);
+    });
+    // The frame rates the game was measured at, each with the median and the slowest tenth of the runs made at it, whatever the headset.
+    var rates = {};
+    same.forEach(function (c) {
+      var r = rates[c.target] || (rates[c.target] = { target: c.target, fps: [], lows: [] });
+      r.fps = r.fps.concat(c.fps);
+      r.lows = r.lows.concat(c.lows);
+    });
+    out.byTarget = Object.keys(rates).map(function (k) { return rates[k]; }).sort(function (a, b) { return a.target - b.target; }).map(function (r) {
+      return { target: r.target, fpsMedian: r.fps.length ? Math.round(median(r.fps)) : 0, fpsLow: r.lows.length ? Math.round(median(r.lows)) : 0 };
+    });
+    out.share = Math.round(median(ratios));
+    out.low = Math.min.apply(null, ratios);
+    out.high = Math.max.apply(null, ratios);
+    out.single = same.length === 1 ? same[0] : null;
     return out;
   });
 }
@@ -2300,6 +2316,40 @@ function perfMid(text, sub) {
 
 /** The slowest tenth of a run or of a combination, in words. */
 function lowText(fps) { return fps ? L("slowest 10 %: ", "10 % les plus lents : ") + fps + " fps" : ""; }
+
+/**
+ * The frame rate column of a game: at one rate, its figure with the slowest tenth under it; at several rates (headsets that do not run at the same one), a smaller line for each, so that no rate
+ * is averaged into another. A game with no median sent shows how far apart its players are, if they are.
+ */
+function perfRates(g) {
+  var known = g.byTarget.filter(function (r) { return r.fpsMedian; });
+  if (known.length > 1) {
+    return el("span", { class: "perf-mid perf-mid-multi" }, known.map(function (r) {
+      return el("span", {}, [strong(r.fpsMedian + " / " + r.target + " fps"), el("small", { text: r.fpsLow ? " \u00b7 " + L("slowest 10 %: ", "10 % lents : ") + r.fpsLow + " fps" : "" })]);
+    }));
+  }
+  if (known.length === 1) return perfMid(known[0].fpsMedian + " / " + known[0].target + " fps", lowText(known[0].fpsLow));
+  return perfMid(g.low < g.high ? L("from ", "de ") + g.low + " % " + L("to ", "à ") + g.high + " %" : "", "");
+}
+
+/**
+ * How the image of a run was set, read from what the run drew when it says: an image within 3 % of the recommended one (in pixels) is the original, whatever was declared, because an
+ * optimizer that is there, or a size chosen, may not have changed it. Else what the answer declared (default, custom, optimizer), or unknown.
+ */
+function sizeModeOf(run) {
+  var mode = run.sizeMode || "unknown";
+  if (run.drawnW && run.drawnH && run.recommendedW && run.recommendedH) {
+    var ratio = (run.drawnW * run.drawnH) / (run.recommendedW * run.recommendedH);
+    if (ratio >= 0.97 && ratio <= 1.03) return "default";
+  }
+  return mode;
+}
+
+/** The mark of a game measured only with a resolution other than the original one: the size icon and what the resolution was, with the reason in its hover. */
+function perfChangedChip(g) {
+  var tip = L("Measured with a resolution other than the original one", "Mesuré avec une résolution autre que celle d'origine");
+  return el("span", { class: "perf-changed", tabindex: "0", "data-tip": tip, "aria-label": tip }, [iconSvg(ICON_IMAGE, 16, "t-size"), el("span", { text: g.single ? perfResolution(g.single) : L("Resolution changed", "Résolution modifiée") })]);
+}
 
 /** Where a game was measured: its headset and frame rate, or how many headsets and which range of rates when the answers differ. */
 function perfWhere(g) {
@@ -2395,7 +2445,8 @@ function drawPerformance() {
   games.sort(function (a, b) {
     // By date, the latest answer of the game with the device filter applied decides, whether or not the game has a main combination.
     if (state.perfOrder === "newest" || state.perfOrder === "oldest") return (state.perfOrder === "newest" ? 1 : -1) * (a.latest < b.latest ? 1 : a.latest > b.latest ? -1 : 0) || a.appId - b.appId;
-    if (!a.main || !b.main) return (a.main ? 0 : 1) - (b.main ? 0 : 1);
+    // The games with the image as it comes come first; the others follow, in the same order.
+    if (!!a.main !== !!b.main) return a.main ? -1 : 1;
     return way * (b.share - a.share) || b.players - a.players;
   });
   var ranked = games.filter(function (g) { return g.main; });
@@ -2407,15 +2458,15 @@ function drawPerformance() {
   games.forEach(function (g) {
     var game = allGames().filter(function (x) { return x.appid === g.appId; })[0];
     if (!game) { game = { appid: g.appId, name: "App " + g.appId, vr: false, installable: true, extra: true }; state.extra[g.appId] = game; resolveName(game); }
-    var main = g.main;
     var box = el("details", { class: "entry fold" }, [
       el("summary", { class: "entry-sum perf-sum" }, [
         gameCover(game), el("b", {}, [gameLink(g.appId)]),
-        el("span", { class: "muted", text: main ? perfWhere(g) : L("Only measured with a changed resolution", "Mesuré seulement avec une résolution modifiée") }),
+        el("span", { class: "muted", text: perfWhere(g) }),
+        g.changed ? perfChangedChip(g) : null,
         el("span", { class: "spacer" }),
-        main ? perfMid(g.single && g.single.fpsMedian ? g.single.fpsMedian + " / " + g.single.target + " fps" : g.low < g.high ? L("from ", "de ") + g.low + " % " + L("to ", "à ") + g.high + " %" : "", g.single ? lowText(g.single.fpsLow) : "") : null,
-        main ? perfBar(g.share) : null,
-        main ? el("span", { class: "muted perf-players", text: g.players + (g.players === 1 ? " player" : " players") }) : null,
+        perfRates(g),
+        perfBar(g.share),
+        el("span", { class: "muted perf-players", text: g.players + (g.players === 1 ? " player" : " players") }),
       ]),
       el("div", { class: "perf-lines" }, g.combos.map(perfLine)),
     ]);
