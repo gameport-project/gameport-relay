@@ -32,3 +32,9 @@ test("the codes of a named device are the model codes and the codenames that car
   // A kind of device is not a device: it gives no code.
   assert.deepEqual(codesOf(["quest", "pico", "phone"]), []);
 });
+
+test("a headset that gives its name as its model does not get its brand twice", () => {
+  assert.equal(unknownHeadsetName("pico", "Pico Neo 3"), "Pico Neo 3");
+  assert.equal(unknownHeadsetName("quest", "Quest 4"), "Quest 4");
+  assert.equal(unknownHeadsetName("pico", "Picolo"), "Pico Picolo");
+});

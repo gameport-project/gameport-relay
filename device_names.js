@@ -48,7 +48,9 @@ const HEADSET_KINDS = { quest: "Quest", pico: "Pico" };
  * the console. Null for a model that is known (use [deviceLabel]), and for a device that is not a headset or carries no code.
  */
 export function unknownHeadsetName(kind, model) {
-  return typeof model === "string" && model !== "" && HEADSET_KINDS[kind] ? `${HEADSET_KINDS[kind]} ${model}` : null;
+  if (typeof model !== "string" || model === "" || !HEADSET_KINDS[kind]) return null;
+  // Some headsets give their name as their model ("Pico Neo 3"): the brand is not said twice.
+  return model.toLowerCase().startsWith(`${HEADSET_KINDS[kind].toLowerCase()} `) ? model : `${HEADSET_KINDS[kind]} ${model}`;
 }
 
 /**
