@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { compareVersions, fixedSince, parseVersion, turnsOf } from "./src/server/turns.ts";
+import { compareVersions, fixedSince, parseVersion, turnsOf } from "./src/server/services/turns.ts";
 
 const line = (voter, verdict, app, device = "quest", appId = 1) => ({ appId, voter, device, verdict, app });
 

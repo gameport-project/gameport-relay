@@ -1,6 +1,6 @@
 // The players: one player's page, the list of those with a name, giving a name.
-import { topPlayersOf } from "../stats.ts";
-import { deviceName as nameOf } from "../device_names.ts";
+import { topPlayersOf } from "../services/stats.ts";
+import { deviceName as nameOf } from "../services/device_names.ts";
 import { HISTORY, deviceName } from "../worker.ts";
 import { CONTACT_TABLES, LABEL_TABLES, REPORT_TABLES, SELECT, TABLES, checkLabel, json, log, validVoter } from "../console/common.ts";
 import { list } from "./votes.ts";

@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { adoptionOf, dailyOf, daysEndingOn, devicesOf, evolutionOf, majorityOf, recentChanges, topGamesOf, topPlayersOf, versionsOf } from "./src/server/stats.ts";
-import { compareVersions } from "./src/server/turns.ts";
+import { adoptionOf, dailyOf, daysEndingOn, devicesOf, evolutionOf, majorityOf, recentChanges, topGamesOf, topPlayersOf, versionsOf } from "./src/server/services/stats.ts";
+import { compareVersions } from "./src/server/services/turns.ts";
 
 const line = (appId, voter, verdict, updated, extra = {}) => ({ appId, voter, verdict, updated, ...extra });
 

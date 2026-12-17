@@ -1,5 +1,5 @@
 // The answers as they are read from the database, with what each was cast with.
-import { deviceName as nameOf } from "../device_names.ts";
+import { deviceName as nameOf } from "../services/device_names.ts";
 import { CONTEXTS, LAUNCHES, UNKNOWN_LAUNCH, deviceName } from "../worker.ts";
 import { CONTACT_TABLES, LABEL_TABLES, MAX_GROUP_VOTES, MAX_HISTORY_LINES, SELECT, TABLES } from "../console/common.ts";
 import { player } from "../routes/players.ts";

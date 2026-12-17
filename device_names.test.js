@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { codesOf, deviceLabel, unknownHeadsetName } from "./src/server/device_names.ts";
+import { codesOf, deviceLabel, unknownHeadsetName } from "./src/server/services/device_names.ts";
 
 test("the Pico 4 is known by each of its model codes", () => {
   for (const code of ["A8110", "A81E0", "A8150", "A8170"]) assert.equal(deviceLabel(code, null), "Pico 4");

@@ -1,6 +1,6 @@
 // The numbers of the home, and what players said of the controllers of a game.
-import { adoptionOf, dailyOf, daysEndingOn, devicesOf, evolutionOf, recentChanges, topGamesOf, topPlayersOf, versionsOf } from "../stats.ts";
-import { compareVersions } from "../turns.ts";
+import { adoptionOf, dailyOf, daysEndingOn, devicesOf, evolutionOf, recentChanges, topGamesOf, topPlayersOf, versionsOf } from "../services/stats.ts";
+import { compareVersions } from "../services/turns.ts";
 import { HISTORY, WORKS_CODE, controllerMappings } from "../worker.ts";
 import { CONSOLE_MAPPINGS, CONTROLLER_TABLES, MAX_HISTORY_LINES, REPORT_TABLES, SELECT, TABLES, json, validId } from "../console/common.ts";
 import { list } from "./votes.ts";

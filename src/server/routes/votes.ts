@@ -1,9 +1,9 @@
 // The answers for one game, and what the console adds, changes or removes of them.
 import DEVICE_RESOLUTIONS from "../../../device_resolutions.json" with { type: "json" };
 import type { VoteFields } from "../../shared/vote.ts";
-import { DEVICE_CHOICES, deviceName as nameOf, knownModel } from "../device_names.ts";
-import { ISSUE_SET, keptIssues } from "../issues.ts";
-import { notifyVote } from "../notify.ts";
+import { DEVICE_CHOICES, deviceName as nameOf, knownModel } from "../services/device_names.ts";
+import { ISSUE_SET, keptIssues } from "../services/issues.ts";
+import { notifyVote } from "../services/notify.ts";
 import { CONTEXTS, HISTORY, LAUNCHES, RUN_FIGURES, deviceName, readTurns, thisHour, voterHash, withRunColumns } from "../worker.ts";
 import { CONTACT_TABLES, DEVICES, LABEL_TABLES, SELECT, TABLES, VERDICTS, json, log, validFixedIn, validId, validVoter } from "../console/common.ts";
 import { contextLines, launchAnswers, launchLines, withContext, withLaunch } from "../db/answers.ts";

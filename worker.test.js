@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { deviceLabel, deviceName } from "./src/server/device_names.ts";
+import { deviceLabel, deviceName } from "./src/server/services/device_names.ts";
 import worker, { validate, voterHash } from "./src/server/worker.ts";
 
 const VOTER = "0123456789abcdef0123456789abcdef";

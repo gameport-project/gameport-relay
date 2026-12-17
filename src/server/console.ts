@@ -1,5 +1,5 @@
 // The developer's console: the page, and which function answers which address.
-import { searchModels } from "./device_names.ts";
+import { searchModels } from "./services/device_names.ts";
 import { consolePage } from "../../console_page.js";
 import { TABLES, body, json, notFound } from "./console/common.ts";
 import { fromThePage, isSignedIn } from "./console/auth.ts";

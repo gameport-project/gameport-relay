@@ -1,5 +1,5 @@
 // The problem reports: listed, marked as handled, downloaded, removed.
-import { deviceName as nameOf } from "../device_names.ts";
+import { deviceName as nameOf } from "../services/device_names.ts";
 import { deviceName, readReport } from "../worker.ts";
 import { CONTACT_TABLES, KINDS, LABEL_TABLES, LIBRARY_TABLES, MAX_REPORTS_LISTED, MAX_REPORTS_PAGE, PART_TABLES, PURGE_DAYS, REPORTS_PAGE, REPORT_TABLES, SELECT, VOTE_OF_REPORTS, json, log, validId, zipTable } from "../console/common.ts";
 import { list, remove } from "./votes.ts";

@@ -1,7 +1,7 @@
 // The page of a version of GamePort and the page of a device.
-import { changesOf } from "../changes.ts";
-import { compareVersions } from "../turns.ts";
-import { deviceName as nameOf } from "../device_names.ts";
+import { changesOf } from "../services/changes.ts";
+import { compareVersions } from "../services/turns.ts";
+import { deviceName as nameOf } from "../services/device_names.ts";
 import { HISTORY, deviceName } from "../worker.ts";
 import { CONTACT_TABLES, DEVICE_KINDS, LABEL_TABLES, MAX_DEVICE_SPELLINGS, MAX_HISTORY_LINES, SELECT, TABLES, json, validDeviceName, validVersion } from "../console/common.ts";
 import { change, list } from "./votes.ts";
