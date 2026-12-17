@@ -23,7 +23,7 @@ function showPlayers() {
       shown.forEach(function (p?: any) {
         var who = el("div", { class: "who" }, [playerLink(p.voter, p.label, true, true)]);
         if (p.devices && p.devices.length) who.appendChild(el("div", { class: "who-dev" }, p.devices.slice(0, 3).map(function (name?: any) { return deviceLink({ deviceName: name }, deviceShown(name)); })));
-        var parts = [["seg-works", p.works, "work"], ["seg-offline_only", p.offline_only, "work offline only"], ["seg-fails", p.fails, "do not work"]];
+        var parts = [["seg-works", p.works, L("work", "marchent")], ["seg-offline_only", p.offline_only, L("work offline only", "marchent hors ligne seulement")], ["seg-fails", p.fails, L("do not work", "ne marchent pas")]];
         body.appendChild(el("tr", {}, [el("td", {}, [who]), el("td", { text: String(p.games) }), el("td", { class: "split" }, [stackBar(parts, p.games)]), el("td", { text: String(p.answers) }), el("td", { text: String(p.reports) })]));
       });
       table.appendChild(body);

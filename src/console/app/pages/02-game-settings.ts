@@ -69,7 +69,7 @@ function launchDefault(g?: any) {
   var input = el("input", { type: "text", class: "field", "aria-label": "Launch arguments", placeholder: "-vrmode oculus", maxlength: "120", autocomplete: "off", spellcheck: "false" });
   input.value = value || "";
   var write = function (wanted?: any, question?: any) {
-    if (!confirmWrite(question + ". The app reads it again within about 10 minutes, when GamePort or a game page opens.")) return;
+    if (!confirmWrite(question + L(". The app reads it again within about 10 minutes, when GamePort or a game page opens.", ". L'app le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu."))) return;
     call("/console/api/game-default-set", { appId: g.appid, setting: "launch_args", value: wanted }).then(function () { toast(wanted === null ? "Removed" : "Saved"); loadDefaults(); }).catch(function (e?: any) { toast(e.message, true); });
   };
   var save = textButton(ICON_HANDLED, "Save", "", function () {

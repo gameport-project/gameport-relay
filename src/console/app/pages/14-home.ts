@@ -199,7 +199,7 @@ function showHome() {
     data.topPlayers.forEach(function (p?: any) {
       var who = el("div", { class: "who" }, [playerLink(p.voter, p.label, true, true)]);
       if (p.devices && p.devices.length) who.appendChild(el("div", { class: "who-dev" }, p.devices.slice(0, 3).map(function (name?: any) { return deviceLink({ deviceName: name }, deviceShown(name)); })));
-      var parts = [["seg-works", p.works, "work"], ["seg-offline_only", p.offline_only, "work offline only"], ["seg-fails", p.fails, "do not work"]];
+      var parts = [["seg-works", p.works, L("work", "marchent")], ["seg-offline_only", p.offline_only, L("work offline only", "marchent hors ligne seulement")], ["seg-fails", p.fails, L("do not work", "ne marchent pas")]];
       pbody.appendChild(el("tr", {}, [el("td", {}, [who]), el("td", { text: String(p.games) }), el("td", { class: "split" }, [stackBar(parts, p.games)]), el("td", { text: String(p.answers) }), el("td", { text: String(p.reports) })]));
     });
     players.appendChild(pbody);
@@ -210,7 +210,7 @@ function showHome() {
       var box = el("div", { class: "gb" }, [el("small", { class: "top-head " + level, text: title })]);
       if (!items.length) box.appendChild(el("p", { class: "muted", text: "Nothing yet." }));
       items.forEach(function (g?: any) {
-        var parts = [["seg-works", g.works, "work"], ["seg-offline_only", g.offline_only, "work offline only"], ["seg-fails", g.fails, "do not work"]];
+        var parts = [["seg-works", g.works, L("work", "marchent")], ["seg-offline_only", g.offline_only, L("work offline only", "marchent hors ligne seulement")], ["seg-fails", g.fails, L("do not work", "ne marchent pas")]];
         box.appendChild(el("div", { class: "gb-row" }, [gameLink(g.appId), stackBar(parts, g.answers), el("small", { class: "muted", text: answersText(g.answers) })]));
       });
       return box;
@@ -324,7 +324,7 @@ function showHome() {
       group.items.sort(function (x?: any, y?: any) { return y.answers - x.answers; }).forEach(function (d?: any) {
         var total = d.works + d.offline_only + d.fails;
         var okShare = total ? Math.round((d.works * 100) / total) : 0;
-        var parts = [["seg-works", d.works, "games work"], ["seg-offline_only", d.offline_only, "games work offline only"], ["seg-fails", d.fails, "games do not work"]];
+        var parts = [["seg-works", d.works, L("games work", d.works === 1 ? "jeu marche" : "jeux marchent")], ["seg-offline_only", d.offline_only, L("games work offline only", d.offline_only === 1 ? "jeu marche hors ligne seulement" : "jeux marchent hors ligne seulement")], ["seg-fails", d.fails, L("games do not work", d.fails === 1 ? "jeu ne marche pas" : "jeux ne marchent pas")]];
         section.appendChild(el("div", { class: "dev-row" }, [deviceLink({ deviceName: d.name }, deviceShown(d.name)), stackBar(parts, total), el("small", { class: "muted" }, [el("b", { class: okShare >= 80 ? "up" : okShare >= 60 ? "" : "down", text: okShare + L(" % work", " % marchent") }), document.createTextNode(" · " + answersText(d.answers))])]));
       });
       devices.appendChild(section);

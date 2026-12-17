@@ -88,7 +88,7 @@ A player who changed how the game's controls sit on the buttons of the device (a
 
 ## Setting it up once
 
-From this folder, with Node 20 or later:
+From this folder, with Node 23.6 or later (24 in CI), after `npm ci` (the console's page is built with a dev dependency, by the tests and by `wrangler deploy`):
 
 1. **Create the database.** `npx wrangler d1 create gameport-votes`. It prints a block with a `database_id`: put that id in `wrangler.toml`, in place of `PASTE-THE-ID-GIVEN-BY-WRANGLER-D1-CREATE`. (Wrangler asks to log in to Cloudflare the first time.)
 2. **Create the table.** `npx wrangler d1 execute gameport-votes --remote --file=schema.sql`.
@@ -147,4 +147,4 @@ Back up the votes at any time with `npx wrangler d1 export gameport-votes --remo
 
 ## Tests
 
-`npm test` (Node 22 or later, no dependency). The tests run the relay's real SQL, on SQLite, which is what D1 is. The CI runs them.
+`npm ci` once, then `npm run typecheck` and `npm test` (Node 23.6 or later). The tests run the relay's real SQL, on SQLite, which is what D1 is. The CI runs them.

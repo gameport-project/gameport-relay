@@ -157,7 +157,10 @@ function setLang(lang?: any) {
   document.documentElement.setAttribute("lang", LANG);
   Array.prototype.forEach.call(document.querySelectorAll("#lang button"), function (b?: any) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === LANG)); });
   // Sentences are built in the language they are drawn in: another language loads the page again.
-  if (LANG !== was) { location.reload(); return; }
+  // Only when the choice was kept: the page that comes back reads it, and would otherwise load itself for ever.
+  var kept = false;
+  try { kept = localStorage.getItem("gp-console-lang") === LANG; } catch (e) { /* storage is closed */ }
+  if (LANG !== was && kept) { location.reload(); return; }
   localize(document.body);
 }
 

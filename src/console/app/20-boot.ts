@@ -30,7 +30,11 @@ document.getElementById("performance").addEventListener("click", navClick(showPe
 document.getElementById("notices").addEventListener("click", navClick(showNotices));
 document.getElementById("defaults").addEventListener("click", navClick(showDefaults));
 document.getElementById("players").addEventListener("click", navClick(showPlayers));
-Array.prototype.forEach.call(document.querySelectorAll("#lang button"), function (b?: any) { b.addEventListener("click", function () { setLang(b.getAttribute("data-lang")); }); });
+Array.prototype.forEach.call(document.querySelectorAll("#lang button"), function (b?: any) { b.addEventListener("click", function () {
+  // The screenshot mode is in English: asking for French leaves it.
+  if (b.getAttribute("data-lang") === "fr" && document.documentElement.classList.contains("private")) setPrivate(false);
+  setLang(b.getAttribute("data-lang"));
+}); });
 /**
  * Whether the console is set for a screenshot: the ids of the players are painted over and the page is in English. Kept by the browser, so a reload does not show them again; the language
  * the page was in comes back when it is turned off.
