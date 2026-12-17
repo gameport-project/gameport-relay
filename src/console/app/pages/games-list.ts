@@ -217,7 +217,7 @@ function drawGames() {
     // A game that is not in the catalog (only its votes are known) cannot be told VR or flat.
     if (state.avail !== "all" && !g.extra && (state.avail === "now" ? !g.installable : state.avail === "gone" ? !g.delisted : (g.installable || g.delisted))) return false;
     if (state.avail !== "all" && g.extra) return false;
-    if (state.deal === "free") { var fr = state.prices[g.appid]; if (!fr || fr[0] !== 0) return false; } else if (state.deal !== "all") { var pr = state.prices[g.appid]; if (!pr || !(pr[1] > pr[0]) || (state.deal === "best" && !state.lowest[g.appid])) return false; }
+    if (state.deal === "free") { var fr = state.prices[g.appid]; if (!fr || fr[0] !== 0 || g.type === "demo") return false; } else if (state.deal !== "all") { var pr = state.prices[g.appid]; if (!pr || !(pr[1] > pr[0]) || (state.deal === "best" && !state.lowest[g.appid])) return false; }
     if (state.kind !== "all" && (g.extra || g.vr !== (state.kind === "vr"))) return false;
     // The status a game shows (the colour of its badge, for the chosen device): only the games whose status is ticked, none that has no vote. Only the last answer of each player counts, since a
     // player's earlier answers are no longer in the totals. "Controls" is not a status of the game as a whole: it picks the games where at least one player's last answer is "works, but not the controls".
@@ -237,7 +237,7 @@ function drawGames() {
     var thumb = g.cover ? el("img", { src: g.cover, alt: "", loading: "lazy" }) : el("span");
     box.appendChild(el("button", { type: "button", class: "game", "aria-pressed": String(state.current && state.current.appid === g.appid), onclick: function () { state.current = g; state.view = "game"; drawGames(); loadVotes(); } }, [
       el("span", { class: "cover" }, [thumb, !state.mine && mineSet[g.appid] ? el("span", { class: "owned", title: L("In my games", "Dans mes jeux") }, [iconSvg(ICON_HANDLED, 11, "")]) : null]),
-      el("span", { class: "t" }, [el("b", { text: g.name }), el("small", {}, [document.createTextNode(g.extra ? (g.type || "not in the catalog") : (g.vr ? "VR" : "Flat") + (g.installable ? "" : g.delisted ? L(" · removed", " · retiré") : L(" · soon", " · bientôt"))), saleTag(g.appid)])]),
+      el("span", { class: "t" }, [el("b", { text: g.name }), el("small", {}, [document.createTextNode(g.extra ? (g.type || "not in the catalog") : (g.vr ? "VR" : "Flat") + (g.installable ? "" : g.delisted ? L(" · removed", " · retiré") : L(" · soon", " · bientôt"))), saleTag(g.appid, g.type)])]),
       state.incompat[g.appid] ? el("span", { class: "n n-fails", text: "✕", title: "Incompatible" }) : null,
       state.waiting[g.appid] ? el("span", { class: "wait", title: state.waiting[g.appid] + L(" report(s) to handle", " rapport(s) à traiter") }) : null,
       n ? el("span", { class: "n n-" + majority(n), text: String(n.total) }) : null,
@@ -330,10 +330,14 @@ var SMALL_SALE = 30;
 var BIG_SALE = 50;
 var ICON_FLAME = ["M22 17l-8.5-8.5-5 5L2 7", "M16 17h6v-6"];
 /** The mark of a game that is on sale, in the colour of a sale after the kind and the state of the game on its second line: the discount and the price now, and the usual price and the end of the sale in its tip. Nothing for a game at its usual price. */
-function saleTag(appId?: any) {
+function saleTag(appId?: any, type?: any) {
   var p = state.prices[appId];
-  if (!p || !(p[1] > p[0])) return null;
   var money = function (cents?: any) { return (cents / 100).toLocaleString(LANG === "fr" ? "fr-FR" : "en-GB", { style: "currency", currency: state.priceCurrency || "EUR" }); };
+  // Every game shows its price: a demo says so, a free game says so, a game not on sale shows the usual price in the plain colour.
+  var plain = function (text?: any) { var f = document.createDocumentFragment(); f.appendChild(document.createTextNode(" · " + text)); return f; };
+  if (type === "demo") return plain(L("Demo", "Démo"));
+  if (!p) return null;
+  if (!(p[1] > p[0])) return plain(p[0] === 0 ? L("Free", "Gratuit") : money(p[0]));
   var off = Math.round(100 * (p[1] - p[0]) / p[1]);
   var until = p[2] ? L(", until ", ", jusqu'au ") + new Date(p[2] * 1000).toLocaleDateString(LANG === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short" }) : "";
   var mark = el("span", { class: "sale " + (state.lowest[appId] ? "sale-best" : off >= BIG_SALE ? "sale-big" : off >= SMALL_SALE ? "sale-mid" : "sale-small"), title: money(p[0]) + L(" instead of ", " au lieu de ") + money(p[1]) + until + (state.lowest[appId] ? L(". Lowest price seen.", ". Prix le plus bas jamais vu.") : "") }, (state.lowest[appId] ? [iconSvg(ICON_FLAME, 16, "flame")] : []).concat([document.createTextNode("-" + off + "% " + money(p[0]))]));
