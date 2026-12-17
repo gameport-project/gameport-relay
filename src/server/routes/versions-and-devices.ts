@@ -1,4 +1,5 @@
 // The page of a version of GamePort and the page of a device.
+import { answerColumns, playerName, withContacts } from "../db/named.ts";
 import { changesOf } from "../services/changes.ts";
 import { compareVersions } from "../services/turns.ts";
 import { deviceName as nameOf } from "../services/device_names.ts";
@@ -43,20 +44,15 @@ export async function newestReleaseOf(url, env) {
 async function answersOn(environment, app, env) {
   const table = TABLES[environment];
   const current = await votesWhere(environment, "v.app = ?", [app], env);
-  const read = (withContact) => env.DB.prepare(
-    `SELECT h.app_id AS appId, h.voter, h.verdict, h.app, h.game, h.device, h.offline, h.updated, h.fixed, h.fixed_in AS fixedIn, h.issues, h.model, h.codename, h.report_state AS reportState, ` +
-    `${withContact ? "COALESCE(l.label, c.discord)" : "l.label"} AS label FROM ${HISTORY[table]} h LEFT JOIN ${LABEL_TABLES[environment]} l ON l.voter = h.voter ` +
-    `${withContact ? `LEFT JOIN ${CONTACT_TABLES[environment]} c ON c.voter = h.voter ` : ""}WHERE h.app = ? ORDER BY h.id LIMIT ${MAX_HISTORY_LINES}`,
-  ).bind(app).all();
   let lines = [];
   try {
-    lines = (await read(true)).results;
+    lines = await withContacts((withContact) => {
+      const name = playerName(environment, "h", withContact);
+      return env.DB.prepare(`SELECT ${answerColumns("h")}, ${name.column} FROM ${HISTORY[table]} h ${name.joins}WHERE h.app = ? ORDER BY h.id LIMIT ${MAX_HISTORY_LINES}`).bind(app).all();
+    });
   } catch {
-    try {
-      lines = (await read(false)).results;
-    } catch {
-      return { votes: current, replaced: [] };
-    }
+    // No history on this database yet.
+    return { votes: current, replaced: [] };
   }
   const last = new Map();
   const replaced = [];

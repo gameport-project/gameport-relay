@@ -1,4 +1,5 @@
 // The answers as they are read from the database, with what each was cast with.
+import { answerColumns, playerName, withContacts } from "./named.ts";
 import { deviceName as nameOf } from "../services/device_names.ts";
 import { CONTEXTS, LAUNCHES, UNKNOWN_LAUNCH, deviceName } from "../worker.ts";
 import { CONTACT_TABLES, LABEL_TABLES, MAX_GROUP_VOTES, MAX_HISTORY_LINES, SELECT, TABLES } from "../console/common.ts";
@@ -76,18 +77,9 @@ export function launchAnswers(votes, lines) {
 /** The answers that match [where] (about the alias v), newest first, each with the name of its player: the developer's, else the Discord name the player typed. */
 export async function votesWhere(environment, where, binds, env) {
   const table = TABLES[environment];
-  const labels = LABEL_TABLES[environment];
-  const contacts = CONTACT_TABLES[environment];
-  const read = (withContact) => env.DB.prepare(
-    `SELECT v.app_id AS appId, v.voter, v.verdict, v.app, v.game, v.device, v.offline, v.updated, v.fixed, v.fixed_in AS fixedIn, v.issues, v.model, v.codename, v.report_state AS reportState, ` +
-    `${withContact ? "COALESCE(l.label, c.discord)" : "l.label"} AS label FROM ${table} v LEFT JOIN ${labels} l ON l.voter = v.voter ${withContact ? `LEFT JOIN ${contacts} c ON c.voter = v.voter ` : ""}` +
-    `WHERE ${where} ORDER BY v.updated DESC, v.app_id, v.voter LIMIT ${MAX_GROUP_VOTES}`,
-  ).bind(...binds).all();
-  let rows;
-  try {
-    rows = (await read(true)).results;
-  } catch {
-    rows = (await read(false)).results;
-  }
+  const rows = await withContacts((withContact) => {
+    const name = playerName(environment, "v", withContact);
+    return env.DB.prepare(`SELECT ${answerColumns("v")}, ${name.column} FROM ${table} v ${name.joins}WHERE ${where} ORDER BY v.updated DESC, v.app_id, v.voter LIMIT ${MAX_GROUP_VOTES}`).bind(...binds).all();
+  });
   return withContext(withLaunch(rows, await launchLines(env, table, where, binds)), await contextLines(env, table, where, binds)).map((row) => ({ ...row, label: row.label ?? null, offline: row.offline === 1, deviceName: nameOf(row.model, row.codename, row.device) }));
 }
