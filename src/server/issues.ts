@@ -8,5 +8,5 @@ export const PUBLIC_ISSUE_SET = new Set(ISSUES.filter((code) => !CONTROL_DETAILS
 /** The codes an answer keeps, as they came: an answer "works" only those about the controls, and no detail of the controls without "no_controls". */
 export function keptIssues(verdict, codes) {
   const said = new Set(codes);
-  return [...said].filter((code) => ISSUE_SET.has(code) && (CONTROL_DETAILS.has(code) ? said.has("no_controls") : verdict !== "works" || code === "no_controls"));
+  return ([...said] as string[]).filter((code) => ISSUE_SET.has(code) && (CONTROL_DETAILS.has(code) ? said.has("no_controls") : verdict !== "works" || code === "no_controls"));
 }

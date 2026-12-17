@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { changesOf } from "./changes.js";
+import { changesOf } from "./src/server/changes.ts";
 
 const line = (appId, voter, verdict, app, game = null) => ({ appId, voter, verdict, app, game });
 

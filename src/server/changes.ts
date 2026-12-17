@@ -1,6 +1,6 @@
 // What the history of the answers says about the move of one player from a version of GamePort to a newer one: the answer got worse (a regression) or better (an improvement) for
 // the same game. Pure functions on the lines of the history, so the rules are tried without a database. Nothing about any player leaves here: no id, only the game and the versions.
-import { compareVersions } from "./turns.js";
+import { compareVersions } from "./turns.ts";
 
 // From the worst answer to the best: a player who goes up the scale improved, one who goes down regressed.
 const RANK = { fails: 0, offline_only: 1, works: 2 };

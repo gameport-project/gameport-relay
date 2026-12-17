@@ -7,15 +7,16 @@
 //  - What a route reads and writes is chosen by the route, from two names written here, never from a message.
 // Without the three secrets (ACCESS_TEAM, ACCESS_AUD, ADMIN_EMAIL), nothing here answers: every route is a 404, as if it did not exist.
 
-import { changesOf } from "./changes.js";
-import { adoptionOf, dailyOf, daysEndingOn, devicesOf, evolutionOf, recentChanges, topGamesOf, topPlayersOf, versionsOf } from "./stats.js";
-import { compareVersions } from "./turns.js";
-import { DEVICE_CHOICES, deviceName as nameOf, knownModel, searchModels } from "./device_names.js";
-import { ISSUE_SET, keptIssues } from "./issues.js";
-import { consolePage } from "./console_page.js";
-import { notifyVote } from "./notify.js";
-import DEVICE_RESOLUTIONS from "./device_resolutions.json" with { type: "json" };
-import { CONTEXTS, GAME_SETTINGS, WORKAROUND_FAMILIES, WORKAROUND_ID, HISTORY, LAUNCHES, RUN_FIGURES, UNKNOWN_LAUNCH, WORKS_CODE, cleanLaunchArgs, controllerMappings, deviceName, readReport, readTurns, thisHour, voterHash, withRunColumns } from "./worker.js";
+import type { Row, Texts, VoteFields } from "../shared/vote.ts";
+import { changesOf } from "./changes.ts";
+import { adoptionOf, dailyOf, daysEndingOn, devicesOf, evolutionOf, recentChanges, topGamesOf, topPlayersOf, versionsOf } from "./stats.ts";
+import { compareVersions } from "./turns.ts";
+import { DEVICE_CHOICES, deviceName as nameOf, knownModel, searchModels } from "./device_names.ts";
+import { ISSUE_SET, keptIssues } from "./issues.ts";
+import { consolePage } from "../../console_page.js";
+import { notifyVote } from "./notify.ts";
+import DEVICE_RESOLUTIONS from "../../device_resolutions.json" with { type: "json" };
+import { CONTEXTS, GAME_SETTINGS, WORKAROUND_FAMILIES, WORKAROUND_ID, HISTORY, LAUNCHES, RUN_FIGURES, UNKNOWN_LAUNCH, WORKS_CODE, cleanLaunchArgs, controllerMappings, deviceName, readReport, readTurns, thisHour, voterHash, withRunColumns } from "./worker.ts";
 
 const VERDICTS = new Set(["works", "offline_only", "fails"]);
 const DEVICES = new Set(["quest", "pico", "phone", "tablet", "other"]);
@@ -72,7 +73,7 @@ async function signingKeys(env, now) {
   if (now - cachedKeys.at < 600_000 && cachedKeys.keys.length) return cachedKeys.keys;
   const answer = await fetch(`https://${env.ACCESS_TEAM}.cloudflareaccess.com/cdn-cgi/access/certs`);
   if (!answer.ok) return [];
-  cachedKeys = { at: now, keys: (await answer.json()).keys ?? [] };
+  cachedKeys = { at: now, keys: ((await answer.json()) as { keys?: any[] }).keys ?? [] };
   return cachedKeys.keys;
 }
 
@@ -106,7 +107,7 @@ export async function isSignedIn(request, env, now = Date.now()) {
 
 /** Reads a vote's fields from a message, checks each one, and refuses what is not exactly known. Returns {fields} or {error}. */
 export function checkVote(message, { partial }) {
-  const fields = {};
+  const fields: VoteFields = {};
   if (message.verdict !== undefined) {
     if (!VERDICTS.has(message.verdict)) return { error: "bad verdict" };
     fields.verdict = message.verdict;
@@ -199,7 +200,7 @@ async function contextLines(env, table, where, binds) {
 
 /** Gives each vote the context it was cast with, as `context`: the line of its player and game, when it was saved on the day of the answer or after, never one from before it. */
 function withContext(votes, lines) {
-  const by = new Map(lines.map(({ appId, voter, savedAt, ...line }) => [`${appId} ${voter}`, { savedAt, line }]));
+  const by = new Map<string, any>(lines.map(({ appId, voter, savedAt, ...line }) => [`${appId} ${voter}`, { savedAt, line }]));
   return votes.map((vote) => {
     const found = by.get(`${vote.appId} ${vote.voter}`);
     if (!found || found.savedAt.slice(0, 10) < vote.updated) return vote;
@@ -214,7 +215,7 @@ function withContext(votes, lines) {
  * nothing: the answer that counts came without them (an older app, or added by hand), and what an earlier one said is not told as its own.
  */
 function withLaunch(votes, lines) {
-  const last = new Map(lines.map((line) => [`${line.appId} ${line.voter}`, line]));
+  const last = new Map<string, any>(lines.map((line) => [`${line.appId} ${line.voter}`, line]));
   return votes.map((vote) => {
     const line = last.get(`${vote.appId} ${vote.voter}`);
     return line && line.source !== UNKNOWN_LAUNCH && line.app === vote.app && line.votedAt.slice(0, 10) >= vote.updated ? { ...vote, launch: { args: line.args, source: line.source } } : vote;
@@ -924,7 +925,7 @@ async function purgeReports(message, env, _table, environment) {
       counts[table] = 0;
     }
   }
-  const count = Object.values(counts).reduce((sum, n) => sum + n, 0);
+  const count = (Object.values(counts) as number[]).reduce((sum, n) => sum + n, 0);
   if (message.confirm !== true) return json(200, { ok: true, count, removed: false });
   for (const table of tables) if (counts[table] > 0) await forget(env, table, "updated < ?", [cutoff]);
   log("report-purge", { env: environment, days: message.days, count });
@@ -956,7 +957,7 @@ const LANGUAGES = ["en", "fr"];
 /** A title or an explanation: text in each language, written for any reader, so no semicolon and no line break. */
 function checkTexts(value, max) {
   if (value === null || typeof value !== "object") return null;
-  const out = {};
+  const out = {} as Texts;
   for (const language of LANGUAGES) {
     const text = typeof value[language] === "string" ? value[language].trim() : "";
     if (!text || text.length > max || /[;\n\r<>]/.test(text)) return null;
@@ -1159,8 +1160,8 @@ async function listWorkarounds(url, env) {
 async function saveWorkaround(message, env, _table, environment) {
   const [table] = workaroundTables(environment);
   if (typeof message.id !== "string" || !WORKAROUND_ID.test(message.id)) return json(400, { error: "bad id" });
-  const words = [["name_en", 80], ["name_fr", 80], ["text_en", 400], ["text_fr", 400]].map(([key, most]) => {
-    const text = typeof message[key] === "string" ? message[key].trim() : "";
+  const words = [["name_en", 80], ["name_fr", 80], ["text_en", 400], ["text_fr", 400]].map(([key, most]: [string, number]) => {
+    const text: string = typeof message[key] === "string" ? message[key].trim() : "";
     return text.length > 0 && text.length <= most ? text : null;
   });
   if (words.includes(null)) return json(400, { error: "every text is needed" });

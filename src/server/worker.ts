@@ -3,11 +3,12 @@
 // After "it did not work" the app also sends a technical report (a zip, already redacted by the app); the relay keeps the latest one per player
 // and per game for 30 days, and only the developer, with a secret token, can read them. See README.md.
 
-import { handleConsole } from "./console.js";
-import { codesOf, deviceName as nameOf } from "./device_names.js";
-import { ISSUES, PUBLIC_ISSUE_SET, keptIssues } from "./issues.js";
-import { notifyLibraries, notifyReport, notifyVote } from "./notify.js";
-import { compareVersions, fixedSince, parseVersion, turnsOf } from "./turns.js";
+import type { IncomingVote, Row } from "../shared/vote.ts";
+import { handleConsole } from "./console.ts";
+import { codesOf, deviceName as nameOf } from "./device_names.ts";
+import { ISSUES, PUBLIC_ISSUE_SET, keptIssues } from "./issues.ts";
+import { notifyLibraries, notifyReport, notifyVote } from "./notify.ts";
+import { compareVersions, fixedSince, parseVersion, turnsOf } from "./turns.ts";
 
 // "offline_only": the game works, but only without the network (its online or multiplayer part does not).
 const VERDICTS = new Set(["works", "offline_only", "fails"]);
@@ -95,7 +96,7 @@ export function validate(message) {
   if (message.game !== undefined && (typeof message.game !== "string" || !/^[0-9A-Za-z._-]{1,32}$/.test(message.game))) return { error: "bad game" };
   if (message.offline !== undefined && typeof message.offline !== "boolean") return { error: "bad offline" };
   if (message.issues !== undefined && (!Array.isArray(message.issues) || message.issues.length > 32 || message.issues.some((code) => typeof code !== "string"))) return { error: "bad issues" };
-  const vote = { appId: message.appId, verdict: message.verdict, app: message.app, device: message.device, voter: message.voter };
+  const vote: IncomingVote = { appId: message.appId, verdict: message.verdict, app: message.app, device: message.device, voter: message.voter };
   // The model and the codename of the device as it names itself (Build.MODEL, Build.DEVICE): a value that is not a plain short name is left out, never a reason to lose the vote.
   const model = deviceName(message.model);
   const codename = deviceName(message.codename);
@@ -137,7 +138,7 @@ const CONTEXT_NUMBERS = { sdk: [1, 99], pat: [0, 10_000_000], free: [0, 100_000_
 /** The context of an answer as the app says it, with only the known fields that make sense; null when none does. */
 export function cleanContext(raw) {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const context = {};
+  const context: Row = {};
   for (const [key, [low, high]] of Object.entries(CONTEXT_NUMBERS)) if (Number.isInteger(raw[key]) && raw[key] >= low && raw[key] <= high) context[key] = raw[key];
   // The version of Android is a short number ("10", "14"), the system of the maker a short plain name or number ("5.13.8").
   if (typeof raw.os === "string" && /^[0-9][0-9.]{0,11}$/.test(raw.os)) context.os = raw.os;
@@ -165,7 +166,7 @@ const SHARPENINGS = new Set(["off", "on", "low", "medium", "high", "stopped"]);
  */
 export function cleanRun(run) {
   if (run === null || typeof run !== "object" || Array.isArray(run)) return null;
-  const out = {};
+  const out: Row = {};
   for (const [key, [low, high]] of Object.entries(RUN_NUMBERS)) {
     if (Number.isInteger(run[key]) && run[key] >= low && run[key] <= high) out[key] = run[key];
   }
@@ -236,7 +237,7 @@ export function validateController(message) {
   if (!CONTROLLER_ANSWERS.has(message.answer)) return { error: "bad answer" };
   if (typeof message.mapping !== "string" || message.mapping.length > MAX_MAPPING_CHARS || !MAPPING.test(message.mapping) || message.mapping.split(";").length > MAX_MAPPING_BINDINGS) return { error: "bad mapping" };
   if (message.preset !== undefined && !CONTROLLER_PRESETS.has(message.preset)) return { error: "bad preset" };
-  const feedback = { appId: message.appId, device: message.device, voter: message.voter, app: message.app, answer: message.answer, mapping: message.mapping };
+  const feedback: Row = { appId: message.appId, device: message.device, voter: message.voter, app: message.app, answer: message.answer, mapping: message.mapping };
   if (message.preset !== undefined) feedback.preset = message.preset;
   return { feedback };
 }
@@ -550,7 +551,7 @@ const REPORT_LINES = 24;
 
 const summaryQuery = (table) => `SELECT app_id AS appId, device, SUM(verdict = 'works') AS works, SUM(verdict = 'offline_only') AS offlineOnly, SUM(verdict = 'fails') AS fails, SUM(verdict = 'works' AND offline = 1) AS worksOffline FROM (SELECT app_id, device, offline, CASE WHEN fixed IS NULL THEN verdict ELSE 'works' END AS verdict FROM ${table}) GROUP BY app_id, device ORDER BY app_id, device`;
 
-function reply(status, body, headers = {}) {
+function reply(status: number, body?: any, headers = {}) {
   const json = body !== undefined && typeof body === "object";
   return new Response(json ? JSON.stringify(body) : null, { status, headers: json ? { "content-type": "application/json", ...headers } : headers });
 }
@@ -575,7 +576,7 @@ async function vote(request, env, table, ctx) {
   const today = new Date().toISOString().slice(0, 10);
   const values = [checked.appId, voter, checked.verdict, checked.app, checked.game ?? null, checked.device, checked.offline ? 1 : 0, today, thisHour()];
   const issues = checked.issues.length ? checked.issues.join(",") : null;
-  const attempts = [
+  const attempts: [number, any[]][] = [
     [3, [...values, issues, checked.model ?? null, checked.codename ?? null, checked.report ?? null]],
     [2, [...values, issues, checked.model ?? null, checked.codename ?? null]],
     // A database that has not had the migration of the model yet, or that of the issues: the vote is saved without what it cannot hold, which is better than no vote.
@@ -585,7 +586,7 @@ async function vote(request, env, table, ctx) {
   let saved = await recordVote(env, table, values, issues, checked);
   for (const [level, args] of saved ? [] : attempts) {
     try {
-      await env.DB.prepare(upsert(table, level)).bind(...args).run();
+      await env.DB.prepare(upsert(table, level)).bind(...(args as any[])).run();
       saved = true;
       break;
     } catch {

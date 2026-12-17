@@ -1,4 +1,4 @@
-import generated from "./device_names.generated.js";
+import generated from "../../device_names.generated.js";
 
 // The headsets that Google Play's list does not have (they are not certified by Google), by hand. Only what is certain is here: a model not listed shows as its raw code.
 const HEADSET_MODELS = {

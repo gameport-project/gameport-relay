@@ -2,7 +2,7 @@
 // test set (secret DISCORD_TEST_WEBHOOK), so the tries of a test build never mix with the real ones. It is for one person: the address of a webhook is a secret of the
 // relay, never written in a file or a log. The player is only the short salted hash of the console (never the id the app keeps) and the name the developer gave them there,
 // when there is one, so the developer can open them in the console; a failure here changes nothing: the vote or the report is already saved, and the player gets the same answer.
-import { deviceName } from "./device_names.js";
+import { deviceName } from "./device_names.ts";
 
 
 /** What a device is called in a message: its exact name when the model is known (Quest 3, Pico 4), the kind of device otherwise. */
@@ -63,7 +63,7 @@ async function catalogApps() {
   if (catalog && Date.now() - catalog.at < NAME_TTL_MS) return catalog.apps;
   try {
     const answer = await fetch(CATALOG, { headers: { "user-agent": "gameport-relay" }, signal: AbortSignal.timeout(4000) });
-    const data = answer.ok ? await answer.json() : null;
+    const data: any = answer.ok ? await answer.json() : null;
     if (data && Array.isArray(data.apps)) {
       catalog = { at: Date.now(), apps: new Map(data.apps.map((app) => [app.appid, app])) };
       return catalog.apps;

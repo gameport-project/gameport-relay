@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { deviceLabel, deviceName } from "./device_names.js";
-import worker, { validate, voterHash } from "./worker.js";
+import { deviceLabel, deviceName } from "./src/server/device_names.ts";
+import worker, { validate, voterHash } from "./src/server/worker.ts";
 
 const VOTER = "0123456789abcdef0123456789abcdef";
 const OTHER = "fedcba9876543210fedcba9876543210";
@@ -405,7 +405,7 @@ describe("the libraries of a game", () => {
     const parts = db.prepare("SELECT length(data) AS n FROM library_parts WHERE report_id = ? ORDER BY seq").all(row.id);
     assert.ok(parts.length > 10 && parts.every((part) => part.n <= 800_000));
     assert.equal(count("report_parts"), 0);
-    const { readReport } = await import("./worker.js");
+    const { readReport } = await import("./src/server/worker.ts");
     assert.deepEqual(Buffer.from((await readReport(env, "libraries", row.id)).bytes), Buffer.from(big));
   });
 

@@ -5,6 +5,11 @@
   "scripts": {
     "build": "node scripts/build_console.mjs",
     "pretest": "node scripts/build_console.mjs",
+    "typecheck": "tsc",
     "test": "node --experimental-sqlite --no-warnings --test worker.test.js console.test.js turns.test.js device_names.test.js changes.test.js stats.test.js"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4",
+    "typescript": "^5.9"
   }
 }

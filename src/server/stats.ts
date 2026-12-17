@@ -1,6 +1,6 @@
 // The numbers of the console's home: pure functions on the lines of the history and on the last answers, so the rules are tried without a database. Days are written YYYY-MM-DD (UTC),
 // the way the relay stores them. Nothing here reads a name: a player is only a hash.
-import { changesOf } from "./changes.js";
+import { changesOf } from "./changes.ts";
 
 /** The answer most answers of a game give, the more careful one when two are equal: the same rule as the console's badge of a game. */
 export function majorityOf(c) {
@@ -64,7 +64,7 @@ export function dailyOf(lines, reports, days) {
  * The players who answered the most different games, with how many answers and reports each, and how their games split: at most [n], the one with more answers first when games are
  * equal. [latest] are the last answers (appId, voter, verdict, fixed): each is one game of the player.
  */
-export function topPlayersOf(latest, lines, reportVoters, n = 8, nameOf = () => null) {
+export function topPlayersOf(latest, lines, reportVoters, n = 8, nameOf: (row: any) => string | null = () => null) {
   // An answer given when the app did not yet say the model only knows the kind of device ("pico"): when the same player gave a named model of that kind on another game, and only one,
   // it is that device. With several named models of the kind the answer is left out rather than guessed.
   const named = new Map();

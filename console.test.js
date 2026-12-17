@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { before, beforeEach, describe, it } from "node:test";
 import vm from "node:vm";
-import worker from "./worker.js";
+import worker from "./src/server/worker.ts";
 
 const ORIGIN = "https://relay.example.invalid";
 const TEAM = "team";

@@ -1,5 +1,5 @@
 name = "gameport-relay"
-main = "worker.js"
+main = "src/server/worker.ts"
 compatibility_date = "2026-10-01"
 # No address for previews: the relay has one address, the public one.
 preview_urls = false
