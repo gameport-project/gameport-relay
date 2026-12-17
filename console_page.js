@@ -27,7 +27,7 @@ button, input, select { font:inherit; color:inherit; }
 .switch button { border:0; background:none; cursor:pointer; padding:6px 16px; border-radius:999px; font-weight:700; font-size:13px; letter-spacing:.06em; color:var(--muted); transition:background .15s, color .15s; }
 .switch button:hover { color:var(--text); }
 .switch button[aria-pressed="true"] { background:var(--env); color:#fff; box-shadow:0 0 0 1px rgba(255,255,255,.14) inset, 0 4px 18px var(--env-glow); }
-.lang-pick { margin-left:auto; }
+.lang-pick { margin-left:0; } .banner button.privacy { margin-left:auto; margin-right:-8px; }
 main { display:grid; grid-template-columns:minmax(280px,360px) minmax(0,1fr); gap:20px; padding:20px 28px 32px; width:100%; }
 @media (max-width:820px) { main { grid-template-columns:1fr; } }
 /* The page of the reports has no column of games: the table takes the whole width. */
@@ -250,8 +250,8 @@ tr.replaced td { opacity:.5; }
 button.privacy { appearance:none; box-sizing:border-box; width:34px; height:34px; padding:0; border:1px solid rgba(255,255,255,.14); border-radius:50%; background:rgba(255,255,255,.06); color:inherit; box-shadow:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex:none; }
 button.privacy:hover { background:rgba(255,255,255,.12); } button.privacy[aria-pressed="true"] { background:rgba(140,150,255,.22); border-color:rgba(140,150,255,.55); }
 button.privacy .eye-off, button.privacy[aria-pressed="true"] .eye-open { display:none; } button.privacy[aria-pressed="true"] .eye-off { display:block; }
-/* For a screenshot: the name and the id of a player are painted over, with a solid block and not a blur, which can sometimes be read back. */
-html.private .player-link, html.private .pii, html.private .ac-item, html.private input.pii-field { color:transparent !important; -webkit-text-fill-color:transparent !important; text-shadow:none !important; text-decoration:none !important; background-color:#3a4050 !important; border-radius:6px; user-select:none; caret-color:transparent; }
+/* For a screenshot: the id of a player is painted over (a Discord name stays), with a solid block and not a blur, which can sometimes be read back. */
+html.private .pii { color:transparent !important; -webkit-text-fill-color:transparent !important; text-shadow:none !important; text-decoration:none !important; background-color:#3a4050 !important; border-radius:6px; user-select:none; caret-color:transparent; }
 .upd .bar-box { position:relative; display:inline-flex; vertical-align:middle; } .upd .bar-box .bar { height:20px; } .upd .bar-count { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.5); pointer-events:none; font-variant-numeric:tabular-nums; }
 .fold-cell { width:44px; text-align:right; } button.fold { appearance:none; box-sizing:border-box; width:32px; height:32px; min-width:32px; min-height:0; padding:0; border:1px solid rgba(255,255,255,.14); border-radius:50%; background:rgba(255,255,255,.06); color:inherit; box-shadow:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; transition:background .15s ease, border-color .15s ease; } button.fold:hover { background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.25); } button.fold svg { display:block; transition:transform .15s ease; } button.fold[aria-expanded="true"] svg { transform:rotate(90deg); }
 .chg-chip.worse { border-color:rgba(239,107,107,.45); background:rgba(239,107,107,.09); } .chg-chip.better { border-color:rgba(76,195,138,.45); background:rgba(76,195,138,.09); }
@@ -2800,7 +2800,7 @@ function discordIcon(size) {
 
 /** A player as a link to everything they sent: the name given to them (a Discord name, say) when there is one, with the short hash beside it. */
 function playerLink(hash, label, stacked, nameOnly) {
-  var link = el("a", { class: "player-link", href: "/console/" + state.env + "/player/" + hash, title: "Everything this player sent",
+  var link = el("a", { class: label ? "player-link" : "player-link pii", href: "/console/" + state.env + "/player/" + hash, title: "Everything this player sent",
     onclick: function (event) { event.preventDefault(); showPlayer(hash); } });
   link.appendChild(document.createTextNode(label || hash));
   if (!label) return link;
@@ -3704,11 +3704,11 @@ function showPlayer(hash) {
     if (data.label) {
       heading.textContent = "";
       heading.appendChild(discordIcon(18));
-      heading.appendChild(el("span", { class: "pii", text: data.label }));
+      heading.appendChild(document.createTextNode(data.label));
       heading.appendChild(document.createTextNode(" "));
       heading.appendChild(el("small", { class: "muted pii", text: hash }));
     }
-    var name = el("input", { type: "text", class: "field pii-field", maxlength: "40", value: data.label || "", placeholder: "Name of this player (a Discord name, for example)", "aria-label": "Name of this player" });
+    var name = el("input", { type: "text", class: "field", maxlength: "40", value: data.label || "", placeholder: "Name of this player (a Discord name, for example)", "aria-label": "Name of this player" });
     var save = el("button", { type: "button", class: "btn fill", text: "Save the name", onclick: function () {
       var typed = name.value.trim();
       call("/console/api/player-label", { voter: hash, label: typed }).then(function () { toast(typed ? "Name saved" : "Name removed"); loadWaiting(); showPlayer(hash); }).catch(function (e) { toast(e.message, true); });
@@ -4496,14 +4496,24 @@ document.getElementById("notices").addEventListener("click", navClick(showNotice
 document.getElementById("defaults").addEventListener("click", navClick(showDefaults));
 document.getElementById("players").addEventListener("click", navClick(showPlayers));
 Array.prototype.forEach.call(document.querySelectorAll("#lang button"), function (b) { b.addEventListener("click", function () { setLang(b.getAttribute("data-lang")); }); });
-/** Whether the names and ids of the players are painted over, for a screenshot. Kept by the browser, so a reload does not show them again. */
+/**
+ * Whether the console is set for a screenshot: the ids of the players are painted over and the page is in English. Kept by the browser, so a reload does not show them again; the language
+ * the page was in comes back when it is turned off.
+ */
 function setPrivate(on) {
+  var was = document.documentElement.classList.contains("private");
+  try {
+    var kept = "gameport-console-lang-before";
+    if (on && !was && localStorage.getItem("gameport-console-private") !== "1") localStorage.setItem(kept, LANG);
+    if (on && LANG !== "en") setLang("en");
+    if (!on && was && localStorage.getItem(kept)) { setLang(localStorage.getItem(kept)); localStorage.removeItem(kept); }
+  } catch (e) {}
   document.documentElement.classList.toggle("private", on);
   document.getElementById("privacy").setAttribute("aria-pressed", String(on));
   try { localStorage.setItem("gameport-console-private", on ? "1" : "0"); } catch (e) {}
 }
 document.getElementById("privacy").addEventListener("click", function () { setPrivate(!document.documentElement.classList.contains("private")); });
-setPrivate((function () { try { return localStorage.getItem("gameport-console-private") === "1"; } catch (e) { return false; } })());
+
 document.getElementById("brand").addEventListener("click", function (event) { event.preventDefault(); showHome(); });
 document.getElementById("mine").addEventListener("click", function () {
   // With no list yet the button opens it, rather than doing nothing.
@@ -4562,6 +4572,7 @@ fetch(CATALOG).then(function (r) { return r.json(); }).then(function (data) {
 }).catch(function () { toast("The catalog could not be read", true); setEnv("test"); });
 window.addEventListener("popstate", function () { location.reload(); });
 setLang(LANG);
+setPrivate((function () { try { return localStorage.getItem("gameport-console-private") === "1"; } catch (e) { return false; } })());
 </script>
 </body>
 </html>`;
