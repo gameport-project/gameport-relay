@@ -60,8 +60,8 @@ document.getElementById("brand").addEventListener("click", function (event?: any
 document.getElementById("mine").addEventListener("click", function () {
   // With no list yet the button reads it from Steam, rather than doing nothing.
   if (!Object.keys(mineSet).length) { steamSync(); return; }
-  state.mine = !state.mine;
-  this.setAttribute("aria-pressed", String(state.mine));
+  // Three states in a row: all the games, only mine, only the ones that are not mine.
+  if (state.mine) { state.mine = false; state.notMine = true; } else if (state.notMine) state.notMine = false; else state.mine = true;
   drawGames();
 });
 (function () {

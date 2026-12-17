@@ -47,4 +47,4 @@ input[type=search]:focus, .field:focus { border-color:rgba(255,255,255,.4); }
 .n-works { background:var(--answer-works); } .n-offline_only { background:var(--answer-offline); } .n-fails { background:var(--answer-fails); }
 
 /* The sale mark on the second line of a row: only the text is coloured. */
-.game .sale { font-weight:700; } .game .sale-small { color:#b7a98f; font-weight:600; } .game .sale-mid { color:#f0b24a; } .game .sale-big { color:#ff7a3d; } .game .sale .flame { vertical-align:-2px; margin-right:3px; color:#ff6a3d; fill:rgba(255,106,61,.35); }
+.game .sale { font-weight:700; } .game .sale-small { color:#b7a98f; font-weight:600; } .game .sale-mid { color:#f0b24a; } .game .sale-big { color:#ff7a3d; } .game .sale-best { color:var(--answer-works); } .game .sale .flame { vertical-align:-3px; margin-right:4px; stroke-width:2.4; }

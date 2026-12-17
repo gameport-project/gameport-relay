@@ -104,7 +104,7 @@ function setMine(list?: any) {
   list.forEach(function (n?: any) { mineSet[n] = true; });
   try { localStorage.setItem(MINE_KEY, JSON.stringify(list)); } catch (e) {}
   drawMineCount(list.length);
-  if (!list.length && state.mine) { state.mine = false; document.getElementById("mine").setAttribute("aria-pressed", "false"); }
+  if (!list.length && (state.mine || state.notMine)) { state.mine = false; state.notMine = false; drawMineButton(); }
 }
 /**
  * The button "Sync from Steam": the relay reads the games of the linked Steam account and the list of my games becomes exactly those (every game, free ones and licences too).
@@ -171,7 +171,16 @@ function toggleMine(appid?: any) {
   setMine(list);
   if (state.mine) drawGames();
 }
+/** The button "My games" shows which of its three states is on: off, only mine, only the ones that are not mine. */
+function drawMineButton() {
+  var button = document.getElementById("mine");
+  button.setAttribute("aria-pressed", String(state.mine || state.notMine));
+  button.classList.toggle("mine-not", !!state.notMine);
+  document.getElementById("mine-label").textContent = state.notMine ? L("Not mine", "Pas à moi") : L("My games", "Mes jeux");
+  document.getElementById("mine-icon").setAttribute("d", state.notMine ? "M6 6l12 12M18 6L6 18" : "M4 12.5l5 5L20 6.5");
+}
 function drawGames() {
+  drawMineButton();
   syncUrl();
   drawActiveFilters();
   var q = document.getElementById("q").value.trim().toLowerCase();
@@ -184,6 +193,7 @@ function drawGames() {
   var shown = allGames().filter(function (g?: any) {
     if ((state.onlyVoted || state.device !== "all") && !deviceCounts(state.counts[g.appid])) return false;
     if (state.mine && !mineSet[g.appid]) return false;
+    if (state.notMine && mineSet[g.appid]) return false;
     if (state.onlyDemos && g.type !== "demo") return false;
     if (state.hideAdult && g.adult) return false;
     // A game that is not in the catalog (only its votes are known) cannot be told VR or flat.
@@ -252,6 +262,7 @@ var PRICES = CATALOG.replace("catalog.json", "prices");
 function drawActiveFilters() {
   var active: any[] = [];
   if (state.device !== "all") active.push([state.device.charAt(0).toUpperCase() + state.device.slice(1), function () { state.device = "all"; }]);
+  if (state.notMine) active.push([L("Not mine", "Pas à moi"), function () { state.notMine = false; }]);
   if (state.deal !== "all") active.push([state.deal === "best" ? L("Best deal", "Super promo") : L("Sale", "Promo"), function () { state.deal = "all"; }]);
   if (state.kind !== "all") active.push([state.kind === "vr" ? "VR" : L("Flat", "Plat"), function () { state.kind = "all"; }]);
   STATUS_CHOICES.forEach(function (c?: any) { if (state.statuses[c[0]]) active.push([L(c[1], STATUS_FR[c[0]]), function () { state.statuses[c[0]] = false; }, c[0]]); });
@@ -283,7 +294,7 @@ var STATUS_FR = { works: "Marche", works_controls: "Marche, souci de commandes",
 /** The colour of a sale goes with its size: under SMALL_SALE percent a quiet one, from BIG_SALE percent a vivid one; the flame is for a price that is the lowest the game has had. */
 var SMALL_SALE = 30;
 var BIG_SALE = 50;
-var ICON_FLAME = ["M12 3c.6 3.5 4.5 5.5 4.5 10a4.5 4.5 0 0 1-9 0c0-1.8.8-3 1.8-4 .2 1.5 1 2.3 2 2.3-.5-3.2-.4-5.4.7-8.3z"];
+var ICON_FLAME = ["M22 17l-8.5-8.5-5 5L2 7", "M16 17h6v-6"];
 /** The mark of a game that is on sale, in the colour of a sale after the kind and the state of the game on its second line: the discount and the price now, and the usual price and the end of the sale in its tip. Nothing for a game at its usual price. */
 function saleTag(appId?: any) {
   var p = state.prices[appId];
@@ -291,7 +302,7 @@ function saleTag(appId?: any) {
   var money = function (cents?: any) { return (cents / 100).toLocaleString(LANG === "fr" ? "fr-FR" : "en-GB", { style: "currency", currency: state.priceCurrency || "EUR" }); };
   var off = Math.round(100 * (p[1] - p[0]) / p[1]);
   var until = p[2] ? L(", until ", ", jusqu'au ") + new Date(p[2] * 1000).toLocaleDateString(LANG === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short" }) : "";
-  var mark = el("span", { class: "sale " + (off >= BIG_SALE ? "sale-big" : off >= SMALL_SALE ? "sale-mid" : "sale-small"), title: money(p[0]) + L(" instead of ", " au lieu de ") + money(p[1]) + until + (state.lowest[appId] ? L(". Lowest price seen.", ". Prix le plus bas jamais vu.") : "") }, (state.lowest[appId] ? [iconSvg(ICON_FLAME, 13, "flame")] : []).concat([document.createTextNode("-" + off + "% " + money(p[0]))]));
+  var mark = el("span", { class: "sale " + (state.lowest[appId] ? "sale-best" : off >= BIG_SALE ? "sale-big" : off >= SMALL_SALE ? "sale-mid" : "sale-small"), title: money(p[0]) + L(" instead of ", " au lieu de ") + money(p[1]) + until + (state.lowest[appId] ? L(". Lowest price seen.", ". Prix le plus bas jamais vu.") : "") }, (state.lowest[appId] ? [iconSvg(ICON_FLAME, 16, "flame")] : []).concat([document.createTextNode("-" + off + "% " + money(p[0]))]));
   // The separator stays in the colour of the rest of the line; only the sale is coloured.
   var line = document.createDocumentFragment();
   line.appendChild(document.createTextNode(" · "));
