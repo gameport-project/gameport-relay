@@ -5,6 +5,17 @@ import { changesOf } from "./changes.js";
 const line = (appId, voter, verdict, app, game = null) => ({ appId, voter, verdict, app, game });
 
 describe("the changes of the players between two versions", () => {
+  it("reads a player who answered several times on a version by their last answer", () => {
+    // It did not work, then on the new version it worked once, and an hour later it did not again: nothing changed.
+    assert.deepEqual(changesOf([line(5, "a", "fails", "0.9.5"), line(5, "a", "works", "0.11.0"), line(5, "a", "fails", "0.11.0")]), []);
+    const better = changesOf([line(5, "a", "fails", "0.9.5"), line(5, "a", "fails", "0.11.0"), line(5, "a", "works", "0.11.0")]);
+    assert.equal(better.length, 1);
+    assert.equal(better[0].kind, "improvement");
+    const worse = changesOf([line(5, "a", "fails", "0.9.5"), line(5, "a", "works", "0.9.5"), line(5, "a", "fails", "0.11.0")]);
+    assert.equal(worse.length, 1);
+    assert.equal(worse[0].kind, "regression");
+  });
+
   it("tells a regression and an improvement, for the same player and game", () => {
     const found = changesOf([
       line(5, "a", "works", "0.9.0"), line(5, "a", "fails", "0.9.1"),
