@@ -74,6 +74,9 @@ Array.prototype.forEach.call(document.querySelectorAll("#kind button"), function
     drawGames();
   });
 });
+Array.prototype.forEach.call(document.querySelectorAll("#deal button"), function (b?: any) {
+  b.addEventListener("click", function () { state.deal = b.getAttribute("data-deal"); drawGames(); });
+});
 document.getElementById("adult").addEventListener("click", function () { state.hideAdult = !state.hideAdult; drawGames(); });
 document.getElementById("demos").addEventListener("click", function () { state.onlyDemos = !state.onlyDemos; drawGames(); });
 document.getElementById("only").addEventListener("click", function () { state.onlyVoted = !state.onlyVoted; drawGames(); });

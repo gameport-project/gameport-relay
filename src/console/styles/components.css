@@ -252,6 +252,7 @@ button.privacy .eye-off, button.privacy[aria-pressed="true"] .eye-open { display
 .fcount { position:absolute; top:-5px; right:-5px; min-width:16px; height:16px; padding:0 4px; box-sizing:border-box; border-radius:999px; background:#4f86ff; color:#fff; font-size:10.5px; font-weight:800; line-height:16px; text-align:center; }
 .fbox-menu { position:absolute; right:0; top:calc(100% + 6px); z-index:30; width:350px; max-width:86vw; box-sizing:border-box; display:flex; flex-direction:column; gap:8px; padding:10px; background:#1b2130; border:1px solid var(--line); border-radius:14px; box-shadow:0 14px 34px rgba(0,0,0,.45); }
 .fbox-menu .device-filter { margin:0; height:34px; }
+#deal { margin-top:8px; }
 .kind-seg { display:flex; width:100%; box-sizing:border-box; margin:0; padding:2px; }
 .kind-seg button { flex:1; padding:4px 0; font-size:13px; }
 .kind-seg button[aria-pressed="true"] { background:#fff; color:#11151c; }

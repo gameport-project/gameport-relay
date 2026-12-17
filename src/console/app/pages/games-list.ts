@@ -187,6 +187,7 @@ function drawGames() {
     if (state.onlyDemos && g.type !== "demo") return false;
     if (state.hideAdult && g.adult) return false;
     // A game that is not in the catalog (only its votes are known) cannot be told VR or flat.
+    if (state.deal !== "all") { var pr = state.prices[g.appid]; if (!pr || !(pr[1] > pr[0]) || (state.deal === "best" && !state.lowest[g.appid])) return false; }
     if (state.kind !== "all" && (g.extra || g.vr !== (state.kind === "vr"))) return false;
     // The status a game shows (the colour of its badge, for the chosen device): only the games whose status is ticked, none that has no vote. Only the last answer of each player counts, since a
     // player's earlier answers are no longer in the totals. "Controls" is not a status of the game as a whole: it picks the games where at least one player's last answer is "works, but not the controls".
@@ -251,6 +252,7 @@ var PRICES = CATALOG.replace("catalog.json", "prices");
 function drawActiveFilters() {
   var active: any[] = [];
   if (state.device !== "all") active.push([state.device.charAt(0).toUpperCase() + state.device.slice(1), function () { state.device = "all"; }]);
+  if (state.deal !== "all") active.push([state.deal === "best" ? L("Best deal", "Super promo") : L("Sale", "Promo"), function () { state.deal = "all"; }]);
   if (state.kind !== "all") active.push([state.kind === "vr" ? "VR" : L("Flat", "Plat"), function () { state.kind = "all"; }]);
   STATUS_CHOICES.forEach(function (c?: any) { if (state.statuses[c[0]]) active.push([L(c[1], STATUS_FR[c[0]]), function () { state.statuses[c[0]] = false; }, c[0]]); });
   if (state.onlyVoted) active.push([L("With votes", "Avec votes"), function () { state.onlyVoted = false; }]);
@@ -273,6 +275,7 @@ function drawActiveFilters() {
   document.getElementById("demos").setAttribute("aria-pressed", String(state.onlyDemos));
   document.getElementById("adult").setAttribute("aria-pressed", String(state.hideAdult));
   Array.prototype.forEach.call(document.querySelectorAll("#kind button"), function (b?: any) { b.setAttribute("aria-pressed", String(b.getAttribute("data-kind") === state.kind)); });
+  Array.prototype.forEach.call(document.querySelectorAll("#deal button"), function (b?: any) { b.setAttribute("aria-pressed", String(b.getAttribute("data-deal") === state.deal)); });
   Array.prototype.forEach.call(document.querySelectorAll("#status-chips button"), function (b?: any) { b.setAttribute("aria-pressed", String(!!state.statuses[b.getAttribute("data-status")])); });
 }
 var STATUS_FR = { works: "Marche", works_controls: "Marche, souci de commandes", offline_only: "Hors ligne seulement", fails: "Ne marche pas" };
