@@ -1,3 +1,4 @@
+import { COUNTED_MODEL } from "../services/device_names.ts";
 // Saving an answer and what comes with it: its history, its run, its context, the player's Discord name.
 import { vote } from "../api/vote.ts";
 import { report } from "../api/report.ts";
@@ -207,8 +208,8 @@ export const thisHour = (now = new Date()) => `${now.toISOString().slice(0, 13)}
 /** The codename the votes gave for each model (Build.MODEL to Build.DEVICE): a model the list does not know is named by its codename, the way the console does. Empty before the migration of the codename. */
 export async function modelCodenames(env, table) {
   try {
-    const rows = (await env.DB.prepare(`SELECT model, MAX(codename) AS codename FROM ${table} WHERE model IS NOT NULL AND model <> '' AND codename IS NOT NULL AND codename <> '' GROUP BY model`).all()).results;
-    return new Map(rows.map((row) => [row.model, row.codename]));
+    const rows = (await env.DB.prepare(`SELECT ${COUNTED_MODEL} AS counted, MAX(codename) AS codename FROM ${table} WHERE model IS NOT NULL AND model <> '' AND codename IS NOT NULL AND codename <> '' GROUP BY counted`).all()).results;
+    return new Map(rows.map((row) => [row.counted, row.codename]));
   } catch {
     return new Map();
   }

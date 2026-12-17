@@ -9,7 +9,7 @@ function drawStatusMenu() {
       drawGames();
     });
     // The colour comes from a class: the page's policy allows no style attribute.
-    var dot = el("span", { class: "sdot sdot-" + choice[2].slice(1) });
+    var dot = el("span", { class: "sdot sdot-" + choice[0] });
     menu.appendChild(el("label", {}, [box, dot, document.createTextNode(choice[1])]));
   });
 }

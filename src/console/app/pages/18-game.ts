@@ -90,32 +90,21 @@ function drawDetail() {
   if (g.banner || g.header) hero.style.backgroundImage = "url('" + (g.banner || g.header) + "')";
   panel.appendChild(hero);
 
-  // One card per kind of device: the three answers, and under them what the players ticked as going wrong (the votes that still are a problem).
-  var overview = el("div", { class: "overview" });
-  var counted = state.votes.map(function (v?: any) { return Object.assign({}, v, { verdict: v.fixed ? "works" : v.verdict }); });
-  DEVICES.forEach(function (d?: any) {
-    var own = counted.filter(function (v?: any) { return v.device === d; });
-    if (!own.length) return;
-    var number = function (verdict?: any) { return own.filter(function (v?: any) { return v.verdict === verdict; }).length; };
-    var counts = el("div", { class: "counts" });
-    [["works", "Works"], ["offline_only", "Offline only"], ["fails", "Does not work"]].forEach(function (pair?: any) {
-      var n = number(pair[0]);
-      counts.appendChild(el("span", { class: "count" + (n ? "" : " zero") }, [el("span", { class: "dot d-" + pair[0] }), document.createTextNode(W(pair[1]) + " " + n)]));
-    });
-    var card = el("div", { class: "dev-card" }, [el("h3", { text: d }), counts]);
-    var tally = {};
-    state.votes.filter(function (v?: any) { return !v.fixed && v.device === d; }).forEach(function (v?: any) {
-      (v.issues || "").split(",").filter(Boolean).forEach(function (code?: any) { tally[code] = (tally[code] || 0) + 1; });
-    });
-    var codes = Object.keys(tally).sort(function (a?: any, b?: any) { return tally[b] - tally[a]; });
-    if (codes.length) {
-      card.appendChild(el("div", { class: "issues-label", text: "Problems reported" }));
-      card.appendChild(issuePills(codes.map(function (c?: any) { return [c, tally[c]]; })));
-    }
-    overview.appendChild(card);
-  });
-  if (!overview.childNodes.length) overview.appendChild(el("span", { class: "chip", text: "No vote counted" }));
-  panel.appendChild(overview);
+  // The table by model and the list of answers under it: a click in the table narrows the list to a brand, a model, or one answer of either.
+  var modelsBox = el("div");
+  var votesBox = el("div", { class: "votes-box" });
+  var paintVotes = function () {
+    var pick = state.votePick && state.votePick.appId === g.appid ? state.votePick : null;
+    var choose = function (next?: any) {
+      state.votePick = next && !samePick(next, pick) ? Object.assign({ appId: g.appid }, next) : null;
+      paintVotes();
+      if (state.votePick) votesBox.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    modelsBox.textContent = "";
+    modelsBox.appendChild(modelsCard(state.votes, pick, choose));
+    drawVoteList(votesBox, pick, choose);
+  };
+  panel.appendChild(modelsBox);
   panel.appendChild(el("div", { id: "controllers-card" }));
   drawControllers();
   panel.appendChild(launchCard(state.launches));
@@ -207,14 +196,94 @@ function drawDetail() {
     reports.appendChild(el("h2", { text: "Reports of this game" }));
     reports.appendChild(reportsTable(data.reports, false, drawDetail));
   }).catch(function () {});
-  var shown = state.votes.filter(function (v?: any) { return state.device === "all" || v.device === state.device; });
-  if (!shown.length) { panel.appendChild(el("p", { class: "muted", text: state.votes.length ? "No vote for this game on this device." : "No vote for this game." })); panel.appendChild(reports); return; }
-  panel.appendChild(synthLine());
+  paintVotes();
+  panel.appendChild(votesBox);
+  panel.appendChild(el("div", { class: "gap" }, [reports]));
+}
+
+/** The answers for the game: those [pick] names, or else those of the kind of device the console is narrowed to. */
+function drawVoteList(box?: any, pick?: any, choose?: any) {
+  box.textContent = "";
+  var shown = state.votes.filter(function (v?: any) { return pick ? pickHolds(pick, v) : state.device === "all" || v.device === state.device; });
+  if (pick) {
+    var answer = MODEL_ANSWER_LABELS[pick.kind];
+    var what = [pick.name === null ? pick.device.charAt(0).toUpperCase() + pick.device.slice(1) : pick.name || W("Model unknown")].concat(answer ? [W(answer)] : []).join(" · ");
+    box.appendChild(el("div", { class: "votes-pick" }, [
+      el("span", { class: "chip", text: what + " · " + answersText(shown.length) }),
+      textButton(ICON_REOPEN, "Show every answer", "", function () { choose(null); }),
+    ]));
+  } else if (shown.length) box.appendChild(synthLine());
+  if (!shown.length) { box.appendChild(el("p", { class: "muted", text: state.votes.length ? "No vote for this game on this device." : "No vote for this game." })); return; }
   var list = el("div", { class: "votes" });
   shown.forEach(function (v?: any) { list.appendChild(row(v)); });
-  panel.appendChild(list);
-  panel.appendChild(el("div", { class: "gap" }, [reports]));
+  box.appendChild(list);
 }
 
 var ISSUE_LABELS = { no_image: "Nothing shows", flat_window: "Flat window instead of VR", closes: "Closes by itself", stuck_loading: "Stuck on loading", no_controls: "Controls missing or wrong", controls_nothing: "Controls: nothing responds", controls_button: "Controls: a button does not work", controls_hands: "Controls: hands badly placed", no_sound: "No sound", no_online: "Cannot play online", slow: "Slow or stuttering", no_passthrough: "No passthrough", visual: "Wrong colors or broken image", other: "Something else" };
 
+
+var MODEL_ANSWER_LABELS = { works: "Works", works_controls: "Works, with a controls problem", offline_only: "Works offline only", fails: "Does not work" };
+
+/** What a line of the table by model holds an answer under: the name of its device, empty when nothing is known of it. */
+function modelKey(v?: any) {
+  return v.deviceName || v.model || "";
+}
+
+/** Whether [v] is one of the answers [pick] names: a brand ([pick.name] null) or one of its models, and one kind of answer when [pick.kind] is set. */
+function pickHolds(pick?: any, v?: any) {
+  return v.device === pick.device && (pick.name === null || modelKey(v) === pick.name) && (!pick.kind || answerKind(v) === pick.kind);
+}
+
+function samePick(a?: any, b?: any) {
+  return !!a && !!b && a.device === b.device && a.name === b.name && (a.kind || null) === (b.kind || null);
+}
+
+/** What the devices behind [votes] said they are, one line each with how many: the model and the codename as they were sent, or the version of GamePort that sent none. */
+function referencesTip(votes?: any) {
+  var count = {};
+  votes.forEach(function (v?: any) {
+    var line = [v.model, v.codename].filter(Boolean).join(" / ") || L("No reference sent", "Aucune référence envoyée") + " · GamePort " + v.app;
+    count[line] = (count[line] || 0) + 1;
+  });
+  return Object.keys(count).sort(function (a?: any, b?: any) { return count[b] - count[a]; }).map(function (line?: any) { return line + "  × " + count[line]; }).join("\n");
+}
+
+/**
+ * How the game does on each brand and each of its models, the worst model first: the answers as one bar, and beside a model what still goes wrong there. [votes] holds the last answer of
+ * each player. [choose] is called with what was clicked (the filter of a line, or one block of a bar), [pick] is what is chosen now.
+ */
+function modelsCard(votes?: any, pick?: any, choose?: any) {
+  if (!votes.length) return el("div", { class: "overview" }, [el("span", { class: "chip", text: "No vote counted" })]);
+  var card = el("div", { class: "overview models" });
+  var line = function (device?: any, name?: any, own?: any, title?: any, last?: any) {
+    var count: any = { works: 0, works_controls: 0, offline_only: 0, fails: 0 };
+    own.forEach(function (v?: any) { count[answerKind(v)]++; });
+    var working = Math.round(100 * (count.works + count.works_controls) / own.length);
+    var tone = count.fails * 2 >= own.length ? "fails" : working < 75 ? "offline_only" : "works";
+    var here = pick && pick.device === device && pick.name === name;
+    var filter = iconButton(ICON_FILTER, "Show these answers", "", function () { choose({ device: device, name: name, kind: null }); });
+    filter.setAttribute("aria-pressed", String(!!here && !pick.kind));
+    return el("div", { class: "model-row" + (name === null ? " is-brand" : "") }, [
+      el("div", { class: "model-name" }, [title, filter]),
+      el("b", { class: "model-share t-" + tone, text: working + " %" }),
+      stackBar(answerParts(count), own.length, function (kind?: any) { choose({ device: device, name: name, kind: kind }); }, here ? pick.kind : null),
+      last,
+    ]);
+  };
+  DEVICES.forEach(function (d?: any) {
+    var own = votes.filter(function (v?: any) { return v.device === d; });
+    if (!own.length) return;
+    var byModel = {};
+    own.forEach(function (v?: any) { (byModel[modelKey(v)] = byModel[modelKey(v)] || []).push(v); });
+    var bad = function (name?: any) { return byModel[name].filter(function (v?: any) { return answerKind(v) === "fails"; }).length / byModel[name].length; };
+    var names = Object.keys(byModel).sort(function (a?: any, b?: any) { return (a ? 0 : 1) - (b ? 0 : 1) || bad(b) - bad(a) || byModel[b].length - byModel[a].length; });
+    var group = el("section", { class: "model-group" }, [line(d, null, own, el("h3", { text: d }), el("small", { class: "muted", text: N(own.length, "player", "players", "joueur", "joueurs") }))]);
+    names.forEach(function (name?: any) {
+      var list = byModel[name], tip = referencesTip(list), problems = issueTally(list);
+      var title = name ? deviceLink(list[0], name, tip, true) : el("span", { class: "muted", text: "Model unknown", tabindex: "0", "data-tip": tip });
+      group.appendChild(line(d, name, list, title, problems.length ? issueCount(problems) : el("span", { class: "muted model-none", text: "No problem" })));
+    });
+    card.appendChild(group);
+  });
+  return card;
+}

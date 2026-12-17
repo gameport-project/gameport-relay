@@ -1,3 +1,4 @@
+import { keepDeclaredName } from "../services/device_names.ts";
 // A player's answer arrives.
 import { notifyVote } from "../services/notify.ts";
 import { MAX_BODY_BYTES, validate, voterHash } from "./input.ts";
@@ -49,6 +50,7 @@ export async function vote(request, env, table, ctx) {
   await saveLaunch(env, table, voter, checked);
   await saveContext(env, table, voter, checked);
   if (checked.model) await alignDevice(env, table, voter, checked.device, checked.model, checked.codename);
+  if (table === "votes" && checked.product) await keepDeclaredName(env, checked.model, checked.product);
   // Each set tells its own channel: the real votes the real one, the test set the one for tries.
   if (table === "votes" || table === "votes_test") {
     const before = await previousAnswer(env, table, checked.appId, voter, checked.verdict);

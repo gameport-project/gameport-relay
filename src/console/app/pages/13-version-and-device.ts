@@ -80,9 +80,7 @@ function showGroup(kind?: any, value?: any) {
         answerBars(count, picked, function (answer?: any) { picked = answer; paint(); }),
         el("p", { class: "muted bars-sum", text: sum }),
       ]));
-      var problems = {};
-      data.votes.forEach(function (v?: any) { if (!v.fixed && v.verdict !== "works") (v.issues || "").split(",").filter(Boolean).forEach(function (code?: any) { problems[code] = (problems[code] || 0) + 1; }); });
-      var ticked = Object.keys(problems).sort(function (x?: any, y?: any) { return problems[y] - problems[x]; }).map(function (code?: any) { return [code, problems[code]]; });
+      var ticked = issueTally(data.votes.filter(function (v?: any) { return v.verdict !== "works"; }));
       if (ticked.length) body.appendChild(card("What goes wrong", [issuePills(ticked)]));
       // The move from one version to the next, version by version, for the page of a device.
       if (kind === "device" && data.votes.length) body.appendChild(card("By version of GamePort", [versionChart(data.votes)]));
@@ -108,21 +106,6 @@ function showGroup(kind?: any, value?: any) {
     };
     paint();
   }).catch(function (e?: any) { toast(e.message, true); });
-}
-
-/**
- * A stacked bar with its numbers inside it: one block per answer that has games, as wide as its share, rounded at both ends (the box clips it). [parts] are [class, count, label];
- * every block holds its number, and is never narrower than a digit needs (18 px), so a small block is a little wider than its exact share. The widths are set from script (a style attribute in the markup is not allowed by the page's policy).
- */
-function stackBar(parts?: any, total?: any) {
-  var box = el("div", { class: "barstack", role: "img", "aria-label": parts.map(function (p?: any) { return p[1] + " " + W(p[2]); }).join(", ") });
-  parts.forEach(function (part?: any) {
-    if (!part[1]) return;
-    var block = el("span", { class: "barstack-part " + part[0], title: part[1] + " " + W(part[2]), text: String(part[1]) });
-    block.style.flexGrow = String(part[1]);
-    box.appendChild(block);
-  });
-  return box;
 }
 
 var homeAsked = 0;

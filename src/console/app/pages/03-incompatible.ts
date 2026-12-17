@@ -67,7 +67,7 @@ function drawIncompatible() {
  * device. value() gives the names to send.
  */
 function devicesField(initial?: any) {
-  var HEADSETS = ["Meta Quest", "Meta Quest 2", "Meta Quest 3", "Meta Quest 3S", "Meta Quest Pro", "Pico 4", "Pico 4 Pro", "Pico 4 Ultra", "Pico Space Pro"];
+  var HEADSETS = ["Meta Quest 1", "Meta Quest 2", "Meta Quest 3", "Meta Quest 3S", "Meta Quest Pro", "Pico 4", "Pico 4 Pro", "Pico 4 Enterprise", "Pico 4 Ultra", "Pico Space Pro"];
   var KIND_LABEL = { quest: "Quest (all)", pico: "Pico (all)", phone: "Phone (all)", tablet: "Tablet (all)", other: "Other (all)" };
   var items = (initial || []).map(function (t?: any) { return DEVICES.indexOf(t.toLowerCase()) >= 0 ? { token: t.toLowerCase(), label: KIND_LABEL[t.toLowerCase()] } : { token: t, label: t }; });
   var chips = el("span", { class: "dev-chips" });

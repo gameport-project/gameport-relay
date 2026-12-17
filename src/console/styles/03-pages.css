@@ -13,7 +13,10 @@ html.private .pii { color:transparent !important; -webkit-text-fill-color:transp
 .home-grid > * { min-width:0; } .gcard { min-width:0; }
 .rank td.split { text-align:left; }
 .new-list { margin:8px 0 0; padding:0; list-style:none; font-size:14px; } .new-list li { margin:5px 0; }
-.bar-track { fill:rgba(255,255,255,.07); } .bar-fill.bar-accent { fill:url(#g-accent); } .dot-works { background:#4cc38a; } .dot-offline_only { background:#f0b24a; } .dot-fails { background:#ef6b6b; } .evo { width:100%; height:auto; display:block; } .ver-only { grid-template-columns:110px 1fr 44px 150px; }
+.bar-track { fill:rgba(255,255,255,.07); } .bar-fill.bar-accent { fill:url(#g-accent); } .dot-works { background:var(--answer-works); } .dot-offline_only { background:var(--answer-offline); } .dot-fails { background:var(--answer-fails); } .evo { width:100%; height:auto; display:block; } .ver-only { grid-template-columns:110px 1fr 44px 150px; }
+#g-works stop:first-child { stop-color:color-mix(in srgb,var(--answer-works),white 20%); } #g-works stop:last-child { stop-color:color-mix(in srgb,var(--answer-works),black 15%); }
+#g-offline stop:first-child { stop-color:color-mix(in srgb,var(--answer-offline),white 20%); } #g-offline stop:last-child { stop-color:color-mix(in srgb,var(--answer-offline),black 15%); }
+#g-fails stop:first-child { stop-color:color-mix(in srgb,var(--answer-fails),white 20%); } #g-fails stop:last-child { stop-color:color-mix(in srgb,var(--answer-fails),black 15%); }
 .bar-fill.bar-works, .seg-works { fill:url(#g-works); } .bar-fill.bar-offline_only, .seg-offline_only { fill:url(#g-offline); } .bar-fill.bar-fails, .seg-fails { fill:url(#g-fails); }
 .bars-sum { margin:2px 0 14px; font-size:13px; }
 .vchart { margin:4px 0 4px; max-width:760px; }
@@ -34,7 +37,7 @@ html.private .pii { color:transparent !important; -webkit-text-fill-color:transp
 .dev-name { font-size:13px; font-weight:600; }
 .dev-code { font-size:12px; color:var(--muted); font-family:ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap:anywhere; }
 .mono { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:13px; }
-select.ans-works { color:#4cc38a; } select.ans-offline_only { color:#f0b24a; } select.ans-fails { color:#ff8a8a; }
+select.ans-works { color:var(--answer-works); } select.ans-offline_only { color:var(--answer-offline); } select.ans-fails { color:var(--answer-fails); }
 .multi { position:relative; }
 .multi > summary { list-style:none; cursor:pointer; height:38px; display:inline-flex; align-items:center; gap:8px; padding:0 14px; background:#0f131b; border:1px solid var(--line); border-radius:10px; min-width:220px; }
 .multi > summary::after { content:"\25BE"; margin-left:auto; color:var(--muted); }
@@ -148,7 +151,7 @@ details.fold.entry > .notice-field { margin-bottom:12px; }
 .perf-mid-multi > span { display:block; } .perf-mid-multi b { font-size:13px; }
 .perf-mid { display:inline-flex; flex-direction:column; min-width:150px; line-height:1.25; font-variant-numeric:tabular-nums; white-space:nowrap; } .perf-mid b { font-weight:700; } .perf-mid small { color:var(--muted); font-size:12px; }
 .tested-tip { display:flex; flex-direction:column; gap:4px; }
-.tip .mk-works { color:#4cc38a; } .tip .mk-offline_only { color:#f0b24a; } .tip .mk-fails { color:#ef6b6b; }
+.tip .mk-works { color:var(--answer-works); } .tip .mk-offline_only { color:var(--answer-offline); } .tip .mk-fails { color:var(--answer-fails); }
 .tip.rich:has(.tested-tip) { min-width:0; }
 .chg-tested { text-decoration:underline dotted; text-underline-offset:4px; cursor:help; }
 .pad-row { display:flex; align-items:center; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.04); }
@@ -197,7 +200,7 @@ details.reason.fold[open] > summary { border-bottom:1px solid var(--line); margi
 .launch-edit { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 .launch-edit .field { flex:1; min-width:220px; width:auto; }
 .btn.with-icon { display:inline-flex; align-items:center; gap:8px; }
-.pill.v-works { color:#4cc38a; } .pill.v-offline_only { color:#f0b24a; } .pill.v-fails { color:#ef6b6b; } .pill.v-none { color:var(--muted); font-weight:500; }
+.pill.v-works { color:var(--answer-works); } .pill.v-offline_only { color:var(--answer-offline); } .pill.v-fails { color:var(--answer-fails); } .pill.v-none { color:var(--muted); font-weight:500; }
 .rep-chart { display:flex; align-items:flex-end; gap:18px; overflow-x:auto; padding:6px 2px 4px; } .rep-col { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; flex:none; min-width:64px; max-width:96px; } .rep-card { margin:0 0 14px; padding:14px 18px 10px; } .rep-pair { display:flex; align-items:flex-end; gap:6px; } .rep-one { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; } .rep-bar { width:34px; border-radius:6px 6px 0 0; } .rep-bar.wait { background:var(--warn); } .rep-bar.done { background:rgba(255,255,255,.28); } .rep-nums { font-size:12.5px; font-weight:700; margin-bottom:4px; white-space:nowrap; } .rep-nums .todo-n { color:var(--warn); } .rep-name { font-size:12px; color:var(--muted); text-align:center; margin-top:6px; line-height:1.2; word-break:break-word; } .rep-legend { display:flex; gap:16px; font-size:12.5px; color:var(--muted); margin:0 0 4px; } .rep-legend .k-wait { background:var(--warn); } .rep-legend .k-done { background:rgba(255,255,255,.28); } .rep-legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; }
 .todo { display:inline-flex; align-items:center; gap:6px; color:var(--warn); font-weight:600; font-size:13px; }
 .todo::before { content:""; width:9px; height:9px; border-radius:50%; background:var(--warn); }
@@ -212,3 +215,4 @@ a.btn { display:inline-flex; align-items:center; text-decoration:none; }
 .toast { position:fixed; right:20px; bottom:20px; padding:10px 16px; border-radius:12px; background:#1f2633; border:1px solid var(--line); opacity:0; transition:opacity .2s; pointer-events:none; }
 .toast.show { opacity:1; }
 .toast.bad { border-color:#d93a3a; }
+.gcard.home-alert { margin-bottom:16px; border-color:color-mix(in srgb,var(--warn),transparent 50%); background:color-mix(in srgb,var(--warn),transparent 91%); } .gcard.home-alert h2 { display:flex; align-items:center; gap:8px; }

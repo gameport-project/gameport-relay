@@ -1,5 +1,5 @@
 // What the players said of one game, for its details.
-import { deviceName as nameOf } from "../services/device_names.ts";
+import { COUNTED_MODEL, deviceName as nameOf } from "../services/device_names.ts";
 import { PUBLIC_ISSUE_SET } from "../services/issues.ts";
 import { compareVersions, fixedSince, parseVersion, turnsOf } from "../services/turns.ts";
 import { MIN_PERF_PLAYERS, MIN_PERF_SECONDS, performanceByTarget } from "./input.ts";
@@ -33,7 +33,7 @@ export async function gameReports(env, table, appId) {
   const codenames = await modelCodenames(env, table);
   let rows;
   try {
-    rows = (await env.DB.prepare(`SELECT device, COALESCE(model, '') AS model, app AS version, CASE WHEN fixed IS NULL THEN verdict ELSE 'works' END AS verdict, CASE WHEN fixed IS NULL THEN issues END AS issues FROM ${table} WHERE app_id = ?`).bind(appId).all()).results;
+    rows = (await env.DB.prepare(`SELECT device, COALESCE(${COUNTED_MODEL}, '') AS model, app AS version, CASE WHEN fixed IS NULL THEN verdict ELSE 'works' END AS verdict, CASE WHEN fixed IS NULL THEN issues END AS issues FROM ${table} WHERE app_id = ?`).bind(appId).all()).results;
   } catch {
     try {
       rows = (await env.DB.prepare(`SELECT device, '' AS model, app AS version, CASE WHEN fixed IS NULL THEN verdict ELSE 'works' END AS verdict, CASE WHEN fixed IS NULL THEN issues END AS issues FROM ${table} WHERE app_id = ?`).bind(appId).all()).results;
@@ -61,7 +61,7 @@ export async function gameReports(env, table, appId) {
   }
   // How steadily each line ran the game, for the players who sent their numbers (nothing before migration 0020): a line shows a figure only from MIN_PERF_PLAYERS of them.
   try {
-    const perfRows = (await env.DB.prepare(`SELECT device, COALESCE(model, '') AS model, app AS version, CASE WHEN fixed IS NULL THEN verdict ELSE 'works' END AS verdict, perf_seconds AS seconds, perf_held AS held, perf_target AS target FROM ${table} WHERE app_id = ? AND perf_seconds >= ?`).bind(appId, MIN_PERF_SECONDS).all()).results;
+    const perfRows = (await env.DB.prepare(`SELECT device, COALESCE(${COUNTED_MODEL}, '') AS model, app AS version, CASE WHEN fixed IS NULL THEN verdict ELSE 'works' END AS verdict, perf_seconds AS seconds, perf_held AS held, perf_target AS target FROM ${table} WHERE app_id = ? AND perf_seconds >= ?`).bind(appId, MIN_PERF_SECONDS).all()).results;
     const byLine = new Map();
     for (const row of perfRows) {
       const key = [row.device, row.model, row.version, row.verdict].join("\u0000");

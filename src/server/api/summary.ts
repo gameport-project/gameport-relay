@@ -1,5 +1,5 @@
 // What the site and the app read of every game at once.
-import { deviceName as nameOf } from "../services/device_names.ts";
+import { COUNTED_MODEL, deviceName as nameOf } from "../services/device_names.ts";
 import { PUBLIC_ISSUE_SET } from "../services/issues.ts";
 import { MIN_PERF_PLAYERS, MIN_PERF_SECONDS, performanceByTarget } from "./input.ts";
 import { modelCodenames } from "../db/answers-write.ts";
@@ -40,7 +40,7 @@ export async function summary(env, table) {
   try {
     // With the model when the database has it (migration 0013), to count the problems for each model too.
     try {
-      issueRows = (await env.DB.prepare(`SELECT app_id AS appId, device, model, issues FROM ${table} WHERE fixed IS NULL AND verdict <> 'works' AND issues IS NOT NULL AND issues <> ''`).all()).results;
+      issueRows = (await env.DB.prepare(`SELECT app_id AS appId, device, ${COUNTED_MODEL} AS model, issues FROM ${table} WHERE fixed IS NULL AND verdict <> 'works' AND issues IS NOT NULL AND issues <> ''`).all()).results;
     } catch {
       issueRows = (await env.DB.prepare(`SELECT app_id AS appId, device, issues FROM ${table} WHERE fixed IS NULL AND verdict <> 'works' AND issues IS NOT NULL AND issues <> ''`).all()).results;
     }
@@ -59,7 +59,7 @@ export async function summary(env, table) {
   }
   // The models the votes came from, for the game and each kind of device: how many said it works, partly works or fails (a fixed vote counts as "works"). Nothing to count before the migration of the models.
   try {
-    const modelRows = (await env.DB.prepare(`SELECT app_id AS appId, device, model, SUM(verdict = 'works') AS works, SUM(verdict = 'offline_only') AS offlineOnly, SUM(verdict = 'fails') AS fails FROM (SELECT app_id, device, model, CASE WHEN fixed IS NULL THEN verdict ELSE 'works' END AS verdict FROM ${table} WHERE model IS NOT NULL AND model <> '') GROUP BY app_id, device, model ORDER BY app_id, device, model`).all()).results;
+    const modelRows = (await env.DB.prepare(`SELECT app_id AS appId, device, model, SUM(verdict = 'works') AS works, SUM(verdict = 'offline_only') AS offlineOnly, SUM(verdict = 'fails') AS fails FROM (SELECT app_id, device, ${COUNTED_MODEL} AS model, CASE WHEN fixed IS NULL THEN verdict ELSE 'works' END AS verdict FROM ${table} WHERE model IS NOT NULL AND model <> '') GROUP BY app_id, device, model ORDER BY app_id, device, model`).all()).results;
     const codenames = await modelCodenames(env, table);
     for (const row of modelRows) {
       const device = byGame.get(row.appId)?.devices[row.device];
@@ -71,7 +71,7 @@ export async function summary(env, table) {
   // How steadily each model ran the game, for the players who sent their numbers: for each frame rate the screens asked for, how many players and the middle player's share of the
   // seconds that held it. A frame rate shows only from MIN_PERF_PLAYERS of them. Nothing to read before migration 0020.
   try {
-    const perfRows = (await env.DB.prepare(`SELECT app_id AS appId, device, model, perf_seconds AS seconds, perf_held AS held, perf_target AS target FROM ${table} WHERE perf_seconds >= ? AND model IS NOT NULL AND model <> ''`).bind(MIN_PERF_SECONDS).all()).results;
+    const perfRows = (await env.DB.prepare(`SELECT app_id AS appId, device, ${COUNTED_MODEL} AS model, perf_seconds AS seconds, perf_held AS held, perf_target AS target FROM ${table} WHERE perf_seconds >= ? AND model IS NOT NULL AND model <> ''`).bind(MIN_PERF_SECONDS).all()).results;
     const byModel = new Map();
     for (const row of perfRows) {
       const key = [row.appId, row.device, row.model].join("\u0000");

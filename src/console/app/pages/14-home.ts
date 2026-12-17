@@ -68,6 +68,19 @@ function evolutionChart(series?: any) {
   return svg;
 }
 
+/** The alert of the home: the headsets that answered with a model code nobody has named yet, with what they are shown as meanwhile. */
+function unnamedCard(list?: any) {
+  var head = el("thead", {}, [el("tr", {}, ["Model", "Codename", "Shown as", "The headset says", "Players", "Answers"].map(function (h?: any) { return el("th", { text: h }); }))]);
+  var body = el("tbody", {}, list.map(function (d?: any) {
+    return el("tr", {}, [el("td", {}, [el("code", { text: d.model })]), el("td", {}, [el("code", { text: d.codename || "–" })]), el("td", {}, [deviceLink({ deviceName: d.shown }, d.shown)]), el("td", { text: d.declared || "–" }), el("td", { text: String(d.players) }), el("td", { text: String(d.answers) })]);
+  }));
+  return el("section", { class: "gcard home-alert" }, [
+    el("h2", {}, [iconSvg(ICON_WARN, 18, "ico-warn"), document.createTextNode(L("Headsets without a real name (", "Casques sans vrai nom (") + list.length + ")")]),
+    el("p", { class: "muted bars-sum", text: "Their model code is not in the list of headsets: the name shown is guessed from the codename, or is the raw code. A code leaves this card once it is named." }),
+    el("div", { class: "scroll" }, [el("table", { class: "rank" }, [head, body])]),
+  ]);
+}
+
 /** The home: what the last days look like, and how the games, the players, the versions and the devices stand. */
 function showHome() {
   state.current = null;
@@ -131,6 +144,7 @@ function showHome() {
       }).catch(function (e?: any) { toast(e.message, true); });
     }));
     paintHero();
+    if (data.unnamed && data.unnamed.length) panel.appendChild(unnamedCard(data.unnamed));
     panel.appendChild(hero);
 
     var table = el("table", { class: "stat-table" }, [el("thead", {}, [el("tr", {}, [el("th", { text: "" })].concat(periods.map(function (p?: any) { return el("th", { text: p[0] }); })))])]);
@@ -174,7 +188,7 @@ function showHome() {
       evoHost.textContent = "";
       evoHost.appendChild(evolutionChart(series));
       legendHost.textContent = "";
-      legendHost.appendChild(el("div", { class: "legend" }, [["works", "Work", "#4cc38a"], ["offline_only", "Work offline only", "#f0b24a"], ["fails", "Do not work", "#ef6b6b"]].map(function (k?: any) {
+      legendHost.appendChild(el("div", { class: "legend" }, [["works", "Work"], ["offline_only", "Work offline only"], ["fails", "Do not work"]].map(function (k?: any) {
         var dot = el("i"); dot.setAttribute("class", "dot-" + k[0]);
         return el("span", {}, [dot, document.createTextNode(W(k[1]) + " " + last[k[0]] + " "), deltaNote(last[k[0]], first[k[0]], L("in 31 days", "en 31 jours"))]);
       })));
@@ -199,7 +213,7 @@ function showHome() {
     data.topPlayers.forEach(function (p?: any) {
       var who = el("div", { class: "who" }, [playerLink(p.voter, p.label, true, true)]);
       if (p.devices && p.devices.length) who.appendChild(el("div", { class: "who-dev" }, p.devices.slice(0, 3).map(function (name?: any) { return deviceLink({ deviceName: name }, deviceShown(name)); })));
-      var parts = [["seg-works", p.works, L("work", "marchent")], ["seg-offline_only", p.offline_only, L("work offline only", "marchent hors ligne seulement")], ["seg-fails", p.fails, L("do not work", "ne marchent pas")]];
+      var parts = answerParts(p);
       pbody.appendChild(el("tr", {}, [el("td", {}, [who]), el("td", { text: String(p.games) }), el("td", { class: "split" }, [stackBar(parts, p.games)]), el("td", { text: String(p.answers) }), el("td", { text: String(p.reports) })]));
     });
     players.appendChild(pbody);
@@ -210,7 +224,7 @@ function showHome() {
       var box = el("div", { class: "gb" }, [el("small", { class: "top-head " + level, text: title })]);
       if (!items.length) box.appendChild(el("p", { class: "muted", text: "Nothing yet." }));
       items.forEach(function (g?: any) {
-        var parts = [["seg-works", g.works, L("work", "marchent")], ["seg-offline_only", g.offline_only, L("work offline only", "marchent hors ligne seulement")], ["seg-fails", g.fails, L("do not work", "ne marchent pas")]];
+        var parts = answerParts(g);
         box.appendChild(el("div", { class: "gb-row" }, [gameLink(g.appId), stackBar(parts, g.answers), el("small", { class: "muted", text: answersText(g.answers) })]));
       });
       return box;

@@ -1,5 +1,6 @@
 // The numbers of the home, and what players said of the controllers of a game.
 import { adoptionOf, dailyOf, daysEndingOn, devicesOf, evolutionOf, recentChanges, topGamesOf, topPlayersOf, versionsOf } from "../services/stats.ts";
+import { loadDeclaredNames, unlistedHeadsets } from "../services/device_names.ts";
 import { compareVersions } from "../services/turns.ts";
 import { HISTORY, WORKS_CODE, controllerMappings } from "../worker.ts";
 import { CONSOLE_MAPPINGS, CONTROLLER_TABLES, MAX_HISTORY_LINES, REPORT_TABLES, SELECT, TABLES, json, validId } from "../console/common.ts";
@@ -47,6 +48,7 @@ export async function home(url, env) {
   const environment = url.searchParams.get("env");
   const table = TABLES[environment];
   if (!table) return json(400, { error: "bad env" });
+  await loadDeclaredNames(env);
   const history = HISTORY[table];
   const today = new Date().toISOString().slice(0, 10);
   const days = daysEndingOn(today, 62);
@@ -87,6 +89,7 @@ export async function home(url, env) {
   }
   return json(200, {
     controllers,
+    unnamed: unlistedHeadsets(latest),
     today,
     daily: dailyOf(lines, reports.map((row) => row.day), days),
     evolution: evolutionOf(lines, lastDays),

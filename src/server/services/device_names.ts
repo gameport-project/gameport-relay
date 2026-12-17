@@ -2,7 +2,7 @@ import generated from "../../../device_names.generated.js";
 
 // The headsets that Google Play's list does not have (they are not certified by Google), by hand. Only what is certain is here: a model not listed shows as its raw code.
 const HEADSET_MODELS = {
-  Quest: "Meta Quest",
+  Quest: "Meta Quest 1",
   "Quest 2": "Meta Quest 2",
   "Quest 3": "Meta Quest 3",
   "Quest 3S": "Meta Quest 3S",
@@ -11,10 +11,17 @@ const HEADSET_MODELS = {
   A81E0: "Pico 4",
   A8150: "Pico 4",
   A8170: "Pico 4",
+  A81X0: "Pico 4",
   A8210: "Pico 4 Pro",
   A92Y0: "Pico 4 Ultra",
   A921C: "Pico 4 Ultra",
   A9210: "Pico 4 Ultra",
+  A921D: "Pico 4 Ultra",
+  A921J: "Pico 4 Ultra",
+  A92U0: "Pico 4 Ultra",
+  A94Y0: "Pico 4 Ultra",
+  A8E40: "Pico 4 Enterprise",
+  "Pico Neo 3": "Pico Neo 3",
   B3110: "Pico Space Pro",
 };
 /** The headsets the console lists by kind of device, by the model code the app sends and the name shown: the first model of each name. */
@@ -23,7 +30,7 @@ export const DEVICE_CHOICES = Object.entries(HEADSET_MODELS)
   .map(([model, label]) => ({ model, label, kind: label.startsWith("Pico") ? "pico" : "quest" }));
 
 const HEADSET_CODENAMES = {
-  monterey: "Meta Quest",
+  monterey: "Meta Quest 1",
   hollywood: "Meta Quest 2",
   eureka: "Meta Quest 3",
   panther: "Meta Quest 3S",
@@ -33,12 +40,62 @@ const HEADSET_CODENAMES = {
   swan: "Pico Space Pro",
 };
 
+// The names headsets gave themselves, by model code (table `device_products`), read again every ten minutes. Shown in the console's alert, next to the name in use: they never name a device.
+let declared = new Map();
+let declaredAt = 0;
+
+export async function loadDeclaredNames(env, now = Date.now()) {
+  if (!env.DB || (declaredAt && now - declaredAt < 600_000)) return;
+  declaredAt = now;
+  try {
+    declared = new Map((await env.DB.prepare("SELECT model, product FROM device_products").all()).results.map((row) => [row.model, row.product]));
+  } catch {
+    // No table for it yet (migration 0039).
+  }
+}
+
+/** Keeps what a headset says it is, for a model not listed by hand. The first name given stays. Never a reason to lose the vote. */
+export async function keepDeclaredName(env, model, product) {
+  if (!model || !product || model in HEADSET_MODELS || declared.has(model)) return;
+  try {
+    await env.DB.prepare("INSERT OR IGNORE INTO device_products (model, product) VALUES (?, ?)").bind(model, product).run();
+    declared.set(model, product);
+  } catch {
+    // No table for it yet.
+  }
+}
+
+/** Some Quests give "Quest", the model of the first one, whatever they are: with these codenames they are this model. */
+const QUESTS_CALLED_QUEST = { hollywood: "Quest 2", eureka: "Quest 3", panther: "Quest 3S", seacliff: "Quest Pro" };
+
+/** The model an answer counts for, as SQL over a row that has `model` and `codename`: what every total by model groups on, so a Quest 3 that calls itself "Quest" is not counted with the first Quest. */
+export const COUNTED_MODEL = `CASE ${Object.entries(QUESTS_CALLED_QUEST).map(([codename, model]) => `WHEN model = 'Quest' AND codename = '${codename}' THEN '${model}'`).join(" ")} ELSE model END`;
+
 /**
  * What a device is called, from the model and the codename it reports: the headsets first, then Google Play's list by model, then by codename.
  * Returns null when nothing is known, so the caller shows the raw code.
  */
 export function deviceLabel(model, codename) {
+  // Some Quest 3 and 3S give "Quest", the model of the first Quest: their codename is the one to believe.
+  if (model === "Quest" && HEADSET_CODENAMES[codename]) return HEADSET_CODENAMES[codename];
   return HEADSET_MODELS[model] ?? generated.models[model] ?? HEADSET_CODENAMES[codename] ?? generated.codenames[codename] ?? null;
+}
+
+/**
+ * The headsets whose answers carry a model code that is not listed by hand: they show as a guess from their codename, or as their raw code. Each code once, with the name shown, how many
+ * answers and how many players, the most answered first: what the console's home asks to have named.
+ */
+export function unlistedHeadsets(rows) {
+  const found = new Map();
+  for (const { device, model, codename, voter } of rows) {
+    if (!HEADSET_KINDS[device] || !model || model in HEADSET_MODELS) continue;
+    const key = [device, model, codename ?? ""].join("|");
+    const entry = found.get(key) ?? { device, model, codename: codename ?? null, shown: deviceName(model, codename, device), declared: declared.get(model) ?? null, answers: 0, voters: new Set() };
+    entry.answers++;
+    entry.voters.add(voter);
+    found.set(key, entry);
+  }
+  return [...found.values()].map(({ voters, ...entry }) => ({ ...entry, players: voters.size })).sort((a, b) => b.answers - a.answers);
 }
 
 const HEADSET_KINDS = { quest: "Quest", pico: "Pico" };

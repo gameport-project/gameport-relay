@@ -1,3 +1,5 @@
+/* The colour of each answer of a player, everywhere in the console: marks, icons, borders, bars, charts. Change one here. */
+:root { --answer-works:#4cc38a; --answer-works-controls:#a78bfa; --answer-offline:#f0b24a; --answer-fails:#ef6b6b; }
 :root { --env-soft:rgba(60,76,122,.6); --env-glow:rgba(79,134,255,.45); --bg:#222932; --card:rgba(23,28,34,.66); --line:rgba(255,255,255,.12); --text:#e3e8ef; --muted:#b4bdc9; --env:#2f6fed; --warn:#f0b24a; --r-control:10px; --r-pill:999px; color-scheme: dark; }
 body.test { --env:#4f86ff; } body.prod { --env:#ef5b61; --env-soft:rgba(140,58,72,.55); --env-glow:rgba(239,91,97,.5); }
 * { box-sizing: border-box; }
@@ -35,4 +37,4 @@ input[type=search]:focus, .field:focus { border-color:rgba(255,255,255,.4); }
 .game:hover { background:rgba(255,255,255,.06); }
 .game[aria-pressed="true"] { background:rgba(255,255,255,.1); border-color:var(--line); }
 .game .n { min-width:26px; text-align:center; padding:2px 8px; border-radius:999px; color:#10131a; font-size:12px; font-weight:800; }
-.n-works { background:#4cc38a; } .n-offline_only { background:#f0b24a; } .n-fails { background:#ef6b6b; }
+.n-works { background:var(--answer-works); } .n-offline_only { background:var(--answer-offline); } .n-fails { background:var(--answer-fails); }

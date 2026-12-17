@@ -27,6 +27,20 @@ function whenText(v?: any) {
   return v.updated ? formatDay(v.updated) : "";
 }
 
+/** The codes of what a player ticked as going wrong with an answer. */
+function issueCodes(v?: any) {
+  return (v.issues || "").split(",").filter(Boolean);
+}
+
+/** What still goes wrong over several answers, as [code, count], the most ticked first. An answer set as fixed brings nothing. */
+function issueTally(votes?: any) {
+  var count = {};
+  votes.forEach(function (v?: any) {
+    if (!v.fixed) issueCodes(v).forEach(function (code?: any) { count[code] = (count[code] || 0) + 1; });
+  });
+  return Object.keys(count).sort(function (a?: any, b?: any) { return count[b] - count[a]; }).map(function (code?: any) { return [code, count[code]]; });
+}
+
 /** The problems as small red pills, each with its count when there is one. [counts] is a list of [code, count] or of codes. */
 function issuePills(items?: any) {
   var list = el("div", { class: "issue-list" });
@@ -37,6 +51,13 @@ function issuePills(items?: any) {
     list.appendChild(pill);
   });
   return list;
+}
+
+/** How many problems, as one red pill: which ones and how many times each are in its popover. [items] is what [issueTally] gives. */
+function issueCount(items?: any) {
+  var total = items.reduce(function (sum?: any, item?: any) { return sum + item[1]; }, 0);
+  var tip = items.map(function (item?: any) { return W(ISSUE_LABELS[item[0]] || item[0]) + L(": ", " : ") + item[1]; }).join("\n");
+  return el("span", { class: "issue issue-count", tabindex: "0", "data-tip": tip, "aria-label": tip.split("\n").join(", "), text: N(total, "problem", "problems", "problème", "problèmes") });
 }
 
 function row(v?: any) {
@@ -120,7 +141,7 @@ function row(v?: any) {
 
   // The rare, destructive action goes behind a menu: "Mark fixed" is the one that is used.
   var more = el("details", { class: "more" }, [el("summary", { text: "…", title: "More" }), el("div", { class: "more-menu" }, [del])]);
-  var codes = (v.issues || "").split(",").filter(Boolean);
+  var codes = issueCodes(v);
   var state2 = v.fixed ? L("Fixed ", "Corrigé ") + formatDay(v.fixed) + (v.fixedIn ? L(" in ", " dans ") + v.fixedIn : "") + L(", was ", ", était ") + W(VERDICTS[v.verdict]) : "";
 
   // Changing a vote is rare too: its fields stay folded until "Edit" is pressed.
@@ -134,9 +155,8 @@ function row(v?: any) {
   var title = v.deviceName || (v.model ? v.model : v.device);
   // What the title already says is not repeated: with a name, neither the kind of device nor the model; with a raw model as the title, the kind of device only.
   var details = [v.deviceName || title === v.device ? null : v.device, whenText(v) || null, v.game ? L("game ", "jeu ") + v.game : null, v.voter, v.offline ? "worked offline" : null, state2 || null].filter(Boolean);
-  // A game that works but not its controls has a colour of its own.
-  var controls = answer === "works" && !v.fixed && codes.some(function (c?: any) { return /^(no_controls$|controls_)/.test(c); });
-  return el("div", { class: "vote v-" + (controls ? "works_controls" : answer), title: controls ? "Works, with a controls problem" : VERDICTS[answer] }, [
+  var kind = answerKind(v);
+  return el("div", { class: "vote v-" + kind, title: kind === "works_controls" ? "Works, with a controls problem" : VERDICTS[answer] }, [
     el("div", { class: "vote-main" }, [
       el("div", { class: "vote-title" }, [deviceLink(v, title, deviceTip(v), true), v.trail
         // The answers one after the other next to the device (✗ 0.9.1 → ✓ 0.9.4-alpha.13), where the version of the vote alone is when it answered once.
@@ -177,7 +197,7 @@ function transitionMarks(steps?: any) {
   groups.forEach(function (g?: any, i?: any) {
     var t = g.steps[g.steps.length - 1];
     if (i) box.appendChild(document.createTextNode(" → "));
-    box.appendChild(el("span", { class: "mk mk-" + t.verdict, text: MARKS[t.verdict] || "?" }));
+    box.appendChild(el("span", { class: "mk mk-" + answerKind(t), text: MARKS[t.verdict] || "?" }));
     box.appendChild(document.createTextNode(" "));
     box.appendChild(testedLabel(g));
   });
@@ -205,7 +225,7 @@ function trailLine(v?: any, withMarks?: any) {
     // Only the mark and the answer are in the colour of the answer; the day, the version and what was ticked keep the colour of the text.
     box.appendChild(el("div", { class: "trail-line" }, [
       document.createTextNode(whenText(t) + " · "),
-      el("span", { class: "mk mk-" + t.verdict, text: (MARKS[t.verdict] || "?") + " " + W(VERDICTS[t.verdict]) }),
+      el("span", { class: "mk mk-" + answerKind(t), text: (MARKS[t.verdict] || "?") + " " + W(VERDICTS[t.verdict]) }),
       document.createTextNode(" · GamePort " + t.app + (t.game ? " · build " + t.game : "") + ticked),
     ]));
   });
@@ -230,4 +250,4 @@ function synthLine() {
 }
 
 /** The menu of the status filter: one box per status, any number ticked; the closed box says what is ticked. */
-var STATUS_CHOICES = [["works", "Works", "#4cc38a"], ["offline_only", "Works offline only", "#f0b24a"], ["fails", "Does not work", "#ef6b6b"]];
+var STATUS_CHOICES = [["works", "Works"], ["offline_only", "Works offline only"], ["fails", "Does not work"]];

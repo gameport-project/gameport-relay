@@ -576,7 +576,7 @@ describe("changing any vote", () => {
   it("lists the headsets by kind, searches the other devices, and accepts a model of the list for a phone", async () => {
     vote(5, "aaaaaaaaaaaa", { verdict: "fails", device: "phone" });
     const choices = (await (await ask("/console/api/votes?env=prod&appId=5")).json()).deviceChoices;
-    assert.deepEqual(choices.filter((c) => c.kind === "pico").map((c) => c.label), ["Pico 4", "Pico 4 Pro", "Pico 4 Ultra", "Pico Space Pro"]);
+    assert.deepEqual(choices.filter((c) => c.kind === "pico").map((c) => c.label), ["Pico 4", "Pico 4 Pro", "Pico 4 Ultra", "Pico 4 Enterprise", "Pico Neo 3", "Pico Space Pro"]);
     assert.ok(choices.filter((c) => c.kind === "quest").every((c) => c.label.startsWith("Meta Quest")));
     const found = (await (await ask("/console/api/models?q=dell%20streak")).json()).models;
     assert.deepEqual(found[0], { model: "001DL", label: "Dell Streak" });
@@ -584,6 +584,47 @@ describe("changing any vote", () => {
     assert.deepEqual((await (await ask("/console/api/models?q=x")).json()).models, []);
     assert.equal((await ask("/console/api/change", { method: "POST", body: { env: "prod", appId: 5, voter: "aaaaaaaaaaaa", model: "001DL" } })).status, 200);
     assert.equal(rows()[0].model, "001DL");
+  });
+
+  it("names a Quest by its codename when it gives the model of the first one, and lists the headsets nobody has named", async () => {
+    const { deviceLabel, unlistedHeadsets } = await import("./src/server/services/device_names.ts");
+    assert.equal(deviceLabel("Quest", "monterey"), "Meta Quest 1");
+    assert.equal(deviceLabel("Quest", "eureka"), "Meta Quest 3");
+    assert.equal(deviceLabel("Quest", "panther"), "Meta Quest 3S");
+    const line = (voter, device, model, codename) => ({ voter, device, model, codename });
+    assert.deepEqual(unlistedHeadsets([line("a", "pico", "A8250", "PICOA8110"), line("a", "pico", "A8250", "PICOA8110"), line("b", "pico", "A8110", "PICOA8110"), line("c", "quest", "Quest", "monterey"), line("d", "phone", "XYZ", null), line("e", "quest", null, null)]), [
+      { device: "pico", model: "A8250", codename: "PICOA8110", shown: "Pico 4", declared: null, answers: 2, players: 1 },
+    ]);
+  });
+
+  it("keeps what a Pico says it is beside the name in use, without renaming anything", async () => {
+    const names = await import("./src/server/services/device_names.ts");
+    const { validate } = await import("./src/server/api/input.ts");
+    const message = { v: 1, appId: 5, verdict: "works", app: "0.11.1", device: "pico", voter: "0".repeat(32), model: "A9999", codename: "sparrow", product: "PICO 4 Ultra Enterprise" };
+    assert.equal(validate(message).vote.product, "Pico 4 Ultra Enterprise");
+    assert.equal(validate({ ...message, verdict: "fails" }).vote.product, "Pico 4 Ultra Enterprise");
+    assert.equal(validate({ ...message, device: "quest" }).vote.product, undefined);
+    assert.equal(validate({ ...message, product: "sparrow" }).vote.product, undefined);
+    assert.equal(names.deviceLabel("A9999", "sparrow"), "Pico 4 Ultra");
+    const env = { DB: { prepare: () => ({ bind: () => ({ run: async () => ({}) }) }) } };
+    await names.keepDeclaredName(env, "A9999", "Pico 4 Ultra Enterprise");
+    assert.equal(names.deviceLabel("A9999", "sparrow"), "Pico 4 Ultra");
+    assert.deepEqual(names.unlistedHeadsets([{ device: "pico", model: "A9999", codename: "sparrow", voter: "a" }]), [{ device: "pico", model: "A9999", codename: "sparrow", shown: "Pico 4 Ultra", declared: "Pico 4 Ultra Enterprise", answers: 1, players: 1 }]);
+  });
+
+  it("counts a Quest that calls itself the first one with its own model, read from its codename", async () => {
+    vote(5, "aaaaaaaaaaaa", { model: "Quest", codename: "monterey", issues: "closes" });
+    vote(5, "bbbbbbbbbbbb", { model: "Quest", codename: "eureka", issues: "slow" });
+    vote(5, "cccccccccccc", { model: "Quest", codename: "panther", verdict: "works" });
+    vote(5, "dddddddddddd", { model: "Quest 3", codename: "eureka", verdict: "works" });
+    const [game] = await summary();
+    assert.deepEqual(game.devices.quest.models, {
+      Quest: { works: 0, offlineOnly: 0, fails: 1, name: "Meta Quest 1", issues: { closes: 1 } },
+      "Quest 3": { works: 1, offlineOnly: 0, fails: 1, name: "Meta Quest 3", issues: { slow: 1 } },
+      "Quest 3S": { works: 1, offlineOnly: 0, fails: 0, name: "Meta Quest 3S" },
+    });
+    const details = await (await worker.fetch(new Request(`${ORIGIN}/reports/5`), env)).json();
+    assert.deepEqual(details.reports.map((line) => [line.model, line.verdict, line.n]).sort(), [["Quest 3", "fails", 1], ["Quest 3", "works", 1], ["Quest 3S", "works", 1], ["Quest", "fails", 1]]);
   });
 
   it("marks a vote as fixed: it counts as works, and nothing else is touched", async () => {

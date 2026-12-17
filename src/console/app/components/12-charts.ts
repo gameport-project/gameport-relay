@@ -163,3 +163,31 @@ function gamesTable(ids?: any, perGame?: any, classOfGame?: any) {
 var KIND_ORDER = ["quest", "pico", "phone", "tablet", "other"];
 var KIND_ALL = { quest: "All Quest", pico: "All Pico", phone: "All phones", tablet: "All tablets", other: "All other devices" };
 
+
+/**
+ * A stacked bar with its numbers inside it: one block per answer that has games, as wide as its share, rounded at both ends (the box clips it). [parts] are [class, count, label];
+ * With [onPick] each block is a button, called with its kind of answer, and the one of the kind [picked] is shown as pressed.
+ * every block holds its number, and is never narrower than a digit needs (18 px), so a small block is a little wider than its exact share. The widths are set from script (a style attribute in the markup is not allowed by the page's policy).
+ */
+function stackBar(parts?: any, total?: any, onPick?: any, picked?: any) {
+  var box = el("div", { class: "barstack", role: onPick ? "group" : "img", "aria-label": parts.filter(function (p?: any) { return p[1]; }).map(function (p?: any) { return p[1] + " " + W(p[2]); }).join(", ") });
+  parts.forEach(function (part?: any) {
+    if (!part[1]) return;
+    var kind = part[0].replace(/^seg-/, "");
+    var block = el(onPick ? "button" : "span", Object.assign({ class: "barstack-part " + part[0], title: part[1] + " " + W(part[2]), text: String(part[1]) },
+      onPick ? { type: "button", "aria-pressed": String(picked === kind), onclick: function () { onPick(kind); } } : {}));
+    block.style.flexGrow = String(part[1]);
+    box.appendChild(block);
+  });
+  return box;
+}
+
+/** The blocks of [stackBar] for a count of answers, one per kind of answer, in the order they are always drawn in. A kind the count does not have draws nothing. */
+function answerParts(count?: any) {
+  return [
+    ["seg-works", count.works, L("work", "marchent")],
+    ["seg-works_controls", count.works_controls, L("work with a controls problem", "marchent avec un souci de commandes")],
+    ["seg-offline_only", count.offline_only, L("work offline only", "marchent hors ligne seulement")],
+    ["seg-fails", count.fails, L("do not work", "ne marchent pas")],
+  ];
+}

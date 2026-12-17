@@ -97,6 +97,9 @@ export function validate(message) {
   const codename = deviceName(message.codename);
   if (model) vote.model = model;
   if (codename) vote.codename = codename;
+  // A Pico gives its commercial name as its product ("PICO 4 Enterprise"). Nothing else is kept: other devices put a codename there.
+  const product = message.device === "pico" ? deviceName(message.product) : null;
+  if (model && product && /^pico [0-9A-Za-z][0-9A-Za-z +]*$/i.test(product)) vote.product = product.replace(/^pico/i, "Pico");
   if (message.game !== undefined) vote.game = message.game;
   // The Discord name the player chose to give, to talk about their answers: present (empty when they have none or took it away) or absent for an app that does not say. Never a reason to lose the vote.
   if (typeof message.discord === "string") vote.discord = cleanDiscordName(message.discord) ?? "";

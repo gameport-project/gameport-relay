@@ -15,11 +15,18 @@ function perfPill(v?: any) {
 }
 
 /** What the player answered for the game the report is about: the colour says which answer, "no vote" when there is none. */
+/** Which colour an answer is shown in: its verdict, or "works_controls" for a game that works with a problem of controls. Every place that colours one answer asks here. */
+function answerKind(v?: any) {
+  if (v.fixed) return "works";
+  if (v.verdict === "works" && issueCodes(v).some(function (c?: any) { return /^(no_controls$|controls_)/.test(c); })) return "works_controls";
+  return v.verdict || "none";
+}
+
 function answerPill(r?: any) {
-  var key = r.verdict || "none";
-  var text = r.verdict ? ANSWERS[r.verdict] + (r.verdict === "works" && r.offline ? L(" (offline mode)", " (mode hors ligne)") : "") : "No vote";
+  var key = answerKind(r);
+  var text = key === "works_controls" ? "Works, with a controls problem" : r.verdict ? ANSWERS[r.verdict] + (r.verdict === "works" && r.offline ? L(" (offline mode)", " (mode hors ligne)") : "") : "No vote";
   // A large check (works), wave (works offline only) or cross (does not work) in the colour of the answer, the words in its tooltip, so the column stays narrow.
-  return el("span", { class: "ico-tip", tabindex: "0", "data-tip": text, "aria-label": text }, [iconSvg(ANSWER_ICONS[key], 30, "ico-ans ico-ans-" + key)]);
+  return el("span", { class: "ico-tip", tabindex: "0", "data-tip": text, "aria-label": text }, [iconSvg(ANSWER_ICONS[key === "works_controls" ? "works" : key], 30, "ico-ans ico-ans-" + key)]);
 }
 
 /** The reports as a table. Each has what the player answered, whether it waits or was handled, a link that saves the zip and a button to mark it. A game name is shown when the reports are of several games. */
@@ -144,7 +151,7 @@ function deviceLink(v?: any, text?: any, tip?: any, plain?: any) {
   // The tooltip of a title is the popover of the page, one line per line of the text.
   var label = plain ? el("strong", tip ? { text: text, tabindex: "0", "data-tip": tip, "aria-label": tip.split("\n").join(", ") } : { text: text }) : document.createTextNode(text);
   if (!key || key.length > 80 || !/^[\w %.\-:]+$/.test(key)) return label;
-  return el("a", { class: "ver-link", href: "/console/" + state.env + "/device/" + encodeURIComponent(key), title: L("Every answer and report of ", "Toutes les réponses et tous les rapports de ") + key,
+  return el("a", { class: "ver-link", href: "/console/" + state.env + "/device/" + encodeURIComponent(key), title: tip ? "" : L("Every answer and report of ", "Toutes les réponses et tous les rapports de ") + key,
     onclick: function (event?: any) { event.preventDefault(); showGroup("device", key); } }, [label]);
 }
 
@@ -242,6 +249,7 @@ var ICON_DOWNLOAD = ["M12 4v11", "M7 11l5 5 5-5", "M5 20h14"];
 var ICON_TRASH = ["M4 7h16", "M9 7V4h6v3", "M6 7l1 13h10l1-13", "M10 11v6", "M14 11v6"];
 var ICON_HANDLED = ["M4 12.5l5 5L20 6.5"];
 var ICON_REOPEN = ["M3 12a9 9 0 109-9", "M3 4v5h5"];
+var ICON_FILTER = ["M3 5h18l-7 8v6l-4-2v-4z"];
 var ICON_PIN = ["M9 4h6l-1 6 3 3H7l3-3z", "M12 13v7"];
 var ICON_PLUS = ["M12 5v14", "M5 12h14"];
 var ICON_NONE = ["M12 3a9 9 0 100 18 9 9 0 000-18", "M5.6 5.6l12.8 12.8"];
@@ -293,7 +301,7 @@ function answersTable(votes?: any, kind?: any, replaced?: any) {
   }))])]);
   var body = el("tbody");
   var lineOf = function (v?: any) {
-    var codes = (v.issues || "").split(",").filter(Boolean);
+    var codes = issueCodes(v);
     var shown = v.fixed ? { verdict: "works", offline: false } : v;
     return el("tr", v.replaced ? { class: "replaced" } : {}, [
       el("td", { class: "icon-cell answer-cell" }, [el("span", { class: "answer-mark" }, [answerPill(shown), v.fixed ? fixedMark(v) : null])]),
