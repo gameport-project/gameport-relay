@@ -246,6 +246,14 @@ button.bar-row[aria-pressed="true"] { background:rgba(255,255,255,.06); border-c
 .scroll-list { max-height:430px; overflow:auto; padding-right:6px; }
 .chips { display:flex; flex-wrap:wrap; margin:8px 0 0; }
 .chg-chip { display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:999px; border:1px solid var(--line); margin:4px 8px 0 0; font-size:13.5px; }
+tr.replaced td { opacity:.5; }
+button.privacy { appearance:none; box-sizing:border-box; width:34px; height:34px; padding:0; border:1px solid rgba(255,255,255,.14); border-radius:50%; background:rgba(255,255,255,.06); color:inherit; box-shadow:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex:none; }
+button.privacy:hover { background:rgba(255,255,255,.12); } button.privacy[aria-pressed="true"] { background:rgba(140,150,255,.22); border-color:rgba(140,150,255,.55); }
+button.privacy .eye-off, button.privacy[aria-pressed="true"] .eye-open { display:none; } button.privacy[aria-pressed="true"] .eye-off { display:block; }
+/* For a screenshot: the name and the id of a player are painted over, with a solid block and not a blur, which can sometimes be read back. */
+html.private .player-link, html.private .pii, html.private .ac-item, html.private input.pii-field { color:transparent !important; -webkit-text-fill-color:transparent !important; text-shadow:none !important; text-decoration:none !important; background-color:#3a4050 !important; border-radius:6px; user-select:none; caret-color:transparent; }
+.upd .bar-box { position:relative; display:inline-flex; vertical-align:middle; } .upd .bar-box .bar { height:20px; } .upd .bar-count { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.5); pointer-events:none; font-variant-numeric:tabular-nums; }
+.fold-cell { width:44px; text-align:right; } button.fold { appearance:none; box-sizing:border-box; width:32px; height:32px; min-width:32px; min-height:0; padding:0; border:1px solid rgba(255,255,255,.14); border-radius:50%; background:rgba(255,255,255,.06); color:inherit; box-shadow:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; transition:background .15s ease, border-color .15s ease; } button.fold:hover { background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.25); } button.fold svg { display:block; transition:transform .15s ease; } button.fold[aria-expanded="true"] svg { transform:rotate(90deg); }
 .chg-chip.worse { border-color:rgba(239,107,107,.45); background:rgba(239,107,107,.09); } .chg-chip.better { border-color:rgba(76,195,138,.45); background:rgba(76,195,138,.09); }
 .chg-chip .arrow-worse { color:#ef6b6b; } .chg-chip .arrow-better { color:#4cc38a; }
 .vstats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:6px 0 16px; }
@@ -475,13 +483,16 @@ a.btn { display:inline-flex; align-items:center; text-decoration:none; }
   </div>
   <nav class="pages" aria-label="Pages">
     <a class="banner-btn" id="latest" href="/console/test/reports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg>Reports<span class="badge" id="latest-count" hidden></span></a>
-    <a class="banner-btn" id="news" href="/console/test/news"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>What is new<span class="badge" id="news-count" hidden></span></a>
     <a class="banner-btn" id="players" href="/console/test/players"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 2 4.5 5"/></svg>Players</a>
     <a class="banner-btn" id="incompatible" href="/console/test/incompatible"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Incompatible games</a>
     <a class="banner-btn" id="performance" href="/console/test/performance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1116 0"/><path d="M12 17l4-5"/></svg>Performance</a>
     <a class="banner-btn" id="notices" href="/console/test/notices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Messages on a game</a>
     <a class="banner-btn" id="defaults" href="/console/test/defaults"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Game settings</a>
   </nav>
+  <button type="button" id="privacy" class="privacy" aria-pressed="false" aria-label="Hide private data" title="Hide private data">
+    <svg class="eye-open" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+    <svg class="eye-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.8M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>
+  </button>
   <div class="seg-fine lang-pick" id="lang" role="group" aria-label="Language">
     <button type="button" data-lang="fr" aria-pressed="false">FR</button>
     <button type="button" data-lang="en" aria-pressed="false">EN</button>
@@ -562,7 +573,7 @@ var FR = {
   "Open the game": "Ouvrir le jeu", "Updated": "Mis à jour", "Chosen game": "Jeu choisi", "None yet": "Aucun pour l'instant",
   "Flat": "Plat", "Incompatible": "Incompatible", "Steady": "Stable", "Handled": "Traité",
   "Discord name": "Pseudo Discord", "Everything this player sent": "Tout ce que ce joueur a envoyé", "Every answer and report of this version": "Toutes les réponses et tous les rapports de cette version",
-  "few answers": "peu de réponses", "same game build": "même version du jeu", "the game was updated too": "le jeu a aussi été mis à jour", "game updated": "jeu mis à jour",
+  "few answers": "peu de réponses", "same game build": "même version du jeu", "replaced by a later answer": "remplacée par une réponse plus récente", "the game was updated too": "le jeu a aussi été mis à jour", "game updated": "jeu mis à jour",
   "game build unknown": "version du jeu inconnue",
   "Changes between versions of GamePort": "Changements entre versions de GamePort", "No player moved between these versions.": "Aucun joueur n'a changé entre ces versions.",
   "What is counted": "Ce qui est compté", "Answers": "Réponses", "Different games": "Jeux différents",
@@ -605,8 +616,8 @@ var FR = {
   "For each version: among the players who answered in the days after it first appeared, the share already on it (or a newer one). Only players who answer are seen.": "Pour chaque version : parmi les joueurs qui ont répondu dans les jours après son apparition, la part déjà dessus (ou sur une plus récente). Seuls les joueurs qui répondent sont vus.",
   "No version yet.": "Aucune version pour l'instant.", "No release version yet.": "Aucune version publiée pour l'instant.", "Out since": "Sortie le", "Within 3 days": "En 3 jours", "Within 7 days": "En 7 jours", "Within 14 days": "En 14 jours", "in progress": "en cours", "Nobody answered in this window": "Personne n'a répondu sur cette fenêtre",
   "Reading: among the players who answered during the first 7 days of a version, this share was already on it. Only players who answer are seen.": "Lecture : parmi les joueurs qui ont répondu pendant les 7 premiers jours d'une version, cette part était déjà dessus. Seuls les joueurs qui répondent sont vus.",
-  "Players": "Joueurs", "All Quest": "Tous les Quest", "All Pico": "Tous les Pico", "All phones": "Tous les téléphones", "All tablets": "Toutes les tablettes", "All other devices": "Tous les autres appareils", "Verdict": "Verdict", "No game here.": "Aucun jeu ici.", "Phones": "Téléphones", "Tablets": "Tablettes", "Other": "Autres", "now": "en ce moment", "last 31 days": "31 derniers jours", "month": "mois", "Players concerned": "Joueurs concernés", "Updated": "Mis à jour", "Usual wait": "Délai habituel", "the same day": "le même jour", "Do not work": "Ne marchent pas",
-  "Only players who answered in this period are counted, and only those who were already there before a version came out. Of them, the share whose last answer is on that version or a newer one.": "Seuls les joueurs qui ont répondu sur cette période sont comptés, et seulement ceux qui étaient déjà là avant la sortie d'une version. Parmi eux, la part dont la dernière réponse est sur cette version ou une plus récente.",
+  "Players": "Joueurs", "All Quest": "Tous les Quest", "All Pico": "Tous les Pico", "All phones": "Tous les téléphones", "All tablets": "Toutes les tablettes", "All other devices": "Tous les autres appareils", "Verdict": "Verdict", "No game here.": "Aucun jeu ici.", "Phones": "Téléphones", "Tablets": "Tablettes", "Other": "Autres", "now": "en ce moment", "last 31 days": "31 derniers jours", "month": "mois", "Users of earlier versions": "Utilisateurs des versions précédentes", "Updated": "Mis à jour", "Usual wait": "Délai habituel", "the same day": "le même jour", "Do not work": "Ne marchent pas",
+  "For each version: the players active in this period who were already using an earlier one before it came out, and the share of them who have moved to it (or to a newer one).": "Pour chaque version : les joueurs actifs sur cette période qui utilisaient déjà une version précédente avant sa sortie, et la part d'entre eux qui est passée dessus (ou sur une plus récente).",
   "No player seen in this period was there before this version": "Aucun joueur vu sur cette période n'était là avant cette version", "Sort": "Trier",
   "Players": "Joueurs", "The players with a name: the one you gave them, or the Discord name they typed. A name opens everything the player sent.": "Les joueurs qui ont un nom : celui que tu leur as donné, ou le pseudo Discord qu'ils ont saisi. Un nom ouvre tout ce que le joueur a envoyé.",
   "Filter by name": "Filtrer par nom", "History": "Historique", "No player matches.": "Aucun joueur ne correspond.", "No player with a name yet.": "Aucun joueur avec un nom pour l'instant."
@@ -661,7 +672,7 @@ var FR_RULES = [
   [/\\bReasons for incompatibility \\((production|test)\\)/g, "Raisons d'incompatibilité ($1)"],
   [/\\bNew games \\((\\d+) in 31 days\\)/g, "Nouveaux jeux ($1 en 31 jours)"], [/\\bChanges between versions of GamePort \\((\\d+)\\)/g, "Changements entre versions de GamePort ($1)"],
   [/\\bChanges this week between versions \\((\\d+)\\)/g, "Changements de la semaine entre versions ($1)"],
-  [/\\bArrived on (\\S+) from an older version \\((\\d+)\\)/g, "Arrivés sur $1 depuis une version plus ancienne ($2)"], [/\\bWent on from (\\S+) to a newer version \\((\\d+)\\)/g, "Partis de $1 vers une version plus récente ($2)"],
+  [/^History \\((\\d+)\\)$/, "Historique ($1)"], [/\\bArrived on (\\S+) from an older version \\((\\d+)\\)/g, "Arrivés sur $1 depuis une version plus ancienne ($2)"], [/\\bWent on from (\\S+) to a newer version \\((\\d+)\\)/g, "Partis de $1 vers une version plus récente ($2)"],
   [/\\bOnly the games that (work offline only|work|do not work)/g, function (m, w) { return "Seulement les jeux qui " + ({ "work": "marchent", "work offline only": "marchent hors ligne seulement", "do not work": "ne marchent pas" })[w]; }],
   [/\\bOnly the answers that (work offline only|work|do not work)/g, function (m, w) { return "Seulement les réponses qui " + ({ "work": "marchent", "work offline only": "marchent hors ligne seulement", "do not work": "ne marchent pas" })[w]; }],
   [/\\bShow only: /g, "Afficher seulement : "], [/\\bAgainst the version before that has enough answers: /g, "Par rapport à la version d'avant qui a assez de réponses : "],
@@ -765,7 +776,7 @@ window.confirm = function (text) { return nativeConfirm.call(window, LANG === "f
 var CATALOG = "https://raw.githubusercontent.com/gameport-project/gameport-catalog/main/v1/catalog.json";
 var DEVICES = ["quest", "pico", "phone", "tablet", "other"];
 var VERDICTS = { works: "Works", offline_only: "Offline only", fails: "Does not work" };
-var state = { env: "test", games: [], current: null, votes: [], counts: {}, onlyVoted: false, mine: false, incompat: {}, reasons: [], view: "", playerId: null, statuses: {}, defaults: {}, defaultRows: [], workarounds: [], workaroundGames: [], extra: {}, unhandled: 0, waiting: {}, news: null, device: "all", ready: false };
+var state = { env: "test", games: [], current: null, votes: [], counts: {}, onlyVoted: false, mine: false, incompat: {}, reasons: [], view: "", playerId: null, statuses: {}, defaults: {}, defaultRows: [], workarounds: [], workaroundGames: [], extra: {}, unhandled: 0, waiting: {}, device: "all", ready: false };
 
 function el(tag, attrs, children) {
   var node = document.createElement(tag);
@@ -808,7 +819,7 @@ function confirmRemoval(text) {
   return window.confirm((state.env === "prod" ? "PRODUCTION\\n\\n" : "") + text + "\\n\\nThis cannot be undone.");
 }
 
-var NAV_PATHS = { latest: "/reports", news: "/news", players: "/players", incompatible: "/incompatible", notices: "/notices", defaults: "/defaults" };
+var NAV_PATHS = { latest: "/reports", players: "/players", incompatible: "/incompatible", notices: "/notices", defaults: "/defaults" };
 
 /** A click on a link of the bar opens the page here; with a key held or the middle button, the browser opens the link as it does for any link. */
 function navClick(show) {
@@ -830,14 +841,12 @@ function setEnv(env) {
   document.getElementById("b-prod").setAttribute("aria-pressed", String(env === "prod"));
   loadWaiting();
   loadPerfRefs();
-  loadNews();
   loadIncompatible();
   loadDefaults();
   loadNotices();
   loadCounts().then(function () {
     drawGames();
     if (state.view === "reports") showLatestReports();
-    else if (state.view === "news") showNews();
     else if (state.view === "defaults") showDefaults();
     else if (state.view === "performance") showPerformance();
     else if (state.view === "notices") showNotices();
@@ -1728,11 +1737,11 @@ function majority(c) {
   return "works";
 }
 
-/** The address says the set and what is open (/console/prod/1125240, /console/test/news): a refresh, a copied link or a bookmark comes back to the same place. */
+/** The address says the set and what is open (/console/prod/1125240, /console/test/reports): a refresh, a copied link or a bookmark comes back to the same place. */
 function syncUrl() {
   document.body.setAttribute("data-view", state.view || "");
   if (!state.ready) return;
-  var tail = state.view === "player" && state.playerId ? "/player/" + state.playerId : state.view === "group" && state.groupKind ? "/" + state.groupKind + "/" + encodeURIComponent(state.groupValue) : state.view === "game" && state.current ? "/" + state.current.appid : state.view === "reports" || state.view === "news" || state.view === "reasons" || state.view === "incompatible" || state.view === "notices" || state.view === "defaults" || state.view === "players" || state.view === "performance" ? "/" + state.view : "";
+  var tail = state.view === "player" && state.playerId ? "/player/" + state.playerId : state.view === "group" && state.groupKind ? "/" + state.groupKind + "/" + encodeURIComponent(state.groupValue) : state.view === "game" && state.current ? "/" + state.current.appid : state.view === "reports" || state.view === "reasons" || state.view === "incompatible" || state.view === "notices" || state.view === "defaults" || state.view === "players" || state.view === "performance" ? "/" + state.view : "";
   var path = "/console/" + state.env + tail + (state.onlyVoted ? "?voted" : "");
   if (location.pathname + location.search !== path) history.pushState(null, "", path);
 }
@@ -2798,7 +2807,7 @@ function playerLink(hash, label, stacked, nameOnly) {
   // With [nameOnly] the name stands alone (the hash is still in the link's address).
   if (nameOnly) return el("span", {}, [discordIcon(), link]);
   // In a table the hash goes under the name, so the column stays narrow; in a line of text it follows the name. The mark says the name is a Discord name.
-  return stacked ? el("div", { class: "player-cell" }, [el("span", {}, [discordIcon(), link]), el("small", { class: "muted", text: hash })]) : el("span", {}, [discordIcon(), link, el("small", { class: "muted", text: " " + hash })]);
+  return stacked ? el("div", { class: "player-cell" }, [el("span", {}, [discordIcon(), link]), el("small", { class: "muted pii", text: hash })]) : el("span", {}, [discordIcon(), link, el("small", { class: "muted pii", text: " " + hash })]);
 }
 
 /** The name of a game as a link that opens it in this console. A game that is not in the catalog is asked from Steam, and the link is written when the name comes. */
@@ -2961,8 +2970,12 @@ function reportIcon(state) {
 }
 
 /** The answers as a table, for the page of a player (the version of each), of a version (the player and the device of each) and of a device (the player and the version of each): the rest is the same. */
-function answersTable(votes, kind) {
-  var head = ["Answer", "Game"].concat(kind === "player" ? [] : ["Player"], kind === "device" ? [] : ["Device"], kind === "version" ? [] : ["GamePort"], ["Day", "Problems", "Report"]);
+function answersTable(votes, kind, replaced) {
+  // The answers a player then gave again for the same game, by player and game: they unfold under the answer that counts, from an arrow at the end of its line.
+  var older = {};
+  (replaced || []).forEach(function (v) { var key = v.appId + " " + v.voter; (older[key] = older[key] || []).push(v); });
+  var folds = Object.keys(older).length > 0;
+  var head = ["Answer", "Game"].concat(kind === "player" ? [] : ["Player"], kind === "device" ? [] : ["Device"], kind === "version" ? [] : ["GamePort"], ["Day", "Problems", "Report"], folds ? [""] : []);
   // On the page of a player the two last columns are icons, to keep the width: the header is the same icon, small, with its name in the tooltip.
   var table = el("table", {}, [el("thead", {}, [el("tr", {}, head.map(function (h) {
     if (kind === "player" && h === "Problems") return el("th", { class: "icon-cell", "data-tip": h, "aria-label": h }, [iconSvg(ICON_WARN, 16, "ico-warn")]);
@@ -2970,12 +2983,12 @@ function answersTable(votes, kind) {
     return el("th", h === "Answer" ? { text: h, class: "icon-cell" } : { text: h });
   }))])]);
   var body = el("tbody");
-  votes.forEach(function (v) {
+  var lineOf = function (v) {
     var codes = (v.issues || "").split(",").filter(Boolean);
     var shown = v.fixed ? { verdict: "works", offline: false } : v;
-    body.appendChild(el("tr", {}, [
+    return el("tr", v.replaced ? { class: "replaced" } : {}, [
       el("td", { class: "icon-cell" }, [answerPill(shown), v.fixed ? el("small", { class: "muted", text: " fixed " + formatDay(v.fixed) + ", was " + ANSWERS[v.verdict] }) : null]),
-      el("td", {}, [gameLink(v.appId), v.launch ? el("div", {}, [launchPill(v.launch)]) : null]),
+      el("td", {}, [gameLink(v.appId), kind === "version" && v.game ? el("div", {}, [el("small", { class: "muted", text: v.game })]) : null, v.replaced ? el("div", {}, [el("small", { class: "muted", text: "replaced by a later answer" })]) : null, v.launch ? el("div", {}, [launchPill(v.launch)]) : null]),
       kind === "player" ? null : el("td", {}, [playerLink(v.voter, v.label, true)]),
       kind === "device" ? null : el("td", {}, [document.createTextNode(v.device), modelLine(v)]),
       // On the page of a player, a game they answered more than once shows the transition (✗ 0.9.1 → ✓ 0.9.4-alpha.13) in place of the version of the last answer, which it ends with.
@@ -2983,7 +2996,33 @@ function answersTable(votes, kind) {
       el("td", { text: formatDay(v.updated) }),
       kind === "player" ? el("td", { class: "icon-cell" }, [codes.length ? problemIcon(codes) : null]) : el("td", {}, [codes.length ? issuePills(codes) : document.createTextNode("")]),
       kind === "player" ? el("td", { class: "icon-cell" }, [reportIcon(v.reportState)]) : el("td", {}, [reportPill(v.reportState)]),
-    ]));
+    ]);
+  };
+  votes.forEach(function (v) {
+    var line = lineOf(v);
+    body.appendChild(line);
+    if (!folds) return;
+    var past = older[v.appId + " " + v.voter];
+    var cell = el("td", { class: "fold-cell" });
+    line.appendChild(cell);
+    if (!past) return;
+    var rows = past.map(function (old) {
+      var row = lineOf(old);
+      row.appendChild(el("td", {}));
+      row.hidden = true;
+      body.appendChild(row);
+      return row;
+    });
+    var label = "History (" + past.length + ")";
+    var button = el("button", { type: "button", class: "fold", "aria-expanded": "false", "aria-label": label, title: label, onclick: function () {
+      var open = button.getAttribute("aria-expanded") !== "true";
+      button.setAttribute("aria-expanded", String(open));
+      rows.forEach(function (row) { row.hidden = !open; });
+    } });
+    var chevron = svgNode("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", "stroke-width": "2.5", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" });
+    chevron.appendChild(svgNode("path", { d: "M9 6l6 6-6 6" }));
+    button.appendChild(chevron);
+    cell.appendChild(button);
   });
   table.appendChild(body);
   return el("div", { class: "scroll" }, [table]);
@@ -3271,6 +3310,8 @@ function showGroup(kind, value) {
       // Counting answers, the table lists the answers; counting different games, it lists the games (one line each, with how their answers split), so a game that mostly works never shows up
       // with a "does not work" line of its own under "works".
       var shown = picked ? data.votes.filter(function (v) { return classOf(v) === picked; }) : data.votes;
+      // The answers a player then gave again on the same version: not in the counts, folded under the answer that counts.
+      var replaced = data.replaced || [];
       var shownGames = Object.keys(perGame).filter(function (id) { return !picked || classOfGame[id] === picked; }).sort(function (x, y) {
         var a = perGame[x], b = perGame[y];
         return (b.works + b.offline_only + b.fails) - (a.works + a.offline_only + a.fails);
@@ -3278,7 +3319,7 @@ function showGroup(kind, value) {
       var list = [el("h2", { text: (mode === "games" ? "Games (" + shownGames.length : "Answers (" + shown.length) + ")" })];
       if (picked) list.push(el("p", { class: "filter-note" }, [document.createTextNode("Only " + (mode === "games" ? "the games that " : "the answers that ") + { works: "work", offline_only: "work offline only", fails: "do not work" }[picked]), el("button", { type: "button", text: "Show all", onclick: function () { picked = null; paint(); } })]));
       if (mode === "games") list.push(shownGames.length ? gamesTable(shownGames, perGame, classOfGame) : el("p", { class: "muted", text: "No game here." }));
-      else list.push(shown.length ? answersTable(shown, wholeKind ? "all" : kind) : el("p", { class: "muted", text: "No answer here." }));
+      else list.push(shown.length ? answersTable(shown, wholeKind ? "all" : kind, replaced) : el("p", { class: "muted", text: "No answer here." }));
       body.appendChild(el("div", { class: "answers-block" }, list));
       body.appendChild(el("h2", { text: "Reports (" + data.reports.length + ")" }));
       body.appendChild(data.reports.length ? reportsTable(data.reports, true, function () { showGroup(kind, value); }, false) : el("p", { class: "muted", text: "No report here." }));
@@ -3592,10 +3633,10 @@ function showHome() {
       adoptBody.textContent = "";
       var releases = ((data.adoption || {})[periodPick] || []).filter(function (v) { return v.app.indexOf("-alpha") === -1; }).slice(0, 8);
       var lead = releases.filter(function (v) { return v.eligible > 0; })[0];
-      adoptBody.appendChild(el("p", { class: "muted bars-sum", text: "Only players who answered in this period are counted, and only those who were already there before a version came out. Of them, the share whose last answer is on that version or a newer one." }));
+      adoptBody.appendChild(el("p", { class: "muted bars-sum", text: "For each version: the players active in this period who were already using an earlier one before it came out, and the share of them who have moved to it (or to a newer one)." }));
       if (lead) adoptBody.appendChild(el("p", { class: "headline" }, [el("b", { text: Math.round((lead.moved * 100) / lead.eligible) + " %" }), document.createTextNode(" of those players already updated to " + lead.app + " (out " + formatDay(lead.firstSeen) + ")")]));
       if (!releases.length) { adoptBody.appendChild(el("p", { class: "muted", text: "No release version yet." })); return; }
-      var table = el("table", { class: "rank adopt" }, [el("thead", {}, [el("tr", {}, ["Version", "Out since", "Players concerned", "Updated", "Usual wait"].map(function (h) { return el("th", { text: h }); }))])]);
+      var table = el("table", { class: "rank adopt" }, [el("thead", {}, [el("tr", {}, ["Version", "Out since", "Users of earlier versions", "Updated", "Usual wait"].map(function (h) { return el("th", { text: h }); }))])]);
       var tbody = el("tbody");
       releases.forEach(function (v) {
         var share = v.eligible ? Math.round((v.moved * 100) / v.eligible) : null;
@@ -3603,7 +3644,7 @@ function showHome() {
         bar.appendChild(svgNode("rect", { x: "0", y: "0", width: "100", height: "12", class: "bar-track" }));
         if (share) bar.appendChild(svgNode("rect", { x: "0", y: "0", width: String(Math.max(share, 2)), height: "12", class: "bar-fill bar-accent" }));
         var updated = share === null ? el("td", { class: "muted", text: "\u2013", title: "No player seen in this period was there before this version" })
-          : el("td", { class: "upd", title: v.moved + " of " + v.eligible + " players" }, [bar, el("b", { text: share + " %" })]);
+          : el("td", { class: "upd", title: v.moved + " of " + v.eligible + " players" }, [el("span", { class: "bar-box" }, [bar, el("span", { class: "bar-count", text: String(v.moved) })]), el("b", { text: share + " %" })]);
         var wait = v.medianDays === null ? el("td", { class: "muted", text: "\u2013" }) : el("td", { text: v.medianDays === 0 ? "the same day" : v.medianDays + (v.medianDays === 1 ? " day" : " days") });
         tbody.appendChild(el("tr", {}, [el("td", {}, [versionLink(v.app)]), el("td", { text: formatDay(v.firstSeen) }), el("td", { text: String(v.eligible) }), updated, wait]));
       });
@@ -3655,7 +3696,7 @@ function showPlayer(hash) {
   drawGames();
   var panel = document.getElementById("detail");
   panel.textContent = "";
-  var heading = el("h2", { text: "Player " + hash });
+  var heading = el("h2", {}, [document.createTextNode("Player "), el("span", { class: "pii", text: hash })]);
   panel.appendChild(heading);
   call("/console/api/player?env=" + state.env + "&voter=" + hash).then(function (data) {
     // Only the last request draws: a second click, or a switch of environment, must not add a second page.
@@ -3663,10 +3704,11 @@ function showPlayer(hash) {
     if (data.label) {
       heading.textContent = "";
       heading.appendChild(discordIcon(18));
-      heading.appendChild(document.createTextNode(data.label + " "));
-      heading.appendChild(el("small", { class: "muted", text: hash }));
+      heading.appendChild(el("span", { class: "pii", text: data.label }));
+      heading.appendChild(document.createTextNode(" "));
+      heading.appendChild(el("small", { class: "muted pii", text: hash }));
     }
-    var name = el("input", { type: "text", class: "field", maxlength: "40", value: data.label || "", placeholder: "Name of this player (a Discord name, for example)", "aria-label": "Name of this player" });
+    var name = el("input", { type: "text", class: "field pii-field", maxlength: "40", value: data.label || "", placeholder: "Name of this player (a Discord name, for example)", "aria-label": "Name of this player" });
     var save = el("button", { type: "button", class: "btn fill", text: "Save the name", onclick: function () {
       var typed = name.value.trim();
       call("/console/api/player-label", { voter: hash, label: typed }).then(function () { toast(typed ? "Name saved" : "Name removed"); loadWaiting(); showPlayer(hash); }).catch(function (e) { toast(e.message, true); });
@@ -3682,27 +3724,6 @@ function showPlayer(hash) {
   }).catch(function (e) { toast(e.message, true); });
 }
 
-/** The day (UTC) a game became installable on Android, as the catalog tells it: only the games that have one can be news. */
-function newGames(since) {
-  return state.games.filter(function (g) { return g.androidSince && g.androidSince > since; });
-}
-
-/** What is new since the last time the news were opened: the badge of the button. The votes come from the relay, the games from the catalog. */
-function loadNews() {
-  return call("/console/api/news?env=" + state.env).then(function (data) {
-    state.news = data;
-    var total = data.votes.count + newGames(data.gamesSince).length;
-    var badge = document.getElementById("news-count");
-    badge.textContent = String(total);
-    badge.hidden = !total;
-  }).catch(function () { state.news = null; });
-}
-
-function dayOffset(offset) {
-  return new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
-}
-
-/** The news: the votes saved since the last visit and the games that came to Android, with a filter on the days. Opening them marks them as seen. */
 /** The players the developer can name, one row each: the name (a link to everything the player sent), the devices, the games answered and how they split. */
 function showPlayers() {
   state.current = null;
@@ -3738,83 +3759,6 @@ function showPlayers() {
     filter.addEventListener("input", paint);
     paint();
   }).catch(function (e) { toast(e.message, true); });
-}
-
-function showNews() {
-  state.current = null;
-  state.view = "news";
-  drawGames();
-  var panel = document.getElementById("detail");
-  panel.textContent = "";
-  panel.appendChild(el("h2", { text: "What is new (" + (state.env === "prod" ? "production" : "test") + ")" }));
-  call("/console/api/news?env=" + state.env).then(function (data) {
-    if (state.view !== "news") return;
-    drawNews(panel, data);
-    // Seen from now on: the list stays on screen until another page is opened, and the badge goes.
-    Promise.all([call("/console/api/seen", { env: state.env, what: "votes" }), call("/console/api/seen", { env: state.env, what: "games" })]).then(function () {
-      state.news = { votesSince: data.votesSince, gamesSince: data.gamesSince, votes: { count: 0, games: [] } };
-      var badge = document.getElementById("news-count");
-      badge.hidden = true;
-    }).catch(function () {});
-  }).catch(function (e) { toast(e.message, true); });
-}
-
-function drawNews(panel, data) {
-  var votes = data.votes;
-  panel.appendChild(el("h3", { text: "Votes since " + data.votesSince.slice(0, 13).replace("T", " ") + " UTC" }));
-  if (!votes.count) panel.appendChild(el("p", { class: "muted", text: "No new vote." }));
-  else {
-    panel.appendChild(el("div", { class: "totals" }, [
-      el("span", { class: "chip", text: votes.count + (votes.count === 1 ? " vote" : " votes") }),
-      el("span", { class: "chip" }, [el("span", { class: "dot d-works" }), document.createTextNode(String(votes.works))]),
-      el("span", { class: "chip" }, [el("span", { class: "dot d-offline_only" }), document.createTextNode(String(votes.offlineOnly))]),
-      el("span", { class: "chip" }, [el("span", { class: "dot d-fails" }), document.createTextNode(String(votes.fails))]),
-    ]));
-    var table = el("table", {}, [el("thead", {}, [el("tr", {}, ["Game", "New votes", "Works", "Offline only", "Does not work"].map(function (h) { return el("th", { text: h }); }))])]);
-    var body = el("tbody");
-    votes.games.forEach(function (row) {
-      var game = allGames().filter(function (g) { return g.appid === row.appId; })[0] || { appid: row.appId, name: "App " + row.appId, vr: false, installable: true, extra: true };
-      if (game.extra && !state.extra[game.appid]) { state.extra[game.appid] = game; resolveName(game); }
-      var open = el("button", { type: "button", class: "btn", text: game.name, onclick: function () { state.current = game; state.view = "game"; drawGames(); loadVotes(); } });
-      body.appendChild(el("tr", {}, [el("td", {}, [open]), el("td", { text: String(row.n) }), el("td", { text: String(row.works) }), el("td", { text: String(row.offlineOnly) }), el("td", { text: String(row.fails) })]));
-    });
-    table.appendChild(body);
-    panel.appendChild(el("div", { class: "scroll" }, [table]));
-  }
-
-  panel.appendChild(el("h3", { class: "gap", text: "Games that came to Android" }));
-  var today = dayOffset(0);
-  var yesterday = dayOffset(-1);
-  var filters = [
-    { id: "since", label: "Since my last visit (" + data.gamesSince + ")", keep: function (g) { return g.androidSince > data.gamesSince; } },
-    { id: "today", label: "Today", keep: function (g) { return g.androidSince === today; } },
-    { id: "yesterday", label: "Yesterday", keep: function (g) { return g.androidSince === yesterday; } },
-  ];
-  var chosen = "since";
-  var chips = el("div", { class: "totals" });
-  var list = el("div");
-  var draw = function () {
-    chips.textContent = "";
-    list.textContent = "";
-    filters.forEach(function (f) {
-      var count = state.games.filter(function (g) { return g.androidSince && f.keep(g); }).length;
-      chips.appendChild(el("button", { type: "button", class: "chip", "aria-pressed": String(f.id === chosen), text: f.label + " · " + count, onclick: function () { chosen = f.id; draw(); } }));
-    });
-    var keep = filters.filter(function (f) { return f.id === chosen; })[0].keep;
-    var shown = state.games.filter(function (g) { return g.androidSince && keep(g); }).sort(function (a, b) { return b.androidSince.localeCompare(a.androidSince) || a.name.localeCompare(b.name); });
-    if (!shown.length) list.appendChild(el("p", { class: "muted", text: "No game." }));
-    var day = "";
-    shown.forEach(function (g) {
-      if (g.androidSince !== day) { day = g.androidSince; list.appendChild(el("div", { class: "day", text: day })); }
-      list.appendChild(el("button", { type: "button", class: "game", onclick: function () { state.current = g; state.view = "game"; drawGames(); loadVotes(); } }, [
-        g.cover ? el("img", { src: g.cover, alt: "", loading: "lazy" }) : el("span"),
-        el("span", { class: "t" }, [el("b", { text: g.name }), el("small", { text: (g.type || "game") + " · " + (g.vr ? "VR" : "Flat") })]),
-      ]));
-    });
-  };
-  draw();
-  panel.appendChild(chips);
-  panel.appendChild(list);
 }
 
 /** The cover of a game before its name in a list, or an empty place when it has none. */
@@ -4552,8 +4496,15 @@ document.getElementById("notices").addEventListener("click", navClick(showNotice
 document.getElementById("defaults").addEventListener("click", navClick(showDefaults));
 document.getElementById("players").addEventListener("click", navClick(showPlayers));
 Array.prototype.forEach.call(document.querySelectorAll("#lang button"), function (b) { b.addEventListener("click", function () { setLang(b.getAttribute("data-lang")); }); });
+/** Whether the names and ids of the players are painted over, for a screenshot. Kept by the browser, so a reload does not show them again. */
+function setPrivate(on) {
+  document.documentElement.classList.toggle("private", on);
+  document.getElementById("privacy").setAttribute("aria-pressed", String(on));
+  try { localStorage.setItem("gameport-console-private", on ? "1" : "0"); } catch (e) {}
+}
+document.getElementById("privacy").addEventListener("click", function () { setPrivate(!document.documentElement.classList.contains("private")); });
+setPrivate((function () { try { return localStorage.getItem("gameport-console-private") === "1"; } catch (e) { return false; } })());
 document.getElementById("brand").addEventListener("click", function (event) { event.preventDefault(); showHome(); });
-document.getElementById("news").addEventListener("click", navClick(showNews));
 document.getElementById("mine").addEventListener("click", function () {
   // With no list yet the button opens it, rather than doing nothing.
   if (!Object.keys(mineSet).length) { document.getElementById("mine-box").open = true; document.getElementById("mine-text").focus(); return; }
@@ -4580,9 +4531,9 @@ document.getElementById("only").addEventListener("click", function () {
 
 fetch(CATALOG).then(function (r) { return r.json(); }).then(function (data) {
   state.games = data.apps.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
-  // The address says what to open: /console/prod/1125240 a game in production, /console/test/reports or /news or /reasons a page, ?voted only the games with votes.
+  // The address says what to open: /console/prod/1125240 a game in production, /console/test/reports or /reasons a page, ?voted only the games with votes.
   // The old addresses (#1125240/prod, #reports, #voted) still open the same thing, and are rewritten.
-  var route = location.pathname.match(/^\\/console\\/(test|prod)(?:\\/(\\d+|reports|news|reasons|incompatible|notices|defaults|players|performance|player\\/[0-9a-f]{12}|version\\/\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}(?:-alpha\\.\\d{1,5})?|device\\/[\\w%.\\-:]{1,80}))?\\/?$/);
+  var route = location.pathname.match(/^\\/console\\/(test|prod)(?:\\/(\\d+|reports|reasons|incompatible|notices|defaults|players|performance|player\\/[0-9a-f]{12}|version\\/\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}(?:-alpha\\.\\d{1,5})?|device\\/[\\w%.\\-:]{1,80}))?\\/?$/);
   var env = route ? route[1] : "test";
   var section = route ? route[2] : null;
   var old = location.hash.match(/^#(?:(\\d+)|(reports))(\\/prod)?$/);
@@ -4590,7 +4541,6 @@ fetch(CATALOG).then(function (r) { return r.json(); }).then(function (data) {
   if (location.search === "?voted" || location.hash === "#voted") { state.onlyVoted = true; document.getElementById("only").setAttribute("aria-pressed", "true"); }
   setEnv(env);
   if (section === "reports") showLatestReports();
-  else if (section === "news") showNews();
   else if (section === "reasons") showReasons();
   else if (section === "incompatible") showIncompatible();
   else if (section === "notices") showNotices();

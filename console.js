@@ -763,18 +763,54 @@ async function newestReleaseOf(url, env) {
   return json(200, { version: await newestRelease(env, TABLES[environment]) });
 }
 
+/**
+ * The answers given on one version of GamePort. `votes` is one per player and game, the last they gave on that version, which is what is counted: an answer given later on another
+ * version does not take it away. `replaced` are the ones the player then answered again on the same version: shown, not counted.
+ */
+async function answersOn(environment, app, env) {
+  const table = TABLES[environment];
+  const current = await votesWhere(environment, "v.app = ?", [app], env);
+  const read = (withContact) => env.DB.prepare(
+    `SELECT h.app_id AS appId, h.voter, h.verdict, h.app, h.game, h.device, h.offline, h.updated, h.fixed, h.fixed_in AS fixedIn, h.issues, h.model, h.codename, h.report_state AS reportState, ` +
+    `${withContact ? "COALESCE(l.label, c.discord)" : "l.label"} AS label FROM ${HISTORY[table]} h LEFT JOIN ${LABEL_TABLES[environment]} l ON l.voter = h.voter ` +
+    `${withContact ? `LEFT JOIN ${CONTACT_TABLES[environment]} c ON c.voter = h.voter ` : ""}WHERE h.app = ? ORDER BY h.id LIMIT ${MAX_HISTORY_LINES}`,
+  ).bind(app).all();
+  let lines = [];
+  try {
+    lines = (await read(true)).results;
+  } catch {
+    try {
+      lines = (await read(false)).results;
+    } catch {
+      return { votes: current, replaced: [] };
+    }
+  }
+  const last = new Map();
+  const replaced = [];
+  for (const line of lines) {
+    const row = { ...line, label: line.label ?? null, offline: line.offline === 1, deviceName: nameOf(line.model, line.codename, line.device) };
+    const key = `${line.appId} ${line.voter}`;
+    if (last.has(key)) replaced.push({ ...last.get(key), replaced: true });
+    last.set(key, row);
+  }
+  // An answer that is still the player's last one for the game comes as the other pages show it, with what it was cast with.
+  const standing = new Set(current.map((vote) => `${vote.appId} ${vote.voter}`));
+  const past = [...last].filter(([key]) => !standing.has(key)).map(([, row]) => row);
+  return { votes: [...current, ...past], replaced: replaced.reverse() };
+}
+
 /** Every answer and every report that came from one version of GamePort: the page of a version, the same shape as the page of a player. */
 async function version(url, env) {
   const environment = url.searchParams.get("env");
   if (!TABLES[environment]) return json(400, { error: "bad env" });
   const app = url.searchParams.get("app");
   if (!validVersion(app)) return json(400, { error: "bad version" });
-  const votes = await votesWhere(environment, "v.app = ?", [app], env);
+  const { votes, replaced } = await answersOn(environment, app, env);
   const reports = await reportRows(environment, " WHERE r.app = ?", [app], env);
   // The moves of the players who answered on this version: those who arrived on it from an older one, and those who went on from it to a newer one.
   const history = HISTORY[TABLES[environment]];
   const changes = (await changesWhere(environment, `(app_id, voter) IN (SELECT app_id, voter FROM ${history} WHERE app = ?)`, [app], env)).filter((change) => change.from === app || change.to === app);
-  return json(200, { app, votes, reports, changes });
+  return json(200, { app, votes, replaced, reports, changes });
 }
 
 /** What a device is called on its page: its name when the list knows it, else its model, else the kind of device. The console groups the same way. */
@@ -1079,46 +1115,6 @@ async function removeNotice(message, env, _table, environment) {
   return json(200, { ok: true });
 }
 
-// What is new since the console was last opened on it. The votes are told apart by the hour the relay saved them; a vote saved before that hour existed has no time, and
-// is told apart by its day instead. The games are told apart by day, and come from the catalog, which the page reads itself: the relay only keeps the day last seen.
-const SEEN_VOTES = { prod: "votes-prod", test: "votes-test" };
-
-/** The start of the next hour: a vote is stamped with the hour it was saved in, so everything saved up to now is before it. A vote saved in the rest of this very hour is shown at the following visit only. */
-const nextHour = (now) => thisHour(new Date(Math.floor(now.getTime() / 3_600_000) * 3_600_000 + 3_600_000));
-
-async function seenAt(env, name, first) {
-  const [row] = (await env.DB.prepare("SELECT at FROM console_seen WHERE name = ?").bind(name).all()).results;
-  if (row) return row.at;
-  // The first time, nothing is new: the start is now, so the whole history does not show up as news.
-  await env.DB.prepare("INSERT OR IGNORE INTO console_seen (name, at) VALUES (?, ?)").bind(name, first).run();
-  return first;
-}
-
-async function news(url, env) {
-  const environment = url.searchParams.get("env");
-  const table = TABLES[environment];
-  if (!table) return json(400, { error: "bad env" });
-  const now = new Date();
-  const votesSince = await seenAt(env, SEEN_VOTES[environment], nextHour(now));
-  const gamesSince = await seenAt(env, "games", now.toISOString().slice(0, 10));
-  const rows = (await env.DB.prepare(`SELECT app_id AS appId, COUNT(*) AS n, SUM(verdict = 'works') AS works, SUM(verdict = 'offline_only') AS offlineOnly, SUM(verdict = 'fails') AS fails
-    FROM ${table} WHERE (voted_at IS NOT NULL AND voted_at >= ?) OR (voted_at IS NULL AND updated > ?) GROUP BY app_id ORDER BY n DESC, app_id`)
-    .bind(votesSince, votesSince.slice(0, 10)).all()).results;
-  return json(200, {
-    votesSince, gamesSince,
-    votes: { count: rows.reduce((sum, r) => sum + r.n, 0), works: rows.reduce((s, r) => s + r.works, 0), offlineOnly: rows.reduce((s, r) => s + r.offlineOnly, 0), fails: rows.reduce((s, r) => s + r.fails, 0), games: rows },
-  });
-}
-
-/** Marks the news of one list as seen, from now: the votes of this set, or the games. */
-async function seen(message, env, _table, environment) {
-  const now = new Date();
-  if (message.what === "votes") await env.DB.prepare("INSERT INTO console_seen (name, at) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET at = excluded.at").bind(SEEN_VOTES[environment], nextHour(now)).run();
-  else if (message.what === "games") await env.DB.prepare("INSERT INTO console_seen (name, at) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET at = excluded.at").bind("games", now.toISOString().slice(0, 10)).run();
-  else return json(400, { error: "bad what" });
-  return json(200, { ok: true });
-}
-
 /** Everything the app is told about the games, for the chosen set: the settings with the day each was given. */
 async function listDefaults(url, env) {
   const table = DEFAULTS_TABLES[url.searchParams.get("env")];
@@ -1246,10 +1242,10 @@ async function copyToTest(_message, env, _table, environment) {
   return json(200, { added, skipped });
 }
 
-const WRITES = { "/console/api/copy-to-test": copyToTest, "/console/api/game-default-set": setDefault, "/console/api/workaround-save": saveWorkaround, "/console/api/workaround-remove": removeWorkaround, "/console/api/game-workaround-set": setGameWorkaround, "/console/api/add": add, "/console/api/change": change, "/console/api/remove": remove, "/console/api/report-handled": handleReport, "/console/api/report-remove": removeReport, "/console/api/reports-purge": purgeReports, "/console/api/incompatible-set": setIncompatible, "/console/api/reason-set": setReason, "/console/api/reason-remove": removeReason, "/console/api/incompatible-remove": removeIncompatible, "/console/api/notice-set": setNotice, "/console/api/notice-remove": removeNotice,"/console/api/seen": seen, "/console/api/player-label": setLabel };
+const WRITES = { "/console/api/copy-to-test": copyToTest, "/console/api/game-default-set": setDefault, "/console/api/workaround-save": saveWorkaround, "/console/api/workaround-remove": removeWorkaround, "/console/api/game-workaround-set": setGameWorkaround, "/console/api/add": add, "/console/api/change": change, "/console/api/remove": remove, "/console/api/report-handled": handleReport, "/console/api/report-remove": removeReport, "/console/api/reports-purge": purgeReports, "/console/api/incompatible-set": setIncompatible, "/console/api/reason-set": setReason, "/console/api/reason-remove": removeReason, "/console/api/incompatible-remove": removeIncompatible, "/console/api/notice-set": setNotice, "/console/api/notice-remove": removeNotice,"/console/api/player-label": setLabel };
 
-/** The page answers at /console and at an address that names the set and what is open: /console/prod, /console/test/1125240, /console/prod/version/0.9.4, /console/prod/reports, /console/prod/news, /console/test/reasons. */
-const PAGE_PATH = /^\/console\/?$|^\/console\/(test|prod)(\/(\d{1,10}|reports|news|reasons|incompatible|notices|defaults|players|performance|player\/[0-9a-f]{12}|version\/\d{1,3}\.\d{1,3}\.\d{1,3}(?:-alpha\.\d{1,5})?|device\/[\w%.\-:]{1,80}))?\/?$/;
+/** The page answers at /console and at an address that names the set and what is open: /console/prod, /console/test/1125240, /console/prod/version/0.9.4, /console/prod/reports, /console/test/reasons. */
+const PAGE_PATH = /^\/console\/?$|^\/console\/(test|prod)(\/(\d{1,10}|reports|reasons|incompatible|notices|defaults|players|performance|player\/[0-9a-f]{12}|version\/\d{1,3}\.\d{1,3}\.\d{1,3}(?:-alpha\.\d{1,5})?|device\/[\w%.\-:]{1,80}))?\/?$/;
 
 /** The routes of the console. Returns a response, or null when the path is not one of the console's. */
 export async function handleConsole(request, env, ctx) {
@@ -1277,7 +1273,6 @@ export async function handleConsole(request, env, ctx) {
     if (url.pathname === "/console/api/models") return request.method === "GET" ? json(200, { models: searchModels(url.searchParams.get("q")) }) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/app") return request.method === "GET" ? await appInfo(url) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/price") return request.method === "GET" ? await appPrice(url) : json(405, { error: "use GET" });
-    if (url.pathname === "/console/api/news") return request.method === "GET" ? await news(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/incompatible") return request.method === "GET" ? await listIncompatible(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/notices") return request.method === "GET" ? await listNotices(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/reports") return request.method === "GET" ? await listReports(url, env) : json(405, { error: "use GET" });

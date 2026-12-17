@@ -97,7 +97,7 @@ describe("who may come in", () => {
   });
 
   it("serves the page at an address that names the set and what is open, so a refresh comes back to the same place", async () => {
-    for (const path of ["/console/test", "/console/prod", "/console/prod/", "/console/test/1125240", "/console/prod/reports", "/console/prod/news", "/console/test/reasons", "/console/prod/incompatible"]) {
+    for (const path of ["/console/test", "/console/prod", "/console/prod/", "/console/test/1125240", "/console/prod/reports", "/console/test/reasons", "/console/prod/incompatible"]) {
       const response = await ask(path);
       assert.equal(response.status, 200, path);
       assert.match(response.headers.get("content-type"), /text\/html/, path);
@@ -215,7 +215,7 @@ describe("reading the votes", () => {
   it("opens every page the server serves from its own address, so a reload does not fall back to the home of the test set", async () => {
     const html = await (await ask("/console")).text();
     const route = html.match(/var route = location\.pathname\.match\((.*)\);/)[1];
-    for (const section of ["reports", "news", "reasons", "incompatible", "notices", "defaults", "players", "performance"]) {
+    for (const section of ["reports", "reasons", "incompatible", "notices", "defaults", "players", "performance"]) {
       assert.ok(route.includes("|" + section + "|") || route.includes("(\\d+|" + section + "|"), section + " is missing from the address the page reads");
     }
   });
@@ -1308,6 +1308,21 @@ describe("the players", () => {
     assert.equal((await ask("/console/api/newest-release?env=nope")).status, 400);
   });
 
+  it("keeps on the page of a version the answers given on it, whatever was answered later", async () => {
+    vote(7, "aaaaaaaaaaaa", { app: "0.9.5", verdict: "fails", game: "1.1.152" });
+    vote(7, "aaaaaaaaaaaa", { app: "0.11.0", verdict: "works", game: "1.1.152" });
+    vote(7, "aaaaaaaaaaaa", { app: "0.11.0", verdict: "fails", game: "1.1.154" });
+    const on = async (app) => (await ask(`/console/api/version?env=prod&app=${app}`)).json();
+    // On the new version: the last answer is the one counted, the one before it is listed as replaced, and nothing of the older version is there.
+    const newer = await on("0.11.0");
+    assert.deepEqual(newer.votes.map((v) => [v.verdict, v.app]), [["fails", "0.11.0"]]);
+    assert.deepEqual(newer.replaced.map((v) => [v.verdict, v.app, v.replaced]), [["works", "0.11.0", true]]);
+    // On the older one, the answer given on it is still there though the player has answered since on another version.
+    const older = await on("0.9.5");
+    assert.deepEqual(older.votes.map((v) => [v.verdict, v.app]), [["fails", "0.9.5"]]);
+    assert.deepEqual(older.replaced, []);
+  });
+
   it("lists every answer and report of one version of GamePort, with the name of each player", async () => {
     vote(5, "aaaaaaaaaaaa", { app: "0.9.1", verdict: "works" });
     vote(6, "bbbbbbbbbbbb", { app: "0.9.1", verdict: "fails" });
@@ -1767,12 +1782,8 @@ describe("the list of incompatible games", () => {
   });
 });
 
-describe("what is new", () => {
-  const news = async (environment = "prod") => (await ask(`/console/api/news?env=${environment}`)).json();
-  const seen = (what, environment = "prod") => ask("/console/api/seen", { method: "POST", body: { env: environment, what } });
+describe("the time of a vote", () => {
   const hour = (offset = 0) => `${new Date(Date.now() + offset * 3600_000).toISOString().slice(0, 13)}:00:00Z`;
-  const stamped = (appId, voter, votedAt, updated, verdict = "fails") => db.prepare("INSERT INTO vote_history (app_id, voter, verdict, app, game, device, offline, updated, voted_at) VALUES (?, ?, ?, '0.7.2', NULL, 'quest', 0, ?, ?)")
-    .run(appId, voter, verdict, updated, votedAt);
 
   it("is stamped by the relay's clock when a player votes, rounded down to the hour, whatever the app sends", async () => {
     const message = { v: 1, appId: 5, voter: "0123456789abcdef0123456789abcdef", verdict: "works", app: "0.9.0", device: "quest", at: "1999-01-01T00:00:00Z" };
@@ -1782,56 +1793,6 @@ describe("what is new", () => {
     assert.match(rows()[0].voted_at, /^\d{4}-\d\d-\d\dT\d\d:00:00Z$/);
   });
 
-  it("starts at now the first time, so the old votes are not news, and then counts what came after", async () => {
-    stamped(5, "aaaaaaaaaaaa", hour(-30), "2026-10-01");
-    const first = await news();
-    assert.equal(first.votes.count, 0);
-    assert.equal(first.votesSince, hour(1));
-    stamped(5, "bbbbbbbbbbbb", hour(1), "2026-10-13", "works");
-    stamped(6, "cccccccccccc", hour(2), "2026-10-13", "fails");
-    stamped(7, "dddddddddddd", hour(), "2026-10-13", "fails");
-    const later = await news();
-    assert.deepEqual({ count: later.votes.count, works: later.votes.works, fails: later.votes.fails }, { count: 2, works: 1, fails: 1 });
-    assert.deepEqual(later.votes.games.map((g) => g.appId).sort(), [5, 6]);
-  });
-
-  it("tells a vote without a time by its day, and a vote with a time by its hour", async () => {
-    await news();
-    const today = new Date().toISOString().slice(0, 10);
-    stamped(1, "aaaaaaaaaaaa", null, "2000-01-01");
-    stamped(2, "bbbbbbbbbbbb", null, "2999-01-01");
-    stamped(5, "eeeeeeeeeeee", null, today);
-    stamped(3, "cccccccccccc", hour(-5), today);
-    stamped(4, "dddddddddddd", hour(1), today);
-    const result = await news();
-    assert.deepEqual(result.votes.games.map((g) => g.appId).sort(), [2, 4]);
-  });
-
-  it("is cleared by marking as seen, for one set at a time, and games have their own day", async () => {
-    await news();
-    await news("test");
-    stamped(5, "aaaaaaaaaaaa", hour(1), "2026-10-13");
-    db.prepare("INSERT INTO vote_history_test (app_id, voter, verdict, app, game, device, offline, updated, voted_at) VALUES (5, 'bbbbbbbbbbbb', 'works', '0.7.2', NULL, 'quest', 0, '2026-10-13', ?)").run(hour(1));
-    assert.equal((await news()).votes.count, 1);
-    assert.equal((await news("test")).votes.count, 1);
-    db.prepare("UPDATE console_seen SET at = '2000-01-01' WHERE name = 'games'").run();
-    assert.equal((await news()).gamesSince, "2000-01-01");
-    assert.equal((await seen("votes")).status, 200);
-    assert.equal(db.prepare("SELECT at FROM console_seen WHERE name = 'votes-prod'").get().at, hour(1));
-    db.prepare("UPDATE console_seen SET at = ? WHERE name = 'votes-prod'").run(hour(2));
-    assert.equal((await news()).votes.count, 0);
-    assert.equal((await news("test")).votes.count, 1);
-    assert.equal((await seen("games")).status, 200);
-    assert.equal((await news()).gamesSince, new Date().toISOString().slice(0, 10));
-  });
-
-  it("refuses what is not exactly known, and needs the token and the page", async () => {
-    assert.equal((await ask("/console/api/news?env=votes")).status, 400);
-    assert.equal((await ask("/console/api/news?env=prod", { jwt: null })).status, 404);
-    assert.equal((await seen("votes", "nope")).status, 400);
-    assert.equal((await seen("something")).status, 400);
-    assert.equal((await ask("/console/api/seen", { method: "POST", page: false, body: { env: "prod", what: "votes" } })).status, 403);
-  });
 
   it("adds the column and the table to a database made before them, and keeps its votes", () => {
     const old = new DatabaseSync(":memory:");
