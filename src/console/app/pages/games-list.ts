@@ -1,5 +1,6 @@
-function loadCounts() {
-  var path = state.env === "prod" ? "/summary" : "/test/summary";
+/** The totals of every game. With [fresh] (right after a change) the relay reads them again; else it may answer with the copy it kept for a minute. */
+function loadCounts(fresh?: any) {
+  var path = (state.env === "prod" ? "/summary" : "/test/summary") + (fresh ? "?fresh=1" : "");
   // Never from the browser's memory: the summary is kept five minutes for the public, and a vote just changed has to show at once.
   return fetch(path, { cache: "no-store" }).then(function (r?: any) { return r.ok ? r.json() : { games: [] }; }).then(function (data?: any) {
     state.counts = {};

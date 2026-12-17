@@ -74,6 +74,29 @@ const GAME_CONTROLLERS = { "/controllers": "controller_feedback", "/test/control
 const ADMIN_RUNS = { "/admin/run-figures": "run_figures", "/admin/test/run-figures": "run_figures_test" };
 const ADMIN = { "/admin/reports": "reports", "/admin/test/reports": "reports_test" };
 
+/**
+ * The summary, kept a minute in the cache of the data centre: it is the heaviest read of the database (a dozen queries over the whole history), asked by every page of the console and the site.
+ * `fresh=1` skips the copy (the console asks it right after a change, so what it just did shows at once) and renews it.
+ */
+async function cachedSummary(request, env, table, ctx) {
+  const store = typeof caches === "undefined" ? null : (caches as any).default;
+  const url = new URL(request.url);
+  const fresh = url.searchParams.get("fresh") === "1";
+  url.searchParams.delete("fresh");
+  const key = new Request(url.toString());
+  if (store && !fresh) {
+    const kept = await store.match(key);
+    if (kept) return kept;
+  }
+  const answer = await summary(env, table);
+  if (store && answer.status === 200) {
+    const copy = new Response(answer.clone().body, answer);
+    copy.headers.set("cache-control", "public, max-age=60");
+    if (ctx?.waitUntil) ctx.waitUntil(store.put(key, copy)); else await store.put(key, copy);
+  }
+  return answer;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
@@ -116,7 +139,7 @@ export default {
     if (route.list) return request.method === "GET" ? incompatibleList(env, route.table, route.reasons, new URL(request.url).searchParams.get("v") === "2") : reply(405, { error: "use GET" });
     if (route.controllers) return request.method === "POST" ? controllers(request, env, route.table) : reply(405, { error: "use POST" });
     if (route.report) return request.method === "POST" ? report(request, env, route.table, ctx) : reply(405, { error: "use POST" });
-    if (!route.write) return request.method === "GET" ? summary(env, route.table) : reply(405, { error: "use GET" });
+    if (!route.write) return request.method === "GET" ? cachedSummary(request, env, route.table, ctx) : reply(405, { error: "use GET" });
     return request.method === "POST" ? vote(request, env, route.table, ctx) : reply(405, { error: "use POST" });
   },
 };

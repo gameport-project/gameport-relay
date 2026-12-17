@@ -168,7 +168,7 @@ function drawDetail() {
     var ticked = Object.keys(ISSUE_LABELS).filter(function (code?: any) { return pressed[code]; });
     if (verdict.value !== "works" && ticked.length) message.issues = ticked;
     if (!confirmWrite(L("Add a vote: ", "Ajouter un vote : ") + g.name + ", " + device.value + (addModel ? " (" + addModel + ")" : "") + ", " + W(VERDICTS[verdict.value]) + ".")) return;
-    call("/console/api/add", message).then(function () { toast("Vote added"); loadVotes(); loadCounts().then(drawGames); }).catch(function (e?: any) { toast(e.message, true); });
+    call("/console/api/add", message).then(function () { toast("Vote added"); loadVotes(); loadCounts(true).then(drawGames); }).catch(function (e?: any) { toast(e.message, true); });
   } });
   // Folded: it is a testing tool, and an open form invites a vote nobody meant to add.
   panel.appendChild(el("details", { class: "incompat" }, [

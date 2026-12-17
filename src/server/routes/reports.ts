@@ -3,6 +3,7 @@ import { deviceName as nameOf } from "../services/device_names.ts";
 import { deviceName, readReport } from "../worker.ts";
 import { CONTACT_TABLES, KINDS, LABEL_TABLES, LIBRARY_TABLES, MAX_REPORTS_LISTED, MAX_REPORTS_PAGE, PART_TABLES, PURGE_DAYS, REPORTS_PAGE, REPORT_TABLES, SELECT, VOTE_OF_REPORTS, json, log, validId, zipTable } from "../console/common.ts";
 import { list, remove } from "./votes.ts";
+import { latestOf } from "../db/answers.ts";
 import { player } from "./players.ts";
 
 /**
@@ -66,7 +67,7 @@ async function reportPage(environment, where, binds, env, limit, offset) {
   // The name is the one the developer gave, else the Discord name the player typed.
   const statementFor = (withContact, withLibraries) => env.DB.prepare(
     `SELECT r.id, r.kind, r.app_id AS appId, r.voter, ${withContact ? "COALESCE(l.label, c.discord)" : "l.label"} AS label, r.app, r.device, v.model, v.codename, r.size, r.updated, r.handled, v.verdict, v.offline, v.issues FROM ${zipLines(environment, withLibraries)} r ` +
-    `LEFT JOIN ${votes} v ON v.app_id = r.app_id AND v.voter = r.voter LEFT JOIN ${labels} l ON l.voter = r.voter ${withContact ? `LEFT JOIN ${contacts} c ON c.voter = r.voter` : ""}${where} ` +
+    `LEFT JOIN ${latestOf(votes, "r")} LEFT JOIN ${labels} l ON l.voter = r.voter ${withContact ? `LEFT JOIN ${contacts} c ON c.voter = r.voter` : ""}${where} ` +
     `ORDER BY r.handled IS NOT NULL, r.updated DESC, r.id DESC LIMIT ${limit} OFFSET ${offset}`,
   );
   const readRows = async (withContact, withLibraries) => (await (binds.length ? statementFor(withContact, withLibraries).bind(...binds) : statementFor(withContact, withLibraries)).all()).results;

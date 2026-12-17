@@ -27,14 +27,20 @@ function accountOf(token) {
 async function storedToken(env) {
   try {
     return (await env.DB.prepare("SELECT refresh_token FROM steam_link WHERE id = 1").all()).results[0]?.refresh_token ?? null;
-  } catch {
-    return null;
+  } catch (error) {
+    // No table yet means nothing is linked; any other failure (the database refusing reads, say) is not "not linked": it must not ask the player to scan a code again.
+    if (/no such table/i.test(String(error))) return null;
+    throw error;
   }
 }
 
 /** Whether an account is linked. */
 export async function steamLinkStatus(_url, env) {
-  return json(200, { linked: (await storedToken(env)) !== null });
+  try {
+    return json(200, { linked: (await storedToken(env)) !== null });
+  } catch {
+    return json(503, { error: "the database did not answer" });
+  }
 }
 
 /** Asks Steam for a QR sign-in; the console draws the QR from `challengeUrl` and then asks again and again if it was scanned. */
@@ -81,6 +87,8 @@ async function storeSession(refreshToken) {
     body: new URLSearchParams({ nonce: refreshToken, sessionid: session, redir: "https://store.steampowered.com/login/?redir=&redir_ssl=1" }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
+  // A Steam that fails on its side is not a refusal of the token: the caller must not ask for a new scan.
+  if (finished.status >= 500) throw new Error(`steam answered ${finished.status}`);
   if (!finished.ok) return null;
   const login = (await finished.json()) as any;
   const step = (login.transfer_info ?? []).find((t) => t.url === "https://store.steampowered.com/login/settoken");
@@ -95,7 +103,12 @@ async function storeSession(refreshToken) {
  * `relink` says the token no longer works.
  */
 export async function steamOwned(_message, env) {
-  const token = await storedToken(env);
+  let token;
+  try {
+    token = await storedToken(env);
+  } catch {
+    return json(503, { error: "the database did not answer, try again" });
+  }
   if (!token || !accountOf(token)) return json(409, { error: "not linked", relink: true });
   try {
     const signed = await storeSession(token);

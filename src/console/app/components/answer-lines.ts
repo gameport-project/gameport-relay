@@ -109,7 +109,7 @@ function row(v?: any) {
     var message: any = { appId: g.appid, voter: v.voter, device: device.value, verdict: verdict.value, offline: offline.checked };
     if (picked !== (v.model || "")) message.model = picked === "" ? null : picked;
     call("/console/api/change", message)
-      .then(function () { toast("Saved"); loadVotes(); loadCounts().then(drawGames); }).catch(function (e?: any) { toast(e.message, true); });
+      .then(function () { toast("Saved"); loadVotes(); loadCounts(true).then(drawGames); }).catch(function (e?: any) { toast(e.message, true); });
   } });
   // The answer shows its colour, and Save only appears once something is changed.
   verdict.className = "ans-" + verdict.value;
@@ -122,7 +122,7 @@ function row(v?: any) {
   var fixedBtn = el("button", { type: "button", class: "btn", text: v.fixed ? "Not fixed" : "Mark fixed", onclick: function () {
     if (v.fixed) {
       if (!confirmWrite(L("Count this vote as it was, not fixed: ", "Compter ce vote tel qu'il était, non corrigé : ") + g.name + ", " + v.device + ", " + W(VERDICTS[v.verdict]) + ".")) return;
-      call("/console/api/change", { appId: g.appid, voter: v.voter, fixed: false }).then(function () { toast("Back to the answer given"); loadVotes(); loadCounts().then(drawGames); }).catch(function (e?: any) { toast(e.message, true); });
+      call("/console/api/change", { appId: g.appid, voter: v.voter, fixed: false }).then(function () { toast("Back to the answer given"); loadVotes(); loadCounts(true).then(drawGames); }).catch(function (e?: any) { toast(e.message, true); });
       return;
     }
     var where = window.prompt("Fixed in which version? (optional, for example 0.9.0)", "");
@@ -132,11 +132,11 @@ function row(v?: any) {
     if (!confirmWrite(L("Mark as fixed, counted as works: ", "Marquer comme corrigé, compté comme marche : ") + g.name + ", " + v.device + ", " + W(VERDICTS[v.verdict]) + ".")) return;
     var message: any = { appId: g.appid, voter: v.voter, fixed: true };
     if (where) message.fixedIn = where;
-    call("/console/api/change", message).then(function () { toast("Marked fixed"); loadVotes(); loadCounts().then(drawGames); }).catch(function (e?: any) { toast(e.message, true); });
+    call("/console/api/change", message).then(function () { toast("Marked fixed"); loadVotes(); loadCounts(true).then(drawGames); }).catch(function (e?: any) { toast(e.message, true); });
   } });
   var del = el("button", { type: "button", class: "btn danger", text: "Delete", onclick: function () {
     if (!window.confirm((state.env === "prod" ? "PRODUCTION\n\n" : "") + L("Delete this vote?", "Supprimer ce vote ?") + "\n" + g.name + ", " + v.device + ", " + W(VERDICTS[v.verdict]) + ", " + v.updated)) return;
-    call("/console/api/remove", { appId: g.appid, voter: v.voter }).then(function () { toast("Deleted"); loadVotes(); loadCounts().then(drawGames); }).catch(function (e?: any) { toast(e.message, true); });
+    call("/console/api/remove", { appId: g.appid, voter: v.voter }).then(function () { toast("Deleted"); loadVotes(); loadCounts(true).then(drawGames); }).catch(function (e?: any) { toast(e.message, true); });
   } });
 
   // The rare, destructive action goes behind a menu: "Mark fixed" is the one that is used.

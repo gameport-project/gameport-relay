@@ -7,13 +7,22 @@ import { player } from "../routes/players.ts";
 import { version } from "../routes/versions-and-devices.ts";
 
 /**
+ * The last answer of the player of each line of [alias], as the alias v: read through the history with one lookup by line. Joining the view of the last answers instead makes the database read the
+ * whole history again for every line, tens of thousands of rows for a few dozen lines.
+ */
+export function latestOf(table, alias) {
+  const history = table === "votes_test" ? "vote_history_test" : "vote_history";
+  return `${history} v ON v.id = (SELECT MAX(id) FROM ${history} WHERE app_id = ${alias}.app_id AND voter = ${alias}.voter)`;
+}
+
+/**
  * The arguments of the answers that match [where] (about the alias v of the votes), one line per answer that said them, oldest first. Only the lines of a player who still has an answer
  * for the game. A database that has not had migration 0033 has none.
  */
 export async function launchLines(env, table, where, binds) {
   try {
     const rows = (await env.DB.prepare(
-      `SELECT l.app_id AS appId, l.voter, l.voted_at AS votedAt, l.app, l.device, l.verdict, l.args, l.source FROM ${LAUNCHES[table]} l JOIN ${table} v ON v.app_id = l.app_id AND v.voter = l.voter ` +
+      `SELECT l.app_id AS appId, l.voter, l.voted_at AS votedAt, l.app, l.device, l.verdict, l.args, l.source FROM ${LAUNCHES[table]} l JOIN ${latestOf(table, "l")} ` +
       `WHERE ${where} ORDER BY l.id DESC LIMIT ${MAX_HISTORY_LINES}`,
     ).bind(...binds).all()).results;
     return rows.reverse();
@@ -29,7 +38,7 @@ export async function contextLines(env, table, where, binds) {
   try {
     return (await env.DB.prepare(
       `SELECT c.app_id AS appId, c.voter, c.os, c.sdk, c.os_build AS osBuild, c.patch, c.up_to_date AS upToDate, c.free_mb AS freeMb, c.ram_mb AS ramMb, c.hz, c.cpu, c.gpu, c.run_s AS runSeconds, c.updated AS savedAt ` +
-      `FROM ${CONTEXTS[table]} c JOIN ${table} v ON v.app_id = c.app_id AND v.voter = c.voter WHERE ${where}`,
+      `FROM ${CONTEXTS[table]} c JOIN ${latestOf(table, "c")} WHERE ${where}`,
     ).bind(...binds).all()).results;
   } catch {
     return [];
