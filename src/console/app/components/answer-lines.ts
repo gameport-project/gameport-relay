@@ -250,4 +250,4 @@ function synthLine() {
 }
 
 /** The menu of the status filter: one box per status, any number ticked; the closed box says what is ticked. */
-var STATUS_CHOICES = [["works", "Works"], ["offline_only", "Works offline only"], ["fails", "Does not work"]];
+var STATUS_CHOICES = [["works", "Works"], ["works_controls", "Works, controls problem"], ["offline_only", "Works offline only"], ["fails", "Does not work"]];

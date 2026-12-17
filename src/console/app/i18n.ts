@@ -11,7 +11,7 @@ var FR = {
   "GamePort console": "Console GamePort", "Environment": "Environnement", "Pages": "Pages", "Language": "Langue", "Period": "Période",
   "Search a game": "Rechercher un jeu", "Device": "Appareil", "Status of the games": "Statut des jeux", "Games": "Jeux",
   "Home": "Accueil", "Reports": "Rapports", "What is new": "Nouveautés", "Incompatibility reasons": "Raisons d'incompatibilité", "Game settings": "Réglages des jeux",
-  "Only games with votes": "Seulement les jeux avec des votes", "All demos": "Voir toutes les démos", "In my games": "Dans mes jeux", "Pick a game.": "Choisir un jeu.", "All devices": "Tous les appareils", "All statuses": "Tous les statuts",
+  "Only games with votes": "Seulement les jeux avec des votes", "All demos": "Voir toutes les démos", "With votes": "Avec votes", "Demos": "Démos", "No adult": "Sans adultes", "All": "Tous", "In my games": "Dans mes jeux", "Pick a game.": "Choisir un jeu.", "All devices": "Tous les appareils", "All statuses": "Tous les statuts",
   "Works": "Marche", "Offline only": "Hors ligne seulement", "Does not work": "Ne marche pas", "Works offline only": "Marche hors ligne seulement",
   "Work": "Marchent", "Work offline only": "Marchent hors ligne seulement", "Do not work": "Ne marchent pas", "No vote": "Aucun vote", "no vote": "aucun vote",
   "Passthrough": "Passthrough", "Saved": "Enregistré", "Removed": "Retiré", "Deleted": "Supprimé", "Edit": "Modifier", "Delete": "Supprimer", "Remove": "Retirer", "Save": "Enregistrer",
@@ -176,5 +176,5 @@ window.confirm = function (text?: any) { return nativeConfirm.call(window, LANG 
 var CATALOG = "https://raw.githubusercontent.com/gameport-project/gameport-catalog/main/v1/catalog.json";
 var DEVICES = ["quest", "pico", "phone", "tablet", "other"];
 var VERDICTS = { works: "Works", offline_only: "Offline only", fails: "Does not work" };
-var state: any = { env: "test", games: [], current: null, votes: [], counts: {}, onlyVoted: false, onlyDemos: false, mine: false, incompat: {}, reasons: [], view: "", playerId: null, statuses: {}, defaults: {}, defaultRows: [], workarounds: [], workaroundGames: [], extra: {}, unhandled: 0, waiting: {}, device: "all", ready: false };
+var state: any = { env: "test", games: [], current: null, votes: [], counts: {}, onlyVoted: false, onlyDemos: false, prices: {}, lowest: {}, kind: "all", hideAdult: false, mine: false, incompat: {}, reasons: [], view: "", playerId: null, statuses: {}, defaults: {}, defaultRows: [], workarounds: [], workaroundGames: [], extra: {}, unhandled: 0, waiting: {}, device: "all", ready: false };
 

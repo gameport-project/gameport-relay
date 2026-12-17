@@ -1,21 +1,17 @@
+// Short words, so the three statuses fit on one line of the menu of the filters.
+var STATUS_SHORT = { works: L("Works", "Marche"), works_controls: L("Controls", "Commandes"), offline_only: L("Offline", "Hors ligne"), fails: L("Fails", "Échec") };
 function drawStatusMenu() {
-  var menu = document.getElementById("status-menu");
+  var menu = document.getElementById("status-chips");
   STATUS_CHOICES.forEach(function (choice?: any) {
-    var box = el("input", { type: "checkbox", value: choice[0], "aria-label": choice[1] });
-    box.addEventListener("change", function () {
-      state.statuses[choice[0]] = box.checked;
-      var names = STATUS_CHOICES.filter(function (c?: any) { return state.statuses[c[0]]; }).map(function (c?: any) { return c[1]; });
-      document.getElementById("status-label").textContent = names.length ? names.join(", ") : "All statuses";
-      drawGames();
-    });
     // The colour comes from a class: the page's policy allows no style attribute.
-    var dot = el("span", { class: "sdot sdot-" + choice[0] });
-    menu.appendChild(el("label", {}, [box, dot, document.createTextNode(choice[1])]));
+    var chip = el("button", { type: "button", class: "btn chip st-" + choice[0], "data-status": choice[0], "aria-pressed": "false" }, [document.createTextNode(STATUS_SHORT[choice[0]])]);
+    chip.addEventListener("click", function () { state.statuses[choice[0]] = !state.statuses[choice[0]]; drawGames(); });
+    menu.appendChild(chip);
   });
 }
 drawStatusMenu();
-document.addEventListener("click", function (event?: any) { var box = document.getElementById("status"); if (box.open && !box.contains(event.target)) box.open = false; });
-document.addEventListener("keydown", function (event?: any) { if (event.key === "Escape") document.getElementById("status").open = false; });
+document.addEventListener("click", function (event?: any) { var box = document.getElementById("filters"); if (box.open && !box.contains(event.target)) box.open = false; });
+document.addEventListener("keydown", function (event?: any) { if (event.key === "Escape") document.getElementById("filters").open = false; });
 document.getElementById("b-test").addEventListener("click", function () { setEnv("test"); });
 document.getElementById("b-prod").addEventListener("click", function () { setEnv("prod"); });
 document.getElementById("q").addEventListener("input", drawGames);
@@ -72,17 +68,20 @@ document.getElementById("mine").addEventListener("click", function () {
   setMine(readMine());
   document.getElementById("steam-sync").addEventListener("click", steamSync);
 })();
-document.getElementById("demos").addEventListener("click", function () {
-  state.onlyDemos = !state.onlyDemos;
-  this.setAttribute("aria-pressed", String(state.onlyDemos));
-  drawGames();
+Array.prototype.forEach.call(document.querySelectorAll("#kind button"), function (b?: any) {
+  b.addEventListener("click", function () {
+    state.kind = b.getAttribute("data-kind");
+    drawGames();
+  });
 });
-document.getElementById("only").addEventListener("click", function () {
-  state.onlyVoted = !state.onlyVoted;
-  this.setAttribute("aria-pressed", String(state.onlyVoted));
-  drawGames();
-});
+document.getElementById("adult").addEventListener("click", function () { state.hideAdult = !state.hideAdult; drawGames(); });
+document.getElementById("demos").addEventListener("click", function () { state.onlyDemos = !state.onlyDemos; drawGames(); });
+document.getElementById("only").addEventListener("click", function () { state.onlyVoted = !state.onlyVoted; drawGames(); });
 
+// What each game costs now, in one small file of the catalog: a game on sale gets a tag on its row. Without it the list is just as it was.
+fetch(PRICES + "/now/fr.json").then(function (r?: any) { return r.json(); }).then(function (data?: any) { state.prices = data.prices || {}; state.priceCurrency = data.currency || "EUR"; if (state.ready) drawGames(); }).catch(function () {});
+// The games whose price now is the lowest their history shows: they get the flame. A file the catalog has not written yet leaves them without.
+fetch(PRICES + "/lowest/fr.json").then(function (r?: any) { return r.ok ? r.json() : { apps: [] }; }).then(function (data?: any) { state.lowest = {}; (data.apps || []).forEach(function (id?: any) { state.lowest[id] = true; }); if (state.ready) drawGames(); }).catch(function () {});
 fetch(CATALOG).then(function (r?: any) { return r.json(); }).then(function (data?: any) {
   state.games = data.apps.slice().sort(function (a?: any, b?: any) { return a.name.localeCompare(b.name); });
   drawMineCount(Object.keys(mineSet).length);

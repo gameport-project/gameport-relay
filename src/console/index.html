@@ -43,18 +43,29 @@
 </div>
 <main>
   <section class="panel">
-    <h2>Games <small class="muted" id="gcount"></small></h2>
-    <input type="search" id="q" placeholder="Search a game" autocomplete="off" aria-label="Search a game">
-    <div class="filter-row">
-      <select id="device" class="device-filter" aria-label="Device"><option value="all">All devices</option></select>
-      <details class="sbox" id="status"><summary id="status-label" aria-label="Status of the games">All statuses</summary><div class="sbox-menu" id="status-menu"></div></details>
+    <div class="panel-head">
+      <h2>Games <small class="muted" id="gcount"></small></h2>
+      <div class="head-actions">
+        <button type="button" class="btn chip" id="mine" aria-pressed="false"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg> My games <span id="mine-count"></span></button>
+        <button type="button" class="btn icon steam-btn" id="steam-sync" aria-label="Sync from Steam" title="Sync from Steam"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg></button>
+      </div>
     </div>
-    <button type="button" class="btn block" id="only" aria-pressed="false">Only games with votes</button>
-    <button type="button" class="btn block" id="demos" aria-pressed="false">All demos</button>
-    <div class="filter-row mine-row">
-      <button type="button" class="btn block" id="mine" aria-pressed="false">My games <span id="mine-count"></span></button>
-      <button type="button" class="btn icon steam-btn" id="steam-sync" aria-label="Sync from Steam" title="Sync from Steam"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg></button>
+    <div class="search-row">
+      <input type="search" id="q" placeholder="Search a game" autocomplete="off" aria-label="Search a game">
+      <details class="fbox" id="filters"><summary aria-label="Filters"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span class="fcount" id="filters-count" hidden></span></summary>
+        <div class="fbox-menu">
+          <select id="device" class="device-filter" aria-label="Device"><option value="all">All devices</option></select>
+          <div class="seg kind-seg" id="kind" role="group" aria-label="VR or flat"><button type="button" data-kind="all" aria-pressed="true">All</button><button type="button" data-kind="vr" aria-pressed="false">VR</button><button type="button" data-kind="flat" aria-pressed="false">Flat</button></div>
+          <div class="chips" id="status-chips"></div>
+          <div class="chips">
+            <button type="button" class="btn chip" id="only" aria-pressed="false">With votes</button>
+            <button type="button" class="btn chip" id="demos" aria-pressed="false">Demos</button>
+            <button type="button" class="btn chip" id="adult" aria-pressed="false">No adult</button>
+          </div>
+        </div>
+      </details>
     </div>
+    <div class="chips active-filters" id="active-filters" hidden></div>
     <div class="mine-sync"><small class="muted" id="steam-sync-note"></small><div id="steam-qr" hidden><img id="steam-qr-img" width="180" height="180" alt="QR code"></div></div>
     <div class="games" id="games"></div>
   </section>

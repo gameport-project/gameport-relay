@@ -173,7 +173,7 @@ function drawGameNotices() {
   own.forEach(function (n?: any) { children.push(noticeRow(n, false)); });
   children.push(newMessage([fresh.node, noticeAdder(fresh, function () { return [{ appid: g.appid, name: g.name }]; })]));
   var summary = el("summary", { text: own.length ? L("Messages: ", "Messages : ") + own.map(function (n?: any) { return n.id; }).join(", ") : "Messages: none" });
-  var box = el("details", { class: "incompat" }, [summary, el("div", { class: "incompat-body" }, children)]);
+  var box = el("details", { class: "incompat" + (own.length ? " has-content" : "") }, [summary, el("div", { class: "incompat-body" }, children)]);
   box.open = wasOpen;
   holder.appendChild(box);
 }

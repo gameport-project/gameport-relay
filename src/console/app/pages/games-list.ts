@@ -3,7 +3,7 @@ function loadCounts() {
   // Never from the browser's memory: the summary is kept five minutes for the public, and a vote just changed has to show at once.
   return fetch(path, { cache: "no-store" }).then(function (r?: any) { return r.ok ? r.json() : { games: [] }; }).then(function (data?: any) {
     state.counts = {};
-    (data.games || []).forEach(function (g?: any) { state.counts[g.appId] = { total: g.works + g.offlineOnly + g.fails, works: g.works, offline_only: g.offlineOnly, fails: g.fails, devices: g.devices || {} }; });
+    (data.games || []).forEach(function (g?: any) { state.counts[g.appId] = { total: g.works + g.offlineOnly + g.fails, works: g.works, offline_only: g.offlineOnly, fails: g.fails, works_controls: g.worksControls || 0, devices: g.devices || {} }; });
     // The votes of an app that is not in the catalog (a demo, a game without an Android version) still have to be reachable: the name comes from Steam.
     Object.keys(state.counts).forEach(function (id?: any) {
       var n = Number(id);
@@ -22,7 +22,7 @@ function deviceCounts(c?: any) {
   var d = c.devices && c.devices[state.device];
   if (!d) return null;
   var total = d.works + d.offlineOnly + d.fails;
-  return total ? { total: total, works: d.works, offline_only: d.offlineOnly, fails: d.fails } : null;
+  return total ? { total: total, works: d.works, offline_only: d.offlineOnly, fails: d.fails, works_controls: d.worksControls || 0 } : null;
 }
 
 /** The filter lists "All devices" and each device that has at least one vote in this set; a choice that has no vote any more goes back to all. */
@@ -58,7 +58,7 @@ function allGames() {
 
 /** How many reports wait in this set, and for which games: the badge of the button and the dots of the list. */
 function loadWaiting() {
-  return call("/console/api/reports?env=" + state.env + "&limit=1").then(function (data?: any) {
+  return call("/console/api/reports?env=" + state.env + "&light=1").then(function (data?: any) {
     state.unhandled = data.unhandled;
     state.waiting = {};
     Object.keys(data.waiting || {}).forEach(function (id?: any) { state.waiting[Number(id)] = data.waiting[id]; });
@@ -173,6 +173,7 @@ function toggleMine(appid?: any) {
 }
 function drawGames() {
   syncUrl();
+  drawActiveFilters();
   var q = document.getElementById("q").value.trim().toLowerCase();
   if (/^\d{1,10}$/.test(q) && Number(q) >= 1 && Number(q) <= 2000000000 && !allGames().some(function (g?: any) { return g.appid === Number(q); })) {
     state.extra[Number(q)] = { appid: Number(q), name: "App " + q, vr: false, installable: true, extra: true };
@@ -184,11 +185,15 @@ function drawGames() {
     if ((state.onlyVoted || state.device !== "all") && !deviceCounts(state.counts[g.appid])) return false;
     if (state.mine && !mineSet[g.appid]) return false;
     if (state.onlyDemos && g.type !== "demo") return false;
-    // The status a game shows (the colour of its badge, for the chosen device): only the games whose status is ticked, none that has no vote.
+    if (state.hideAdult && g.adult) return false;
+    // A game that is not in the catalog (only its votes are known) cannot be told VR or flat.
+    if (state.kind !== "all" && (g.extra || g.vr !== (state.kind === "vr"))) return false;
+    // The status a game shows (the colour of its badge, for the chosen device): only the games whose status is ticked, none that has no vote. Only the last answer of each player counts, since a
+    // player's earlier answers are no longer in the totals. "Controls" is not a status of the game as a whole: it picks the games where at least one player's last answer is "works, but not the controls".
     var ticked = Object.keys(state.statuses).filter(function (k?: any) { return state.statuses[k]; });
     if (ticked.length) {
       var own = deviceCounts(state.counts[g.appid]);
-      if (!own || ticked.indexOf(majority(own)) === -1) return false;
+      if (!own || !ticked.some(function (k?: any) { return k === "works_controls" ? own.works_controls > 0 : k === majority(own); })) return false;
     }
     return !q || g.name.toLowerCase().indexOf(q) !== -1 || String(g.appid) === q;
   });
@@ -201,7 +206,7 @@ function drawGames() {
     var thumb = g.cover ? el("img", { src: g.cover, alt: "", loading: "lazy" }) : el("span");
     box.appendChild(el("button", { type: "button", class: "game", "aria-pressed": String(state.current && state.current.appid === g.appid), onclick: function () { state.current = g; state.view = "game"; drawGames(); loadVotes(); } }, [
       el("span", { class: "cover" }, [thumb, !state.mine && mineSet[g.appid] ? el("span", { class: "owned", title: L("In my games", "Dans mes jeux") }, [iconSvg(ICON_HANDLED, 11, "")]) : null]),
-      el("span", { class: "t" }, [el("b", { text: g.name }), el("small", { text: g.extra ? (g.type || "not in the catalog") : (g.vr ? "VR" : "Flat") + (g.installable ? "" : L(" · soon", " · bientôt")) })]),
+      el("span", { class: "t" }, [el("b", { text: g.name }), el("small", {}, [document.createTextNode(g.extra ? (g.type || "not in the catalog") : (g.vr ? "VR" : "Flat") + (g.installable ? "" : L(" · soon", " · bientôt"))), saleTag(g.appid)])]),
       state.incompat[g.appid] ? el("span", { class: "n n-fails", text: "✕", title: "Incompatible" }) : null,
       state.waiting[g.appid] ? el("span", { class: "wait", title: state.waiting[g.appid] + L(" report(s) to handle", " rapport(s) à traiter") }) : null,
       n ? el("span", { class: "n n-" + majority(n), text: String(n.total) }) : null,
@@ -238,3 +243,55 @@ function mineButton(appid?: any) {
 
 /** The history of the price of a game, in euros, from the catalog repository like in the app: on the image, what it is worth now, the price curve, and the lowest price with its day. */
 var PRICES = CATALOG.replace("catalog.json", "prices");
+
+/**
+ * The filters that are on, each as a chip with a cross that takes it off, under the search; the button of the filters counts them and its menu shows their controls in the state they are in.
+ * Everything that filters goes through [state], so a cross, a control in the menu and the address all say the same thing.
+ */
+function drawActiveFilters() {
+  var active: any[] = [];
+  if (state.device !== "all") active.push([state.device.charAt(0).toUpperCase() + state.device.slice(1), function () { state.device = "all"; }]);
+  if (state.kind !== "all") active.push([state.kind === "vr" ? "VR" : L("Flat", "Plat"), function () { state.kind = "all"; }]);
+  STATUS_CHOICES.forEach(function (c?: any) { if (state.statuses[c[0]]) active.push([L(c[1], STATUS_FR[c[0]]), function () { state.statuses[c[0]] = false; }, c[0]]); });
+  if (state.onlyVoted) active.push([L("With votes", "Avec votes"), function () { state.onlyVoted = false; }]);
+  if (state.onlyDemos) active.push([L("Demos", "Démos"), function () { state.onlyDemos = false; }]);
+  if (state.hideAdult) active.push([L("No adult", "Sans adultes"), function () { state.hideAdult = false; }]);
+  var row = document.getElementById("active-filters");
+  row.textContent = "";
+  active.forEach(function (f?: any) {
+    var chip = el("button", { type: "button", class: "btn chip active-chip" + (f[2] ? " st-" + f[2] : ""), "aria-label": L("Remove the filter ", "Retirer le filtre ") + f[0] }, [document.createTextNode(f[0]), iconSvg(["M6 6l12 12", "M18 6L6 18"], 12, "")]);
+    chip.addEventListener("click", function () { f[1](); drawGames(); if (state.view === "game" && state.current) drawDetail(); });
+    row.appendChild(chip);
+  });
+  row.hidden = !active.length;
+  var count = document.getElementById("filters-count");
+  count.textContent = String(active.length);
+  count.hidden = !active.length;
+  document.getElementById("filters").classList.toggle("on", active.length > 0);
+  document.getElementById("device").value = state.device;
+  document.getElementById("only").setAttribute("aria-pressed", String(state.onlyVoted));
+  document.getElementById("demos").setAttribute("aria-pressed", String(state.onlyDemos));
+  document.getElementById("adult").setAttribute("aria-pressed", String(state.hideAdult));
+  Array.prototype.forEach.call(document.querySelectorAll("#kind button"), function (b?: any) { b.setAttribute("aria-pressed", String(b.getAttribute("data-kind") === state.kind)); });
+  Array.prototype.forEach.call(document.querySelectorAll("#status-chips button"), function (b?: any) { b.setAttribute("aria-pressed", String(!!state.statuses[b.getAttribute("data-status")])); });
+}
+var STATUS_FR = { works: "Marche", works_controls: "Marche, souci de commandes", offline_only: "Hors ligne seulement", fails: "Ne marche pas" };
+
+/** The colour of a sale goes with its size: under SMALL_SALE percent a quiet one, from BIG_SALE percent a vivid one; the flame is for a price that is the lowest the game has had. */
+var SMALL_SALE = 30;
+var BIG_SALE = 50;
+var ICON_FLAME = ["M12 3c.6 3.5 4.5 5.5 4.5 10a4.5 4.5 0 0 1-9 0c0-1.8.8-3 1.8-4 .2 1.5 1 2.3 2 2.3-.5-3.2-.4-5.4.7-8.3z"];
+/** The mark of a game that is on sale, in the colour of a sale after the kind and the state of the game on its second line: the discount and the price now, and the usual price and the end of the sale in its tip. Nothing for a game at its usual price. */
+function saleTag(appId?: any) {
+  var p = state.prices[appId];
+  if (!p || !(p[1] > p[0])) return null;
+  var money = function (cents?: any) { return (cents / 100).toLocaleString(LANG === "fr" ? "fr-FR" : "en-GB", { style: "currency", currency: state.priceCurrency || "EUR" }); };
+  var off = Math.round(100 * (p[1] - p[0]) / p[1]);
+  var until = p[2] ? L(", until ", ", jusqu'au ") + new Date(p[2] * 1000).toLocaleDateString(LANG === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short" }) : "";
+  var mark = el("span", { class: "sale " + (off >= BIG_SALE ? "sale-big" : off >= SMALL_SALE ? "sale-mid" : "sale-small"), title: money(p[0]) + L(" instead of ", " au lieu de ") + money(p[1]) + until + (state.lowest[appId] ? L(". Lowest price seen.", ". Prix le plus bas jamais vu.") : "") }, (state.lowest[appId] ? [iconSvg(ICON_FLAME, 13, "flame")] : []).concat([document.createTextNode("-" + off + "% " + money(p[0]))]));
+  // The separator stays in the colour of the rest of the line; only the sale is coloured.
+  var line = document.createDocumentFragment();
+  line.appendChild(document.createTextNode(" · "));
+  line.appendChild(mark);
+  return line;
+}

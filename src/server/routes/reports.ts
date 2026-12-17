@@ -22,12 +22,26 @@ export async function listReports(url, env) {
   const offset = Math.max(Math.floor(Number(url.searchParams.get("offset"))) || 0, 0);
   const where = appId === null ? "" : " WHERE r.app_id = ?";
   const binds = appId === null ? [] : [appId];
-  const { rows, withLibraries } = await reportPage(environment, where, binds, env, limit, offset);
+  // The badge of the console only needs how many reports wait and for which games: no line is read for it (`light=1`), which is a few rows instead of tens of thousands.
+  const light = url.searchParams.get("light") === "1";
+  let rows = [];
+  let withLibraries;
+  if (light) {
+    try {
+      await env.DB.prepare(`SELECT 1 FROM ${LIBRARY_TABLES[environment]} LIMIT 1`).all();
+      withLibraries = true;
+    } catch {
+      withLibraries = false;
+    }
+  } else {
+    ({ rows, withLibraries } = await reportPage(environment, where, binds, env, limit, offset));
+  }
   const tables = withLibraries ? [table, LIBRARY_TABLES[environment]] : [table];
   const count = async (sql) => (await Promise.all(tables.map((t) => env.DB.prepare(sql.replaceAll("$T", t)).all()))).flatMap((r) => r.results);
   const unhandled = (await count("SELECT COUNT(*) AS n FROM $T WHERE handled IS NULL")).reduce((sum, row) => sum + row.n, 0);
   const waiting = {};
   for (const row of await count("SELECT app_id AS appId, COUNT(*) AS n FROM $T WHERE handled IS NULL GROUP BY app_id")) waiting[row.appId] = (waiting[row.appId] ?? 0) + row.n;
+  if (light) return json(200, { unhandled, waiting });
   const total = (await Promise.all(tables.map((t) => env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t} r${where}`).bind(...binds).all()))).reduce((sum, r) => sum + r.results[0].n, 0);
   return json(200, { unhandled, waiting, total, offset, hasMore: offset + rows.length < total, reports: rows });
 }

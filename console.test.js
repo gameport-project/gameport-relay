@@ -139,6 +139,26 @@ describe("who may come in", () => {
     }
   });
 
+  it("counts the players whose last answer is a working game with a problem of controls, for the game and its device, and no one whose later answer says it works", async () => {
+    vote(77, "aaaaaaaaaaaa", { verdict: "works", issues: "no_controls" });
+    vote(77, "bbbbbbbbbbbb", { verdict: "works", issues: "no_controls" });
+    vote(77, "cccccccccccc", { verdict: "works" });
+    vote(77, "bbbbbbbbbbbb", { verdict: "works" });
+    const game = (await summary()).find((g) => g.appId === 77);
+    assert.equal(game.worksControls, 1);
+    assert.equal(game.devices.quest.worksControls, 1);
+    assert.equal(game.works, 3);
+  });
+
+  it("tells the badge of the console how many reports wait, and for which games, without reading a single report line", async () => {
+    db.prepare("INSERT INTO reports (app_id, voter, app, device, size, data, updated) VALUES (6, 'bbbbbbbbbbbb', '0.9.1', 'quest', 1, 'x', '2026-10-09'), (5, 'cccccccccccc', '0.9.4', 'quest', 1, 'x', '2026-10-09')").run();
+    const light = await (await ask("/console/api/reports?env=prod&light=1")).json();
+    assert.deepEqual(light, { unhandled: 2, waiting: { 5: 1, 6: 1 } });
+    const full = await (await ask("/console/api/reports?env=prod")).json();
+    assert.equal(full.unhandled, light.unhandled);
+    assert.deepEqual(full.waiting, light.waiting);
+  });
+
   it("serves the page at an address that names the set and what is open, so a refresh comes back to the same place", async () => {
     for (const path of ["/console/test", "/console/prod", "/console/prod/", "/console/test/1125240", "/console/prod/reports", "/console/test/reasons", "/console/prod/incompatible"]) {
       const response = await ask(path);

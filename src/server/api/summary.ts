@@ -33,6 +33,19 @@ export async function summary(env, table) {
     game.devices[row.device] = { works: row.works, offlineOnly: row.offlineOnly, fails: row.fails, worksOffline: row.worksOffline };
     byGame.set(row.appId, game);
   }
+  // The players whose last answer is "it works" with a problem of controls, for the game and each kind of device: a "works" that the console counts apart, which a fixed answer is not any more.
+  // Nothing to count before the migration of the issues.
+  try {
+    const controlRows = (await env.DB.prepare(`SELECT app_id AS appId, device, COUNT(*) AS n FROM ${table} WHERE verdict = 'works' AND fixed IS NULL AND (',' || issues || ',') LIKE '%,no_controls,%' GROUP BY app_id, device`).all()).results;
+    for (const row of controlRows) {
+      const game = byGame.get(row.appId);
+      if (!game) continue;
+      game.worksControls = (game.worksControls ?? 0) + row.n;
+      if (game.devices[row.device]) game.devices[row.device].worksControls = row.n;
+    }
+  } catch {
+    // No issues column yet.
+  }
   // What players ticked as going wrong, counted for the game and for each kind of device: the votes that are still a problem only (a fixed one counts as "works", and so does "works but not the
   // controls", which the console counts apart).
   // A database that has not had the migration of the issues yet has none to count: the summary is the same as before.

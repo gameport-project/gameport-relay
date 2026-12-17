@@ -147,7 +147,7 @@ function drawGameDefaults() {
   // Folded like the blocks around it, with the line saying where the game stands; it stays open after a change, so the result is seen.
   var mine = state.defaults[g.appid] || {};
   var told = [on ? "passthrough declared" : null, state.workaroundGames.some(function (w?: any) { return w.appId === g.appid; }) ? "workarounds" : null, mine.controls ? "controls" : null, mine.mapping_quest ? "Default mapping on Quest" : null, mine.mapping_pico ? "Default mapping on Pico" : null, mine.launch_args === undefined ? null : "launch arguments"].filter(Boolean);
-  var box = el("details", { class: "incompat" }, [
+  var box = el("details", { class: "incompat" + (told.length ? " has-content" : "") }, [
     // Each word is its own node, so each is translated whatever the others are.
     el("summary", {}, [el("span", { text: "Settings sent to the app:" })].concat((told.length ? told : ["none"]).map(function (word?: any) { return el("span", { class: "chip", text: word }); }))),
     el("div", { class: "add stack" }, [
