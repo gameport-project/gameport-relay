@@ -110,7 +110,7 @@ details.incompat.is-incompatible > summary { color:#ff9a9a; }
 .mk-works { color:#4cc38a; } .mk-offline_only { color:#f0b24a; } .mk-fails { color:#ef6b6b; }
 .t-works { color:#4cc38a; } .t-offline_only { color:#f0b24a; } .t-fails { color:#ef6b6b; }
 .vote { display:grid; grid-template-columns:1fr auto; gap:8px 16px; align-items:center; padding:12px 16px; border-radius:12px; background:rgba(255,255,255,.04); border:1px solid var(--line); border-left:4px solid transparent; }
-.vote.v-works { border-left-color:#4cc38a; } .vote.v-offline_only { border-left-color:#f0b24a; } .vote.v-fails { border-left-color:#ef6b6b; }
+.vote.v-works { border-left-color:#4cc38a; } .vote.v-works_controls { border-left-color:#a78bfa; } .vote.v-offline_only { border-left-color:#f0b24a; } .vote.v-fails { border-left-color:#ef6b6b; }
 .vote-main { display:flex; flex-direction:column; gap:8px; min-width:0; }
 .vote-title { display:flex; flex-wrap:wrap; align-items:center; gap:10px; font-size:16px; }
 .ver { color:var(--muted); font-weight:500; }

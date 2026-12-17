@@ -134,7 +134,9 @@ function row(v?: any) {
   var title = v.deviceName || (v.model ? v.model : v.device);
   // What the title already says is not repeated: with a name, neither the kind of device nor the model; with a raw model as the title, the kind of device only.
   var details = [v.deviceName || title === v.device ? null : v.device, whenText(v) || null, v.game ? L("game ", "jeu ") + v.game : null, v.voter, v.offline ? "worked offline" : null, state2 || null].filter(Boolean);
-  return el("div", { class: "vote v-" + answer, title: VERDICTS[answer] }, [
+  // A game that works but not its controls has a colour of its own.
+  var controls = answer === "works" && !v.fixed && codes.some(function (c?: any) { return /^(no_controls$|controls_)/.test(c); });
+  return el("div", { class: "vote v-" + (controls ? "works_controls" : answer), title: controls ? "Works, with a controls problem" : VERDICTS[answer] }, [
     el("div", { class: "vote-main" }, [
       el("div", { class: "vote-title" }, [deviceLink(v, title, deviceTip(v), true), v.trail
         // The answers one after the other next to the device (✗ 0.9.1 → ✓ 0.9.4-alpha.13), where the version of the vote alone is when it answered once.
