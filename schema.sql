@@ -475,3 +475,10 @@ CREATE TABLE IF NOT EXISTS vote_context_test (
   updated  TEXT    NOT NULL,
   PRIMARY KEY (app_id, voter)
 );
+
+-- The developer's Steam sign-in, for the console's "Sync from Steam" button (migration 0040): one row, the long-lived token Steam gives after a QR sign-in, read by the console only.
+CREATE TABLE IF NOT EXISTS steam_link (
+  id            INTEGER PRIMARY KEY CHECK (id = 1),
+  refresh_token TEXT NOT NULL,
+  updated       TEXT NOT NULL
+);

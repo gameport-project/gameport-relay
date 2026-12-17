@@ -23,12 +23,16 @@ main { display:grid; grid-template-columns:minmax(280px,360px) minmax(0,1fr); ga
 /* The page of the reports has no column of games: the table takes the whole width. */
 body[data-view="reports"] main { grid-template-columns:minmax(0,1fr); }
 body[data-view="reports"] main > .panel:first-child { display:none; }
-main > .panel:first-child { position:relative; z-index:4; }
+/* The column of games stays under the banner and fills what the window shows: the filters stay in view, and the list is the only thing that scrolls in it, down to its last game, with the page's margin below. */
+main > .panel:first-child { position:sticky; z-index:4; top:calc(var(--banner-h, 64px) + 20px); align-self:start; height:calc(100vh - var(--banner-h, 64px) - 40px); display:flex; flex-direction:column; box-sizing:border-box; }
+main > .panel:first-child > * { flex:none; }
+main > .panel:first-child > .games { flex:1 1 auto; }
+@media (max-width:820px) { main > .panel:first-child { position:relative; height:auto; } .games { max-height:60vh; } }
 .panel { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px; box-shadow:0 12px 34px rgba(0,0,0,.22); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
 h2 { margin:0 0 12px; font-size:17px; }
 input[type=search], .field { width:100%; height:42px; padding:0 16px; background:rgba(15,19,27,.55); border:1px solid var(--line); border-radius:999px; outline:0; }
 input[type=search]:focus, .field:focus { border-color:rgba(255,255,255,.4); }
-.games { margin-top:12px; max-height:68vh; overflow:auto; display:grid; gap:4px; }
+.games { margin-top:12px; flex:1 1 auto; min-height:140px; overflow:auto; align-content:start; display:grid; gap:4px; }
 .game { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:6px 10px 6px 6px; border:1px solid transparent; border-radius:12px; background:none; cursor:pointer; }
 .game img { width:40px; height:60px; object-fit:cover; border-radius:8px; background:#0f131b; flex:none; }
 .game .t { flex:1; min-width:0; }
@@ -36,5 +40,8 @@ input[type=search]:focus, .field:focus { border-color:rgba(255,255,255,.4); }
 .game .t small { color:var(--muted); }
 .game:hover { background:rgba(255,255,255,.06); }
 .game[aria-pressed="true"] { background:rgba(255,255,255,.1); border-color:var(--line); }
+.game .cover { position:relative; flex:none; display:block; }
+/* The mark of a game of my list: a check on the corner of its cover, the same place on every row. */
+.game .owned { position:absolute; right:-5px; bottom:-5px; width:20px; height:20px; display:flex; align-items:center; justify-content:center; border-radius:50%; background:#fff; color:#10131a; border:2px solid #1b2130; box-sizing:border-box; } .game .owned svg { stroke-width:3.4; }
 .game .n { min-width:26px; text-align:center; padding:2px 8px; border-radius:999px; color:#10131a; font-size:12px; font-weight:800; }
 .n-works { background:var(--answer-works); } .n-offline_only { background:var(--answer-offline); } .n-fails { background:var(--answer-fails); }

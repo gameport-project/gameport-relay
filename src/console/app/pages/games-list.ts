@@ -91,15 +91,78 @@ var mineSet = {};
 function readMine() {
   try { var raw = JSON.parse(localStorage.getItem(MINE_KEY) || "[]"); return Array.isArray(raw) ? raw.filter(function (n?: any) { return Number.isInteger(n) && n > 0; }) : []; } catch (e) { return []; }
 }
-/** Keeps [list] as the list of my games; [keepText] leaves the box as typed (the list is kept while it is being pasted). */
-function setMine(list?: any, keepText?: any) {
+/** The number beside "My games": how many of them have an Android version in the catalog, out of all the games owned. */
+function drawMineCount(total?: any) {
+  var count = document.getElementById("mine-count");
+  var android = state.games.filter(function (g?: any) { return mineSet[g.appid]; }).length;
+  count.textContent = total ? "(" + android + " / " + total + ")" : "";
+  count.title = total ? L(android + " with an Android version, out of " + total + " games owned", android + " avec une version Android, sur " + total + " jeux possédés") : "";
+}
+/** Keeps [list] as the list of my games. */
+function setMine(list?: any) {
   mineSet = {};
   list.forEach(function (n?: any) { mineSet[n] = true; });
   try { localStorage.setItem(MINE_KEY, JSON.stringify(list)); } catch (e) {}
-  document.getElementById("mine-count").textContent = list.length ? "(" + list.length + ")" : "";
-  if (!keepText) document.getElementById("mine-text").value = list.join(" ");
+  drawMineCount(list.length);
   if (!list.length && state.mine) { state.mine = false; document.getElementById("mine").setAttribute("aria-pressed", "false"); }
 }
+/**
+ * The button "Sync from Steam": the relay reads the games of the linked Steam account and the list of my games becomes exactly those (every game, free ones and licences too).
+ * Without a linked account, or when Steam no longer accepts the link, a QR code is shown instead: scanned once with the Steam mobile app, it links the account, and the sync goes on by itself.
+ */
+var steamBusy = false;
+function steamSyncNote(text?: any, bad?: any) {
+  var note = document.getElementById("steam-sync-note");
+  note.textContent = text || "";
+  note.classList.toggle("bad", !!bad);
+}
+function steamSync() {
+  if (steamBusy) return;
+  steamBusy = true;
+  document.getElementById("steam-qr").hidden = true;
+  steamSyncNote(L("Reading the games from Steam…", "Lecture des jeux sur Steam…"));
+  call("/console/api/steam-owned", {}).then(function (data?: any) {
+    setMine(data.ids);
+    drawGames();
+    steamSyncNote(L(data.ids.length + " games taken from Steam", data.ids.length + " jeux repris depuis Steam"));
+    steamBusy = false;
+  }).catch(function (e?: any) {
+    steamBusy = false;
+    if (/not linked|refused|no game/.test(e.message)) steamLinkStart();
+    else steamSyncNote(L("Steam did not answer, try again.", "Steam n'a pas répondu, réessayer."), true);
+  });
+}
+
+/** Shows the QR code of a Steam sign-in and waits until it is scanned; then the sync starts. */
+function steamLinkStart() {
+  steamBusy = true;
+  call("/console/api/steam-link-start", {}).then(function (session?: any) {
+    var box = document.getElementById("steam-qr");
+    var draw = function (url?: any) {
+      var code = qrcode(0, "M");
+      code.addData(url);
+      code.make();
+      document.getElementById("steam-qr-img").setAttribute("src", code.createDataURL(4, 4));
+    };
+    draw(session.challengeUrl);
+    box.hidden = false;
+    steamSyncNote(L("Scan this code once with the Steam mobile app (Steam Guard, Scan a QR code).", "Scanner ce code une fois avec l'appli Steam du téléphone (Steam Guard, Scanner un code QR)."));
+    var tries = 0;
+    var wait = function () {
+      if (++tries > 90 || box.hidden) { steamBusy = false; box.hidden = true; steamSyncNote(L("The code expired, click again.", "Le code a expiré, recliquer."), true); return; }
+      call("/console/api/steam-link-poll", { clientId: session.clientId, requestId: session.requestId }).then(function (r?: any) {
+        if (r.linked) { box.hidden = true; steamBusy = false; steamSync(); return; }
+        if (r.challengeUrl) draw(r.challengeUrl);
+        setTimeout(wait, 3000);
+      }).catch(function () { setTimeout(wait, 3000); });
+    };
+    setTimeout(wait, 3000);
+  }).catch(function () {
+    steamBusy = false;
+    steamSyncNote(L("Steam did not answer, try again.", "Steam n'a pas répondu, réessayer."), true);
+  });
+}
+
 /** Adds a game to the list of my games, or takes it off: the button on the image of the game. */
 function toggleMine(appid?: any) {
   var list = readMine();
@@ -120,6 +183,7 @@ function drawGames() {
   var shown = allGames().filter(function (g?: any) {
     if ((state.onlyVoted || state.device !== "all") && !deviceCounts(state.counts[g.appid])) return false;
     if (state.mine && !mineSet[g.appid]) return false;
+    if (state.onlyDemos && g.type !== "demo") return false;
     // The status a game shows (the colour of its badge, for the chosen device): only the games whose status is ticked, none that has no vote.
     var ticked = Object.keys(state.statuses).filter(function (k?: any) { return state.statuses[k]; });
     if (ticked.length) {
@@ -128,15 +192,15 @@ function drawGames() {
     }
     return !q || g.name.toLowerCase().indexOf(q) !== -1 || String(g.appid) === q;
   });
-  // The number follows every filter (search, device, status, only the voted); the list itself shows the first 200.
+  // The number follows every filter (search, device, status, only the voted) and is the number of lines in the list: none is left out.
   var gcount = document.getElementById("gcount");
   gcount.textContent = "· " + shown.length;
-  gcount.title = shown.length > 200 ? "The first 200 are listed" : "";
-  shown.slice(0, 200).forEach(function (g?: any) {
+  gcount.title = "";
+  shown.forEach(function (g?: any) {
     var n = deviceCounts(state.counts[g.appid]);
     var thumb = g.cover ? el("img", { src: g.cover, alt: "", loading: "lazy" }) : el("span");
     box.appendChild(el("button", { type: "button", class: "game", "aria-pressed": String(state.current && state.current.appid === g.appid), onclick: function () { state.current = g; state.view = "game"; drawGames(); loadVotes(); } }, [
-      thumb,
+      el("span", { class: "cover" }, [thumb, !state.mine && mineSet[g.appid] ? el("span", { class: "owned", title: L("In my games", "Dans mes jeux") }, [iconSvg(ICON_HANDLED, 11, "")]) : null]),
       el("span", { class: "t" }, [el("b", { text: g.name }), el("small", { text: g.extra ? (g.type || "not in the catalog") : (g.vr ? "VR" : "Flat") + (g.installable ? "" : L(" · soon", " · bientôt")) })]),
       state.incompat[g.appid] ? el("span", { class: "n n-fails", text: "✕", title: "Incompatible" }) : null,
       state.waiting[g.appid] ? el("span", { class: "wait", title: state.waiting[g.appid] + L(" report(s) to handle", " rapport(s) à traiter") }) : null,

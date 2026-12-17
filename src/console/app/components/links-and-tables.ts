@@ -119,17 +119,18 @@ function playerLink(hash?: any, label?: any, stacked?: any, nameOnly?: any) {
   return stacked ? el("div", { class: "player-cell" }, [el("span", {}, [discordIcon(), link]), el("small", { class: "muted pii", text: hash })]) : el("span", {}, [discordIcon(), link, el("small", { class: "muted pii", text: " " + hash })]);
 }
 
-/** The name of a game as a link that opens it in this console. A game that is not in the catalog is asked from Steam, and the link is written when the name comes. */
-function gameLink(appId?: any) {
+/** The name of a game as a link that opens it in this console. A game that is not in the catalog is asked from Steam, and the link is written when the name comes. With [pill] it is drawn as a pill with a page icon. */
+function gameLink(appId?: any, pill?: any) {
   var game = allGames().filter(function (g?: any) { return g.appid === appId; })[0];
   if (!game) {
     game = { appid: appId, name: "App " + appId, vr: false, installable: true, extra: true };
     state.extra[appId] = game;
     resolveName(game);
   }
-  var link = el("a", { class: "game-link", href: "/console/" + state.env + "/" + appId, text: game.name,
-    onclick: function (event?: any) { event.preventDefault(); state.current = game; state.view = "game"; drawGames(); loadVotes(); } });
-  if (game.pending) game.pending.then(function () { link.textContent = game.name; });
+  var name = el("span", { text: game.name });
+  var link = el("a", { class: pill ? "pill page-pill" : "game-link", href: "/console/" + state.env + "/" + appId,
+    onclick: function (event?: any) { event.preventDefault(); state.current = game; state.view = "game"; drawGames(); loadVotes(); } }, pill ? [gameportMark(16), name] : [name]);
+  if (game.pending) game.pending.then(function () { name.textContent = game.name; });
   return link;
 }
 
@@ -249,6 +250,15 @@ var ICON_DOWNLOAD = ["M12 4v11", "M7 11l5 5 5-5", "M5 20h14"];
 var ICON_TRASH = ["M4 7h16", "M9 7V4h6v3", "M6 7l1 13h10l1-13", "M10 11v6", "M14 11v6"];
 var ICON_HANDLED = ["M4 12.5l5 5L20 6.5"];
 var ICON_REOPEN = ["M3 12a9 9 0 109-9", "M3 4v5h5"];
+/** The GamePort "G", the same mark as the console header, small enough for a pill. */
+function gameportMark(size?: any) {
+  var svg = svgNode("svg", { viewBox: "0 0 512 512", width: String(size), height: String(size), "aria-hidden": "true", class: "ico gp-mark" });
+  svg.appendChild(svgNode("rect", { width: "512", height: "512", rx: "112", fill: "#222932" }));
+  svg.appendChild(svgNode("path", { d: "M348.2,173 A124,124 0 1 0 380,256 L272,256", fill: "none", stroke: "#F5F5F7", "stroke-width": "48", "stroke-linecap": "round", "stroke-linejoin": "round" }));
+  svg.appendChild(svgNode("path", { d: "M194,214 L194,298 Q194,312 206,305 L272,263 Q282,256 272,249 L206,207 Q194,200 194,214 Z", fill: "#F5F5F7", stroke: "#F5F5F7", "stroke-width": "8", "stroke-linejoin": "round" }));
+  return svg;
+}
+var ICON_DATABASE = ["M12 3c-3.9 0-7 1.3-7 3s3.1 3 7 3 7-1.3 7-3-3.1-3-7-3z", "M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6", "M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"];
 var ICON_FILTER = ["M3 5h18l-7 8v6l-4-2v-4z"];
 var ICON_PIN = ["M9 4h6l-1 6 3 3H7l3-3z", "M12 13v7"];
 var ICON_PLUS = ["M12 5v14", "M5 12h14"];

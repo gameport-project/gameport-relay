@@ -53,25 +53,30 @@ function setPrivate(on?: any) {
 }
 document.getElementById("privacy").addEventListener("click", function () { setPrivate(!document.documentElement.classList.contains("private")); });
 
+// The column of games sits under the banner, whose height changes when its buttons wrap on a narrow window.
+(function () {
+  var banner: any = document.querySelector(".banner");
+  var measure = function () { document.documentElement.style.setProperty("--banner-h", banner.offsetHeight + "px"); };
+  measure();
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(banner); else window.addEventListener("resize", measure);
+})();
 document.getElementById("brand").addEventListener("click", function (event?: any) { event.preventDefault(); showHome(); });
 document.getElementById("mine").addEventListener("click", function () {
-  // With no list yet the button opens it, rather than doing nothing.
-  if (!Object.keys(mineSet).length) { document.getElementById("mine-box").open = true; document.getElementById("mine-text").focus(); return; }
+  // With no list yet the button reads it from Steam, rather than doing nothing.
+  if (!Object.keys(mineSet).length) { steamSync(); return; }
   state.mine = !state.mine;
   this.setAttribute("aria-pressed", String(state.mine));
   drawGames();
 });
-var mineTimer = null;
-document.getElementById("mine-text").addEventListener("input", function () {
-  var text = this.value;
-  clearTimeout(mineTimer);
-  mineTimer = setTimeout(function () {
-    var ids = (text.match(/[0-9]{3,10}/g) || []).map(Number).filter(function (n?: any, i?: any, all?: any) { return all.indexOf(n) === i; });
-    setMine(ids, true);
-    drawGames();
-  }, 300);
+(function () {
+  setMine(readMine());
+  document.getElementById("steam-sync").addEventListener("click", steamSync);
+})();
+document.getElementById("demos").addEventListener("click", function () {
+  state.onlyDemos = !state.onlyDemos;
+  this.setAttribute("aria-pressed", String(state.onlyDemos));
+  drawGames();
 });
-(function () { setMine(readMine()); })();
 document.getElementById("only").addEventListener("click", function () {
   state.onlyVoted = !state.onlyVoted;
   this.setAttribute("aria-pressed", String(state.onlyVoted));
@@ -80,6 +85,7 @@ document.getElementById("only").addEventListener("click", function () {
 
 fetch(CATALOG).then(function (r?: any) { return r.json(); }).then(function (data?: any) {
   state.games = data.apps.slice().sort(function (a?: any, b?: any) { return a.name.localeCompare(b.name); });
+  drawMineCount(Object.keys(mineSet).length);
   // The address says what to open: /console/prod/1125240 a game in production, /console/test/reports or /reasons a page, ?voted only the games with votes.
   // The old addresses (#1125240/prod, #reports, #voted) still open the same thing, and are rewritten.
   var route = location.pathname.match(/^\/console\/(test|prod)(?:\/(\d+|reports|reasons|incompatible|notices|defaults|players|performance|player\/[0-9a-f]{12}|version\/\d{1,3}\.\d{1,3}\.\d{1,3}(?:-alpha\.\d{1,5})?|device\/[\w%.\-:]{1,80}))?\/?$/);

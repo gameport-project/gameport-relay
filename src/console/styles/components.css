@@ -6,7 +6,12 @@
 .btn.glass:hover { background:rgba(13,16,22,.75); }
 .btn.glass[aria-pressed="true"] { background:rgba(122,211,155,.24); border-color:#7ad39b; color:#c4f1d6; }
 .hero > .btn.glass { position:absolute; top:14px; right:14px; z-index:2; height:34px; }
-.mine-menu { width:300px; }
+.filter-row.mine-row { grid-template-columns:minmax(0, 1fr) 38px; align-items:start; }
+.mine-sync { display:flex; flex-direction:column; align-items:center; gap:10px; margin:12px 0 0; text-align:center; }
+.mine-sync:empty, .mine-sync:not(:has(#steam-sync-note:not(:empty), #steam-qr:not([hidden]))) { display:none; }
+.mine-row .steam-btn { margin-top:10px; border-radius:var(--r-control); color:#8fd0f5; background:rgba(27,159,214,.18); border:1px solid rgba(102,192,244,.5); height:38px; }
+.mine-sync .bad { color:#ff9d8a; }
+#steam-qr img { background:#fff; border-radius:8px; padding:4px; image-rendering:pixelated; }
 #mine-text { width:100%; min-height:110px; box-sizing:border-box; font:inherit; font-size:13px; color:inherit; background:rgba(255,255,255,.06); border:1px solid var(--line); border-radius:8px; padding:8px; resize:vertical; }
 .hero-price { margin-top:8px; font-size:13px; color:#c3cad6; }
 .hero-price small { color:var(--muted); font-size:12px; font-weight:600; }
@@ -45,9 +50,15 @@
 .hero > div { position:relative; padding:18px 20px; }
 .hero h2 { margin:0 0 4px; font-size:26px; letter-spacing:-.01em; }
 .hero .meta { color:#c3cad6; font-size:14px; }
-.related { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.related { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+.link-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.link-label { flex:none; width:104px; white-space:nowrap; color:#c3cad6; font-size:11.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
 .related a { color:var(--text); text-decoration:none; }
 .related a:hover { background:rgba(255,255,255,.18); }
+.related a.pill.steam { color:#8fd0f5; background:rgba(27,159,214,.18); border-color:rgba(102,192,244,.5); }
+.related a.pill.steam:hover { background:rgba(27,159,214,.3); }
+.related a.pill.steamdb { color:#a9c3de; background:rgba(88,130,180,.16); border-color:rgba(130,170,215,.38); }
+.related a.pill.steamdb:hover { background:rgba(88,130,180,.3); }
 .totals { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px; }
 .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; }
 .d-works { background:var(--answer-works); } .d-offline_only { background:var(--answer-offline); } .d-fails { background:var(--answer-fails); }

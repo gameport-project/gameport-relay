@@ -3,3 +3,6 @@ interface HTMLElement {
   value: any;
   open: any;
 }
+
+/** The QR code generator kept in app/vendor/qrcode.js (MIT). */
+declare var qrcode: any;

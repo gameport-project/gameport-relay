@@ -5,30 +5,31 @@ import tsBlankSpace from "ts-blank-space";
 
 const at = (path) => new URL(`../src/console/${path}`, import.meta.url);
 const text = (path) => readFileSync(at(path), "utf8");
-const styles = ["01-base.css", "02-components.css", "03-pages.css"];
-// In this order: the files are one script, each can use what the ones before it declare.
+const styles = ["base.css", "components.css", "pages.css"];
+// In this order, and only here: the files are one script, each can use what the ones before it declare.
 const scripts = [
-  "00-i18n.ts",
-  "core/01-dom.ts",
-  "pages/02-game-settings.ts",
-  "pages/03-incompatible.ts",
-  "pages/04-messages.ts",
-  "pages/05-reasons.ts",
-  "pages/06-games-list.ts",
-  "pages/07-game-price.ts",
-  "pages/08-game-controllers.ts",
-  "pages/09-game-votes.ts",
-  "pages/10-performance.ts",
-  "components/11-links-and-tables.ts",
-  "components/12-charts.ts",
-  "pages/13-version-and-device.ts",
-  "pages/14-home.ts",
-  "pages/15-player.ts",
-  "pages/16-players.ts",
-  "pages/17-reports.ts",
-  "pages/18-game.ts",
-  "components/19-answer-lines.ts",
-  "20-boot.ts",
+  "vendor/qrcode.js",
+  "i18n.ts",
+  "core/dom.ts",
+  "pages/game-settings.ts",
+  "pages/incompatible.ts",
+  "pages/messages.ts",
+  "pages/reasons.ts",
+  "pages/games-list.ts",
+  "pages/game-price.ts",
+  "pages/game-controllers.ts",
+  "pages/game-votes.ts",
+  "pages/performance.ts",
+  "components/links-and-tables.ts",
+  "components/charts.ts",
+  "pages/version-and-device.ts",
+  "pages/home.ts",
+  "pages/player.ts",
+  "pages/players.ts",
+  "pages/reports.ts",
+  "pages/game.ts",
+  "components/answer-lines.ts",
+  "boot.ts",
 ];
 // A TypeScript file is served with its types blanked out: what runs is the code as it is written.
 const read = (path) => (path.endsWith(".ts") ? tsBlankSpace(text(path)) : text(path));

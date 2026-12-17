@@ -24,28 +24,33 @@ function steamLogo() {
 
 /** The SteamDB page of an app, as a pill with a small database icon. */
 function steamdbLink(appId?: any, title?: any) {
-  var ns = "http://www.w3.org/2000/svg";
-  var svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("width", "14");
-  svg.setAttribute("height", "14");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", "2");
-  svg.setAttribute("stroke-linecap", "round");
-  svg.setAttribute("stroke-linejoin", "round");
-  var top = document.createElementNS(ns, "ellipse");
-  top.setAttribute("cx", "12"); top.setAttribute("cy", "6"); top.setAttribute("rx", "7"); top.setAttribute("ry", "3");
-  var middle = document.createElementNS(ns, "path");
-  middle.setAttribute("d", "M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6");
-  var bottom = document.createElementNS(ns, "path");
-  bottom.setAttribute("d", "M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6");
-  svg.appendChild(top); svg.appendChild(middle); svg.appendChild(bottom);
-  var link = el("a", { class: "pill", href: "https://steamdb.info/app/" + appId + "/", target: "_blank", rel: "noopener", title: title });
-  link.appendChild(svg);
+  var link = el("a", { class: "pill steamdb", href: "https://steamdb.info/app/" + appId + "/", target: "_blank", rel: "noopener", title: title }, [iconSvg(ICON_DATABASE, 14, "")]);
   link.appendChild(document.createTextNode("SteamDB"));
   return link;
+}
+
+/** The store page of an app, as a pill with the Steam logo and, once Steam has answered, the price: free, or what it costs and, on sale, the discount. */
+function steamLink(appId?: any, game?: any, skipFree?: any) {
+  var link = el("a", { class: "pill steam", href: "https://store.steampowered.com/app/" + appId, target: "_blank", rel: "noopener" }, [steamLogo()]);
+  link.appendChild(document.createTextNode("Steam"));
+  addPrice(link, appId, game, skipFree);
+  return link;
+}
+
+/** What each kind of app is called in the label of its row of links. */
+var APP_KINDS = { demo: ["Demo", "Démo"], playtest: ["Playtest", "Playtest"], beta: ["Beta", "Bêta"], application: ["App", "Appli"] };
+
+/**
+ * A row of links about one app: [label] says which app it is, then its page in this console (unless it is the page open), its Steam page and its SteamDB page. Every app the page
+ * speaks of (the game itself, its demos, the full game of a demo) is one such row, so the buttons never leave doubt about which app they are for. [game] is the page open: a price that
+ * arrives after the user left is not written.
+ */
+function appRow(label?: any, appId?: any, game?: any, skipFree?: any, here?: any) {
+  var row = el("div", { class: "link-row" }, [el("small", { class: "link-label", text: label })]);
+  if (!here) row.appendChild(gameLink(appId, true));
+  row.appendChild(steamLink(appId, game, skipFree));
+  row.appendChild(steamdbLink(appId, "SteamDB"));
+  return row;
 }
 
 function drawDetail() {
@@ -59,32 +64,13 @@ function drawDetail() {
   // On the image: the button of the list "My games", and the history of the price (in euros, for the developer).
   hero.appendChild(mineButton(g.appid));
   drawPrice(hero, g.appid, g);
-  // The demos of this game (apps of the catalog whose parent it is), or the game a demo belongs to: a link opens each in the console, another goes to Steam.
-  var demos = state.games.filter(function (d?: any) { return d.parent === g.appid && d.type === "demo"; });
-  var parentGame = g.parent ? state.games.filter(function (d?: any) { return d.appid === g.parent; })[0] : null;
-  var links = el("div", { class: "related" });
-  var steamLink = el("a", { class: "pill", href: "https://store.steampowered.com/app/" + g.appid, target: "_blank", rel: "noopener" });
-  steamLink.appendChild(steamLogo());
-  steamLink.appendChild(document.createTextNode("Steam"));
-  links.appendChild(steamLink);
-  // The price, as the store shows it, inside the button: free, or what it costs and, on sale, the discount. "Free" says nothing of a demo or a playtest.
-  addPrice(steamLink, g.appid, g, g.type === "demo" || g.type === "playtest");
-  links.appendChild(steamdbLink(g.appid, L("SteamDB: ", "SteamDB : ") + g.name));
-  {
-    demos.forEach(function (d?: any) {
-      links.appendChild(el("a", { class: "pill", href: "/console/" + state.env + "/" + d.appid, text: L("Demo: ", "Démo : ") + d.name }));
-      links.appendChild(el("a", { class: "pill", href: "https://store.steampowered.com/app/" + d.appid, target: "_blank", rel: "noopener", text: "Steam" }));
-    });
-    if (g.parent) {
-      // The full game of a demo or a playtest, on Steam, with its price.
-      var parentLink = el("a", { class: "pill", href: "https://store.steampowered.com/app/" + g.parent, target: "_blank", rel: "noopener", title: parentGame ? parentGame.name : "App " + g.parent });
-      parentLink.appendChild(steamLogo());
-      parentLink.appendChild(document.createTextNode("View game"));
-      links.appendChild(parentLink);
-      addPrice(parentLink, g.parent, g, false);
-      links.appendChild(steamdbLink(g.parent, "SteamDB: the full game"));
-    }
-  }
+  // One row of links for each app the page speaks of: this one, its demos (apps of the catalog whose parent it is), and the full game of a demo or a playtest. "Free" says nothing of a demo or a playtest.
+  var kind = APP_KINDS[g.type] || ["Game", "Jeu"];
+  var links = el("div", { class: "related" }, [appRow(L(kind[0], kind[1]), g.appid, g, g.type === "demo" || g.type === "playtest", true)]);
+  state.games.filter(function (d?: any) { return d.parent === g.appid && d.type === "demo"; }).forEach(function (d?: any) {
+    links.appendChild(appRow(L("Demo", "Démo"), d.appid, g, true, false));
+  });
+  if (g.parent) links.appendChild(appRow(L("Full game", "Jeu complet"), g.parent, g, false, false));
   hero.querySelector("div").appendChild(links);
   // Set through the style object: a style attribute would be refused by the page's policy.
   if (g.banner || g.header) hero.style.backgroundImage = "url('" + (g.banner || g.header) + "')";
@@ -207,7 +193,7 @@ function drawVoteList(box?: any, pick?: any, choose?: any) {
   var shown = state.votes.filter(function (v?: any) { return pick ? pickHolds(pick, v) : state.device === "all" || v.device === state.device; });
   if (pick) {
     var answer = MODEL_ANSWER_LABELS[pick.kind];
-    var what = [pick.name === null ? pick.device.charAt(0).toUpperCase() + pick.device.slice(1) : pick.name || W("Model unknown")].concat(answer ? [W(answer)] : []).join(" · ");
+    var what = [pick.name === null ? pick.device.charAt(0).toUpperCase() + pick.device.slice(1) : pick.name || W("Model not sent")].concat(answer ? [W(answer)] : []).join(" · ");
     box.appendChild(el("div", { class: "votes-pick" }, [
       el("span", { class: "chip", text: what + " · " + answersText(shown.length) }),
       textButton(ICON_REOPEN, "Show every answer", "", function () { choose(null); }),
@@ -280,7 +266,7 @@ function modelsCard(votes?: any, pick?: any, choose?: any) {
     var group = el("section", { class: "model-group" }, [line(d, null, own, el("h3", { text: d }), el("small", { class: "muted", text: N(own.length, "player", "players", "joueur", "joueurs") }))]);
     names.forEach(function (name?: any) {
       var list = byModel[name], tip = referencesTip(list), problems = issueTally(list);
-      var title = name ? deviceLink(list[0], name, tip, true) : el("span", { class: "muted", text: "Model unknown", tabindex: "0", "data-tip": tip });
+      var title = name ? deviceLink(list[0], name, tip, true) : el("span", { class: "muted", text: "Model not sent", tabindex: "0", "data-tip": tip });
       group.appendChild(line(d, name, list, title, problems.length ? issueCount(problems) : el("span", { class: "muted model-none", text: "No problem" })));
     });
     card.appendChild(group);

@@ -96,6 +96,49 @@ describe("who may come in", () => {
     }
   });
 
+  it("links a Steam account by a QR code, keeps only its token, reads every game it owns, and forgets it", async () => {
+    const realFetch = globalThis.fetch;
+    const account = "76561190000000001";
+    const refresh = `x.${Buffer.from(JSON.stringify({ sub: account })).toString("base64url")}.y`;
+    let scanned = false;
+    const seen = [];
+    globalThis.fetch = async (url, options) => {
+      const address = String(url);
+      seen.push([address, options?.headers?.cookie, options?.body?.toString()]);
+      if (address.endsWith("BeginAuthSessionViaQR/v1/")) return Response.json({ response: { client_id: "42", request_id: "req", challenge_url: "https://s.team/q/1/42" } });
+      if (address.endsWith("PollAuthSessionStatus/v1/")) return Response.json({ response: scanned ? { refresh_token: refresh } : { new_challenge_url: "https://s.team/q/1/43" } });
+      if (address === "https://login.steampowered.com/jwt/finalizelogin") return Response.json({ steamID: account, transfer_info: [{ url: "https://store.steampowered.com/login/settoken", params: { nonce: "n", auth: "a" } }] });
+      if (address === "https://store.steampowered.com/login/settoken") return new Response("{}", { headers: { "set-cookie": `steamLoginSecure=${account}%7C%7Caccess; Path=/; Secure` } });
+      if (address.startsWith("https://store.steampowered.com/dynamicstore/userdata/")) return Response.json({ rgOwnedApps: [220, 730, 220.5, -1], rgOwnedPackages: [7] });
+      if (address.startsWith("https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/")) return Response.json({ response: { games: [{ appid: 730 }, { appid: 5245340 }] } });
+      if (address.startsWith("https://api.steampowered.com/IFamilyGroupsService/GetFamilyGroupForUser/")) return Response.json({ response: { family_groupid: "9" } });
+      if (address.startsWith("https://api.steampowered.com/IFamilyGroupsService/GetSharedLibraryApps/") && address.includes("family_groupid=9")) return Response.json({ response: { apps: [{ appid: 10 }, { appid: 730 }] } });
+      if (address.startsWith("https://api.steampowered.com/IStoreBrowseService/GetItems/")) return Response.json({ response: { store_items: [{ id: 7, included_appids: [4000001] }] } });
+      return new Response(null, { status: 404 });
+    };
+    const post = (path, body = {}) => ask(path, { method: "POST", body: { env: "prod", ...body } });
+    try {
+      assert.deepEqual(await (await ask("/console/api/steam-link")).json(), { linked: false });
+      assert.equal((await post("/console/api/steam-owned")).status, 409);
+      const started = await (await post("/console/api/steam-link-start")).json();
+      assert.deepEqual(started, { challengeUrl: "https://s.team/q/1/42", clientId: "42", requestId: "req" });
+      assert.deepEqual(await (await post("/console/api/steam-link-poll", started)).json(), { linked: false, challengeUrl: "https://s.team/q/1/43" });
+      assert.equal((await post("/console/api/steam-link-poll", { clientId: "<x>", requestId: "r" })).status, 400);
+      scanned = true;
+      assert.deepEqual(await (await post("/console/api/steam-link-poll", started)).json(), { linked: true });
+      assert.deepEqual(db.prepare("SELECT refresh_token FROM steam_link").all().map((r) => r.refresh_token), [refresh]);
+      assert.deepEqual(await (await ask("/console/api/steam-link")).json(), { linked: true });
+      assert.deepEqual(await (await post("/console/api/steam-owned")).json(), { ids: [10, 220, 730, 4000001, 5245340] });
+      assert.ok(seen.some(([address, cookie]) => address.startsWith("https://store.steampowered.com/") && cookie === `steamLoginSecure=${account}%7C%7Caccess`));
+      assert.ok(seen.some(([address]) => address.includes("access_token=access") && address.includes(`steamid=${account}`)));
+      assert.equal((await ask("/console/api/steam-owned", { method: "POST", body: { env: "prod" }, page: false })).status, 403);
+      await post("/console/api/steam-link-remove");
+      assert.deepEqual(await (await ask("/console/api/steam-link")).json(), { linked: false });
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
   it("serves the page at an address that names the set and what is open, so a refresh comes back to the same place", async () => {
     for (const path of ["/console/test", "/console/prod", "/console/prod/", "/console/test/1125240", "/console/prod/reports", "/console/test/reasons", "/console/prod/incompatible"]) {
       const response = await ask(path);

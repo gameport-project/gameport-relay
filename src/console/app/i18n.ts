@@ -11,7 +11,7 @@ var FR = {
   "GamePort console": "Console GamePort", "Environment": "Environnement", "Pages": "Pages", "Language": "Langue", "Period": "Période",
   "Search a game": "Rechercher un jeu", "Device": "Appareil", "Status of the games": "Statut des jeux", "Games": "Jeux",
   "Home": "Accueil", "Reports": "Rapports", "What is new": "Nouveautés", "Incompatibility reasons": "Raisons d'incompatibilité", "Game settings": "Réglages des jeux",
-  "Only games with votes": "Seulement les jeux avec des votes", "Pick a game.": "Choisir un jeu.", "All devices": "Tous les appareils", "All statuses": "Tous les statuts",
+  "Only games with votes": "Seulement les jeux avec des votes", "All demos": "Voir toutes les démos", "In my games": "Dans mes jeux", "Pick a game.": "Choisir un jeu.", "All devices": "Tous les appareils", "All statuses": "Tous les statuts",
   "Works": "Marche", "Offline only": "Hors ligne seulement", "Does not work": "Ne marche pas", "Works offline only": "Marche hors ligne seulement",
   "Work": "Marchent", "Work offline only": "Marchent hors ligne seulement", "Do not work": "Ne marchent pas", "No vote": "Aucun vote", "no vote": "aucun vote",
   "Passthrough": "Passthrough", "Saved": "Enregistré", "Removed": "Retiré", "Deleted": "Supprimé", "Edit": "Modifier", "Delete": "Supprimer", "Remove": "Retirer", "Save": "Enregistrer",
@@ -74,7 +74,7 @@ var FR = {
   "The name stays in the relay's database and in this console. The app and the site never see it.": "Le nom reste dans la base du relais et dans cette console. L'app et le site ne le voient jamais.",
   "No answer from this player.": "Aucune réponse de ce joueur.", "No report from this player.": "Aucun rapport de ce joueur.", "No new vote.": "Aucun nouveau vote.",
   "New votes": "Nouveaux votes", "Games that came to Android": "Jeux arrivés sur Android", "Yesterday": "Hier", "No game.": "Aucun jeu.", "No report.": "Aucun rapport.", "Free": "Gratuit", "SteamDB": "SteamDB",
-  "View game": "Voir le jeu", "SteamDB: the full game": "SteamDB : le jeu complet", "Model unknown": "Modèle inconnu", "Show these answers": "Afficher ces réponses", "Show every answer": "Afficher toutes les réponses", "No problem": "Aucun problème", "No vote counted": "Aucun vote compté", "GamePort version": "Version de GamePort",
+  "Model not sent": "Modèle non envoyé", "Sync from Steam": "Synchroniser avec Steam", "Show these answers": "Afficher ces réponses", "Show every answer": "Afficher toutes les réponses", "No problem": "Aucun problème", "No vote counted": "Aucun vote compté", "GamePort version": "Version de GamePort",
   "GamePort version (empty: the newest release)": "Version de GamePort, facultatif", "Problems: none": "Problèmes : aucun", "Add a vote": "Ajouter un vote", "Vote added": "Vote ajouté", "New vote (to try the console)": "Nouveau vote (pour essayer la console)",
   "The version: letters, digits, dots, dashes only": "La version : lettres, chiffres, points, tirets seulement", "Reports of this game": "Rapports de ce jeu",
   "No vote for this game on this device.": "Aucun vote pour ce jeu sur cet appareil.", "No vote for this game.": "Aucun vote pour ce jeu.",
@@ -176,5 +176,5 @@ window.confirm = function (text?: any) { return nativeConfirm.call(window, LANG 
 var CATALOG = "https://raw.githubusercontent.com/gameport-project/gameport-catalog/main/v1/catalog.json";
 var DEVICES = ["quest", "pico", "phone", "tablet", "other"];
 var VERDICTS = { works: "Works", offline_only: "Offline only", fails: "Does not work" };
-var state: any = { env: "test", games: [], current: null, votes: [], counts: {}, onlyVoted: false, mine: false, incompat: {}, reasons: [], view: "", playerId: null, statuses: {}, defaults: {}, defaultRows: [], workarounds: [], workaroundGames: [], extra: {}, unhandled: 0, waiting: {}, device: "all", ready: false };
+var state: any = { env: "test", games: [], current: null, votes: [], counts: {}, onlyVoted: false, onlyDemos: false, mine: false, incompat: {}, reasons: [], view: "", playerId: null, statuses: {}, defaults: {}, defaultRows: [], workarounds: [], workaroundGames: [], extra: {}, unhandled: 0, waiting: {}, device: "all", ready: false };
 
