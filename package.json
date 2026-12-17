@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --experimental-sqlite --no-warnings --test worker.test.js console.test.js turns.test.js device_names.test.js changes.test.js"
+    "build": "node scripts/build_console.mjs",
+    "pretest": "node scripts/build_console.mjs",
+    "test": "node --experimental-sqlite --no-warnings --test worker.test.js console.test.js turns.test.js device_names.test.js changes.test.js stats.test.js"
   }
 }

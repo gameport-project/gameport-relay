@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>GamePort console</title>
+<style nonce="__GP_NONCE__">
+/*__GP_STYLES__*/
+</style>
+</head>
+<body class="test">
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+  <linearGradient id="g-works" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ee7b0"/><stop offset="1" stop-color="#37a972"/></linearGradient>
+  <linearGradient id="g-offline" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8cd75"/><stop offset="1" stop-color="#dc9a2f"/></linearGradient>
+  <linearGradient id="g-fails" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fa9494"/><stop offset="1" stop-color="#dc5252"/></linearGradient>
+  <linearGradient id="g-accent" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa8ff"/><stop offset="1" stop-color="#5865f2"/></linearGradient>
+</defs></svg>
+<div class="banner" id="banner">
+  <a class="brand" id="brand" href="/console" aria-label="GamePort console">
+    <svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#222932"/><path d="M348.2,173 A124,124 0 1 0 380,256 L272,256" fill="none" stroke="#F5F5F7" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(-12)"><path d="M206,214 L206,298 Q206,312 218,305 L284,263 Q294,256 284,249 L218,207 Q206,200 206,214 Z" fill="#F5F5F7" stroke="#F5F5F7" stroke-width="8" stroke-linejoin="round"/></g></svg>
+  </a>
+  <div class="switch" role="group" aria-label="Environment">
+    <button type="button" id="b-test" aria-pressed="true">TEST</button>
+    <button type="button" id="b-prod" aria-pressed="false">PRODUCTION</button>
+  </div>
+  <nav class="pages" aria-label="Pages">
+    <a class="banner-btn" id="latest" href="/console/test/reports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg>Reports<span class="badge" id="latest-count" hidden></span></a>
+    <a class="banner-btn" id="players" href="/console/test/players"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 2 4.5 5"/></svg>Players</a>
+    <a class="banner-btn" id="incompatible" href="/console/test/incompatible"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Incompatible games</a>
+    <a class="banner-btn" id="performance" href="/console/test/performance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1116 0"/><path d="M12 17l4-5"/></svg>Performance</a>
+    <a class="banner-btn" id="notices" href="/console/test/notices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Messages on a game</a>
+    <a class="banner-btn" id="defaults" href="/console/test/defaults"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Game settings</a>
+  </nav>
+  <button type="button" id="privacy" class="privacy" aria-pressed="false" aria-label="Hide private data" title="Hide private data">
+    <svg class="eye-open" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+    <svg class="eye-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.8M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>
+  </button>
+  <div class="seg-fine lang-pick" id="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="fr" aria-pressed="false">FR</button>
+    <button type="button" data-lang="en" aria-pressed="false">EN</button>
+  </div>
+</div>
+<main>
+  <section class="panel">
+    <h2>Games <small class="muted" id="gcount"></small></h2>
+    <input type="search" id="q" placeholder="Search a game" autocomplete="off" aria-label="Search a game">
+    <div class="filter-row">
+      <select id="device" class="device-filter" aria-label="Device"><option value="all">All devices</option></select>
+      <details class="sbox" id="status"><summary id="status-label" aria-label="Status of the games">All statuses</summary><div class="sbox-menu" id="status-menu"></div></details>
+    </div>
+    <button type="button" class="btn block" id="only" aria-pressed="false">Only games with votes</button>
+    <div class="filter-row mine-row">
+      <button type="button" class="btn block" id="mine" aria-pressed="false">My games <span id="mine-count"></span></button>
+      <details class="sbox" id="mine-box"><summary aria-label="List of my games">My list</summary><div class="sbox-menu mine-menu"><textarea id="mine-text" rows="6" placeholder="App ids of my games, separated by spaces, commas or lines. The list is kept as soon as it is pasted." aria-label="App ids of my games"></textarea></div></details>
+    </div>
+    <div class="games" id="games"></div>
+  </section>
+  <section class="panel" id="detail"><p class="muted">Pick a game.</p></section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script nonce="__GP_NONCE__">
+/*__GP_SCRIPT__*/
+</script>
+</body>
+</html>

@@ -1,0 +1,176 @@
+function loadCounts() {
+  var path = state.env === "prod" ? "/summary" : "/test/summary";
+  // Never from the browser's memory: the summary is kept five minutes for the public, and a vote just changed has to show at once.
+  return fetch(path, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : { games: [] }; }).then(function (data) {
+    state.counts = {};
+    (data.games || []).forEach(function (g) { state.counts[g.appId] = { total: g.works + g.offlineOnly + g.fails, works: g.works, offline_only: g.offlineOnly, fails: g.fails, devices: g.devices || {} }; });
+    // The votes of an app that is not in the catalog (a demo, a game without an Android version) still have to be reachable: the name comes from Steam.
+    Object.keys(state.counts).forEach(function (id) {
+      var n = Number(id);
+      if (state.games.some(function (g) { return g.appid === n; }) || state.extra[n]) return;
+      state.extra[n] = { appid: n, name: "App " + n, vr: false, installable: true, extra: true };
+      resolveName(state.extra[n]);
+    });
+    drawDeviceOptions();
+  }).catch(function () { state.counts = {}; drawDeviceOptions(); });
+}
+
+/** The votes of a game for the device chosen in the filter (all of them for "All devices"), or null when there is none. */
+function deviceCounts(c) {
+  if (!c || !c.total) return null;
+  if (state.device === "all") return c;
+  var d = c.devices && c.devices[state.device];
+  if (!d) return null;
+  var total = d.works + d.offlineOnly + d.fails;
+  return total ? { total: total, works: d.works, offline_only: d.offlineOnly, fails: d.fails } : null;
+}
+
+/** The filter lists "All devices" and each device that has at least one vote in this set; a choice that has no vote any more goes back to all. */
+function drawDeviceOptions() {
+  var select = document.getElementById("device");
+  var present = {};
+  Object.keys(state.counts).forEach(function (id) {
+    var devices = state.counts[id].devices || {};
+    Object.keys(devices).forEach(function (d) { var v = devices[d]; if (v.works + v.offlineOnly + v.fails > 0) present[d] = true; });
+  });
+  if (state.device !== "all" && !present[state.device]) state.device = "all";
+  select.textContent = "";
+  select.appendChild(el("option", { value: "all", text: "All devices" }));
+  DEVICES.forEach(function (d) { if (present[d]) select.appendChild(el("option", { value: d, text: d.charAt(0).toUpperCase() + d.slice(1) })); });
+  select.value = state.device;
+}
+
+/** Asks the relay for the name Steam gives an app, and puts it in the game and everywhere the game is shown. */
+function resolveName(game) {
+  game.pending = call("/console/api/app?id=" + game.appid).then(function (info) {
+    if (info.name) { game.name = info.name; game.type = info.type; game.why = null; } else if (info.why) game.why = info.why;
+    if (info.image) game.banner = info.image;
+    drawGames();
+    if (state.current && state.current.appid === game.appid && state.view !== "reports") drawDetail();
+    return game;
+  }).catch(function () { return game; });
+  return game.pending;
+}
+
+function allGames() {
+  return state.games.concat(Object.keys(state.extra).map(function (id) { return state.extra[id]; })).sort(function (a, b) { return a.name.localeCompare(b.name); });
+}
+
+/** How many reports wait in this set, and for which games: the badge of the button and the dots of the list. */
+function loadWaiting() {
+  return call("/console/api/reports?env=" + state.env + "&limit=1").then(function (data) {
+    state.unhandled = data.unhandled;
+    state.waiting = {};
+    Object.keys(data.waiting || {}).forEach(function (id) { state.waiting[Number(id)] = data.waiting[id]; });
+    var badge = document.getElementById("latest-count");
+    badge.textContent = String(state.unhandled);
+    badge.hidden = !state.unhandled;
+    drawGames();
+  }).catch(function () {});
+}
+
+/** The answer most votes of a game give: the colour of its badge. When two answers are equal, the more careful one wins. */
+function majority(c) {
+  if (c.fails >= c.works && c.fails >= c.offline_only) return "fails";
+  if (c.offline_only >= c.works) return "offline_only";
+  return "works";
+}
+
+/** The address says the set and what is open (/console/prod/1125240, /console/test/reports): a refresh, a copied link or a bookmark comes back to the same place. */
+function syncUrl() {
+  document.body.setAttribute("data-view", state.view || "");
+  if (!state.ready) return;
+  var tail = state.view === "player" && state.playerId ? "/player/" + state.playerId : state.view === "group" && state.groupKind ? "/" + state.groupKind + "/" + encodeURIComponent(state.groupValue) : state.view === "game" && state.current ? "/" + state.current.appid : state.view === "reports" || state.view === "reasons" || state.view === "incompatible" || state.view === "notices" || state.view === "defaults" || state.view === "players" || state.view === "performance" ? "/" + state.view : "";
+  var path = "/console/" + state.env + tail + (state.onlyVoted ? "?voted" : "");
+  if (location.pathname + location.search !== path) history.pushState(null, "", path);
+}
+
+/** The games the developer owns, kept in this browser only (never sent anywhere, never in the repository): the app ids pasted in the list, for the filter "My games". */
+var MINE_KEY = "gp-console-my-games";
+var mineSet = {};
+function readMine() {
+  try { var raw = JSON.parse(localStorage.getItem(MINE_KEY) || "[]"); return Array.isArray(raw) ? raw.filter(function (n) { return Number.isInteger(n) && n > 0; }) : []; } catch (e) { return []; }
+}
+/** Keeps [list] as the list of my games; [keepText] leaves the box as typed (the list is kept while it is being pasted). */
+function setMine(list, keepText) {
+  mineSet = {};
+  list.forEach(function (n) { mineSet[n] = true; });
+  try { localStorage.setItem(MINE_KEY, JSON.stringify(list)); } catch (e) {}
+  document.getElementById("mine-count").textContent = list.length ? "(" + list.length + ")" : "";
+  if (!keepText) document.getElementById("mine-text").value = list.join(" ");
+  if (!list.length && state.mine) { state.mine = false; document.getElementById("mine").setAttribute("aria-pressed", "false"); }
+}
+/** Adds a game to the list of my games, or takes it off: the button on the image of the game. */
+function toggleMine(appid) {
+  var list = readMine();
+  var at = list.indexOf(appid);
+  if (at === -1) list.push(appid); else list.splice(at, 1);
+  setMine(list);
+  if (state.mine) drawGames();
+}
+function drawGames() {
+  syncUrl();
+  var q = document.getElementById("q").value.trim().toLowerCase();
+  if (/^\d{1,10}$/.test(q) && Number(q) >= 1 && Number(q) <= 2000000000 && !allGames().some(function (g) { return g.appid === Number(q); })) {
+    state.extra[Number(q)] = { appid: Number(q), name: "App " + q, vr: false, installable: true, extra: true };
+    resolveName(state.extra[Number(q)]);
+  }
+  var box = document.getElementById("games");
+  box.textContent = "";
+  var shown = allGames().filter(function (g) {
+    if ((state.onlyVoted || state.device !== "all") && !deviceCounts(state.counts[g.appid])) return false;
+    if (state.mine && !mineSet[g.appid]) return false;
+    // The status a game shows (the colour of its badge, for the chosen device): only the games whose status is ticked, none that has no vote.
+    var ticked = Object.keys(state.statuses).filter(function (k) { return state.statuses[k]; });
+    if (ticked.length) {
+      var own = deviceCounts(state.counts[g.appid]);
+      if (!own || ticked.indexOf(majority(own)) === -1) return false;
+    }
+    return !q || g.name.toLowerCase().indexOf(q) !== -1 || String(g.appid) === q;
+  });
+  // The number follows every filter (search, device, status, only the voted); the list itself shows the first 200.
+  var gcount = document.getElementById("gcount");
+  gcount.textContent = "· " + shown.length;
+  gcount.title = shown.length > 200 ? "The first 200 are listed" : "";
+  shown.slice(0, 200).forEach(function (g) {
+    var n = deviceCounts(state.counts[g.appid]);
+    var thumb = g.cover ? el("img", { src: g.cover, alt: "", loading: "lazy" }) : el("span");
+    box.appendChild(el("button", { type: "button", class: "game", "aria-pressed": String(state.current && state.current.appid === g.appid), onclick: function () { state.current = g; state.view = "game"; drawGames(); loadVotes(); } }, [
+      thumb,
+      el("span", { class: "t" }, [el("b", { text: g.name }), el("small", { text: g.extra ? (g.type || "not in the catalog") : (g.vr ? "VR" : "Flat") + (g.installable ? "" : " · soon") })]),
+      state.incompat[g.appid] ? el("span", { class: "n n-fails", text: "✕", title: "Incompatible" }) : null,
+      state.waiting[g.appid] ? el("span", { class: "wait", title: state.waiting[g.appid] + " report(s) to handle" }) : null,
+      n ? el("span", { class: "n n-" + majority(n), text: String(n.total) }) : null,
+    ]));
+  });
+}
+
+/** The newest release of GamePort, asked of the relay once a day and kept in this browser (one per environment), to fill in the version of a vote added by hand. */
+function loadNewestRelease() {
+  var key = "gp-console-newest-release-" + state.env;
+  var today = new Date().toISOString().slice(0, 10);
+  try {
+    var kept = JSON.parse(localStorage.getItem(key) || "null");
+    if (kept && kept.day === today && kept.version) return Promise.resolve(kept.version);
+  } catch (e) { /* asked again */ }
+  return call("/console/api/newest-release?env=" + state.env).then(function (data) {
+    try { if (data.version) localStorage.setItem(key, JSON.stringify({ day: today, version: data.version })); } catch (e) { /* not kept */ }
+    return data.version;
+  });
+}
+
+/** The button on the image of a game: adds it to the list "My games", or takes it off. */
+function mineButton(appid) {
+  var button = el("button", { type: "button", class: "btn glass" });
+  var paint = function () {
+    var on = !!mineSet[appid];
+    button.setAttribute("aria-pressed", String(on));
+    button.textContent = on ? "In my list" : "Add to my list";
+  };
+  button.addEventListener("click", function () { toggleMine(appid); paint(); });
+  paint();
+  return button;
+}
+
+/** The history of the price of a game, in euros, from the catalog repository like in the app: on the image, what it is worth now, the price curve, and the lowest price with its day. */
+var PRICES = CATALOG.replace("catalog.json", "prices");

@@ -1,0 +1,34 @@
+function loadVotes() {
+  call("/console/api/votes?env=" + state.env + "&appId=" + state.current.appid).then(function (data) {
+    state.votes = data.votes;
+    state.synth = data.synth;
+    state.launches = data.launches || [];
+    state.deviceChoices = data.deviceChoices || [];
+    drawDetail();
+  }).catch(function (e) { toast(e.message, true); });
+}
+
+function select(options, value, labels) {
+  var node = el("select");
+  options.forEach(function (o) { node.appendChild(el("option", { value: o, text: labels ? labels[o] : o })); });
+  node.value = value;
+  return node;
+}
+
+function size(bytes) { return bytes < 1024 ? bytes + " B" : Math.round(bytes / 1024) + " KB"; }
+
+var ANSWERS = { works: "Works", offline_only: "Works offline only", fails: "Does not work" };
+
+/** What became of the report the app sent just before an answer, in the colour of what it means: nothing for an answer that has no state (it worked, or an older app). */
+var REPORT_STATES = { sent: ["Report sent", "v-works", "The relay has the report"], waiting: ["Report waiting", "v-offline_only", "Kept on the device: no network, or the relay was busy"], refused: ["Report refused", "v-fails", "The relay would not take the report"], none: ["No report", "v-none", "None was made: the game is not installed, or the report is too large"] };
+function reportPill(state) {
+  var info = REPORT_STATES[state];
+  return info ? el("span", { class: "pill " + info[1], text: info[0], title: info[2] }) : document.createTextNode("");
+}
+
+var ICON_GAUGE = ["M4 17a8 8 0 1116 0", "M12 17l4-5", "M12 17h.01"];
+var ICON_IMAGE = ["M3 5h18v14H3z", "M3 16l5-5 4 4 3-3 6 6"];
+var ICON_CHIP = ["M7 7h10v10H7z", "M9 3v4", "M15 3v4", "M9 17v4", "M15 17v4", "M3 9h4", "M3 15h4", "M17 9h4", "M17 15h4"];
+var ICON_CLOCK = ["M12 3a9 9 0 100 18 9 9 0 000-18", "M12 7v5l3 2"];
+var ICON_HEADSET = ["M4 9c0-1 1-2 2-2h12c1 0 2 1 2 2v6c0 1-1 2-2 2h-3l-2-3h-2l-2 3H6c-1 0-2-1-2-2z"];
+

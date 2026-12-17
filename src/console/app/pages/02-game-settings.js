@@ -1,0 +1,241 @@
+function loadIncompatible() {
+  return call("/console/api/incompatible?env=" + state.env).then(function (data) {
+    state.incompat = {};
+    // A game has a line for each reason, each with its own devices.
+    data.games.forEach(function (g) { (state.incompat[g.appId] = state.incompat[g.appId] || []).push(g); });
+    state.reasons = data.reasons;
+    drawGames();
+    if (state.view === "reasons") drawReasons();
+    else if (state.view === "incompatible") drawIncompatibleList();
+    else if (state.current && state.view === "game") drawIncompatible();
+  }).catch(function () { state.incompat = {}; state.reasons = []; });
+}
+
+/** What the developer tells the app about each game, for this set: read again after each change, and drawn where it is open. */
+function loadDefaults() {
+  // The workarounds are read apart: a database without their tables still shows the other settings.
+  var workarounds = call("/console/api/workarounds?env=" + state.env).catch(function () { return { workarounds: [], games: [] }; });
+  return Promise.all([call("/console/api/game-defaults?env=" + state.env), workarounds]).then(function (answers) {
+    var data = answers[0];
+    state.workarounds = answers[1].workarounds;
+    state.workaroundGames = answers[1].games;
+    state.defaultRows = data.games;
+    state.defaults = {};
+    data.games.forEach(function (row) { (state.defaults[row.appId] = state.defaults[row.appId] || {})[row.setting] = row.value; });
+    if (state.view === "defaults") drawDefaults();
+    else if (state.current && state.view === "game") { drawGameDefaults(); drawControllers(); }
+  }).catch(function () { state.defaults = {}; state.defaultRows = []; });
+}
+
+/** The arguments of a game as they are shown: the line itself, or the words for none, for a text the player typed (never sent) and for what is not known. */
+function launchText(args) {
+  return args === null || args === undefined ? "unknown" : args === "" ? "no argument" : args === "custom" ? "custom arguments" : args;
+}
+
+var LAUNCH_SOURCES = { player: "Chosen by the player", list: "From GamePort's list", steam: "From Steam's launch options", none: "No argument was given" };
+
+/** The arguments a vote was cast with, as a short pill, where they came from in its tooltip. Nothing for a vote that does not say. */
+function launchPill(launch) {
+  return launch ? el("span", { class: "pill launch", text: launchText(launch.args), title: LAUNCH_SOURCES[launch.source] || "" }) : document.createTextNode("");
+}
+
+/** The answers of the open game by the arguments they were given with, for the device picked: how many work, work offline only and do not work. Nothing when no answer ever said its arguments. */
+function launchCard(entries) {
+  var rows = {};
+  (entries || []).forEach(function (e) {
+    if (state.device !== "all" && e.device !== state.device) return;
+    var key = JSON.stringify(e.args);
+    var row = rows[key] || (rows[key] = { args: e.args, works: 0, offline_only: 0, fails: 0 });
+    row[e.verdict]++;
+  });
+  var total = function (r) { return r.works + r.offline_only + r.fails; };
+  var list = Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (a, b) { return (a.args === null) - (b.args === null) || total(b) - total(a); });
+  if (!list.some(function (r) { return r.args !== null; })) return document.createTextNode("");
+  var table = el("table", {}, [el("thead", {}, [el("tr", {}, ["Arguments", "Works", "Offline only", "Does not work"].map(function (h) { return el("th", { text: h }); }))])]);
+  var body = el("tbody");
+  list.forEach(function (r) {
+    body.appendChild(el("tr", {}, [el("td", {}, [el("span", { class: "pill launch", text: launchText(r.args) })])].concat(["works", "offline_only", "fails"].map(function (verdict) {
+      return el("td", {}, [el("span", { class: "count" + (r[verdict] ? "" : " zero") }, [el("span", { class: "dot d-" + verdict }), document.createTextNode(String(r[verdict]))])]);
+    }))));
+  });
+  table.appendChild(body);
+  return card("Launch arguments", [el("p", { class: "muted", text: "A player counts once for each set of arguments they answered with." }), el("div", { class: "scroll" }, [table])]);
+}
+
+/** The field of the arguments the app is told to start the open game with: a text, "no argument at all", or nothing (taken away). */
+function launchDefault(g) {
+  var value = (state.defaults[g.appid] || {}).launch_args;
+  var input = el("input", { type: "text", class: "field", "aria-label": "Launch arguments", placeholder: "-vrmode oculus", maxlength: "120", autocomplete: "off", spellcheck: "false" });
+  input.value = value || "";
+  var write = function (wanted, question) {
+    if (!confirmWrite(question + ". The app reads it again within about 10 minutes, when GamePort or a game page opens.")) return;
+    call("/console/api/game-default-set", { appId: g.appid, setting: "launch_args", value: wanted }).then(function () { toast(wanted === null ? "Removed" : "Saved"); loadDefaults(); }).catch(function (e) { toast(e.message, true); });
+  };
+  var save = textButton(ICON_HANDLED, "Save", "", function () {
+    var typed = input.value.trim();
+    if (!typed) { toast("Type arguments, or use No argument.", true); return; }
+    write(typed, "Give " + g.name + " these launch arguments: " + typed);
+  });
+  var none = textButton(ICON_NONE, "No argument", "", function () { write("", "Start " + g.name + " with no argument at all"); });
+  var remove = value === undefined ? null : textButton(ICON_TRASH, "Remove", "danger", function () { write(null, "Remove the launch arguments of " + g.name); });
+  return el("div", { class: "launch-default" }, [
+    el("div", { class: "tgl-row" }, [el("span", {}, [document.createTextNode("Launch arguments"), el("small", { class: "muted", text: "Only for VR games on headsets, unless the player chose otherwise" })]), value === undefined ? null : el("span", { class: "pill launch", text: launchText(value) })]),
+    el("div", { class: "launch-edit" }, [input, save, none, remove]),
+  ]);
+}
+
+/** The controls the app can be told to give a game where the player left them on automatic, as the words the setting takes. */
+var CONTROL_WORDS = { frame: "Steam Frame", touch: "Quest" };
+
+/** The choice of the controls of the open game: automatic (nothing is told), or one of the words. */
+function controlsDefault(g) {
+  var value = (state.defaults[g.appid] || {}).controls || "";
+  var labels = Object.assign({ "": "Automatic" }, CONTROL_WORDS);
+  var choice = select(Object.keys(labels), value, labels);
+  choice.className = "field";
+  choice.setAttribute("aria-label", "Controls");
+  choice.addEventListener("change", function () {
+    var wanted = choice.value;
+    if (!confirmWrite("Controls of " + g.name + ": " + labels[wanted] + ". The app reads it again within about 10 minutes, when GamePort or a game page opens.")) { choice.value = value; return; }
+    choice.disabled = true;
+    call("/console/api/game-default-set", { appId: g.appid, setting: "controls", value: wanted || null }).then(function () { toast("Saved"); loadDefaults(); }).catch(function (e) { choice.value = value; choice.disabled = false; toast(e.message, true); });
+  });
+  return el("label", { class: "tgl-row" }, [el("span", {}, [document.createTextNode("Controls"), el("small", { class: "muted", text: "Given by the app, unless the player chose otherwise" })]), choice]);
+}
+
+/** Names the mapping the app gives a game on one family of device, or takes it away. The app gives that family the Steam Frame's controls with it, as mappings only exist there. */
+function writeMapping(appId, name, family, value, words) {
+  var device = family === "quest" ? "Quest" : "Pico";
+  var also = value ? L(" On " + device + ", the game is also given the Steam Frame's controls.", " Sur " + device + ", le jeu reçoit aussi les contrôles Steam Frame.") : "";
+  if (!confirmWrite(L("Default mapping of ", "Mapping par défaut de ") + name + " (" + device + ") : " + words + "." + also)) return Promise.resolve(false);
+  return call("/console/api/game-default-set", { appId: appId, setting: "mapping_" + family, value: value }).then(function () { toast("Saved"); loadDefaults(); return true; }).catch(function (e) { toast(e.message, true); return false; });
+}
+
+/** The choice of the default mapping of the open game for one family: none, a ready-made preset, or the one of the players named from the list of mappings. */
+function mappingDefault(g, family) {
+  var value = (state.defaults[g.appid] || {})["mapping_" + family] || "";
+  var labels = { "": "Automatic", faces: PRESET_NAMES.faces, dpad_vertical: PRESET_NAMES.dpad_vertical, dpad_horizontal: PRESET_NAMES.dpad_horizontal };
+  if (value && !labels[value]) labels[value] = "A mapping of the players";
+  var choice = select(Object.keys(labels), value, labels);
+  choice.className = "field";
+  choice.addEventListener("change", function () {
+    writeMapping(g.appid, g.name, family, choice.value || null, labels[choice.value]).then(function (done) { if (!done) choice.value = value; });
+  });
+  var title = family === "quest" ? "Default mapping on Quest" : "Default mapping on Pico";
+  return el("label", { class: "tgl-row" }, [el("span", {}, [el("span", { text: title }), el("small", { class: "muted", text: "Given by the app, unless the player chose otherwise" })]), choice]);
+}
+
+/** The block of the open game that says what the app is told about it: that the game declares the headset's passthrough, the controls to give it and the arguments to start it with. The app applies them where the player did not choose. */
+function drawGameDefaults() {
+  var g = state.current;
+  var holder = document.getElementById("game-defaults");
+  if (!holder) return;
+  var before = holder.querySelector("details");
+  var wasOpen = !!before && before.open;
+  holder.textContent = "";
+  var on = (state.defaults[g.appid] || {}).passthrough === "on";
+  // A switch at the right of its name: on, the app declares the passthrough for this game; a change is asked for in production and written at once.
+  var toggle = el("input", { type: "checkbox", class: "tgl", role: "switch", "aria-label": "Passthrough" });
+  toggle.checked = on;
+  toggle.addEventListener("change", function () {
+    var wanted = toggle.checked;
+    if (!confirmWrite((wanted ? "Declare the passthrough for " : "Stop declaring the passthrough for ") + g.name + ". The app reads it again within about 10 minutes, when GamePort or a game page opens.")) { toggle.checked = !wanted; return; }
+    toggle.disabled = true;
+    call("/console/api/game-default-set", { appId: g.appid, setting: "passthrough", value: wanted ? "on" : null }).then(function () { toast("Saved"); loadDefaults(); }).catch(function (e) { toggle.checked = !wanted; toggle.disabled = false; toast(e.message, true); });
+  });
+  // Folded like the blocks around it, with the line saying where the game stands; it stays open after a change, so the result is seen.
+  var mine = state.defaults[g.appid] || {};
+  var told = [on ? "passthrough declared" : null, state.workaroundGames.some(function (w) { return w.appId === g.appid; }) ? "workarounds" : null, mine.controls ? "controls" : null, mine.mapping_quest ? "Default mapping on Quest" : null, mine.mapping_pico ? "Default mapping on Pico" : null, mine.launch_args === undefined ? null : "launch arguments"].filter(Boolean);
+  var box = el("details", { class: "incompat" }, [
+    // Each word is its own node, so each is translated whatever the others are.
+    el("summary", {}, [el("span", { text: "Settings sent to the app:" })].concat((told.length ? told : ["none"]).map(function (word) { return el("span", { class: "chip", text: word }); }))),
+    el("div", { class: "add stack" }, [
+      el("label", { class: "tgl-row" }, [el("span", {}, [document.createTextNode("Passthrough"), el("small", { class: "muted", text: "Declared by the app, unless the player chose otherwise" })]), toggle]),
+      workaroundSwitches(g),
+      controlsDefault(g),
+      mappingDefault(g, "quest"),
+      mappingDefault(g, "pico"),
+      launchDefault(g),
+    ]),
+  ]);
+  box.open = wasOpen;
+  holder.appendChild(box);
+}
+
+function showDefaults() {
+  state.current = null;
+  state.view = "defaults";
+  drawGames();
+  drawDefaults();
+}
+
+/** For the open game, one row for each workaround described, laid out like the other settings: its words, and a switch for each family of device. */
+function workaroundSwitches(g) {
+  return el("div", {}, state.workarounds.map(function (w) {
+    var switches = ["meta", "pico"].map(function (family) {
+      var name = family === "meta" ? "Quest" : "Pico";
+      var was = state.workaroundGames.some(function (r) { return r.appId === g.appid && r.id === w.id && r.family === family; });
+      var input = el("input", { type: "checkbox", class: "tgl", role: "switch", "aria-label": w.name_en + ", " + name });
+      input.checked = was;
+      input.addEventListener("change", function () {
+        var wanted = input.checked;
+        if (!confirmWrite((wanted ? "Turn on: " : "Turn off: ") + w.name_en + " (" + name + "), " + g.name + ". The app reads it again within about 10 minutes, when GamePort or a game page opens.")) { input.checked = !wanted; return; }
+        input.disabled = true;
+        call("/console/api/game-workaround-set", { appId: g.appid, id: w.id, family: family, on: wanted }).then(function () { toast("Saved"); loadDefaults(); }).catch(function (e) { input.checked = !wanted; input.disabled = false; toast(e.message, true); });
+      });
+      return el("label", {}, [el("span", { text: name }), input]);
+    });
+    return el("div", { class: "tgl-row" }, [el("span", {}, [document.createTextNode(w.name_en), el("small", { class: "muted", text: w.text_en })]), el("span", { class: "families" }, switches)]);
+  }));
+}
+
+/** The workarounds that are described, each to change or remove, and the form that adds one. */
+function workaroundList() {
+  var fields = [["id", "Identifier (the one the app knows)", false], ["name_en", "Name in English", false], ["name_fr", "Name in French", false], ["text_en", "Text in English", true], ["text_fr", "Text in French", true]];
+  var inputs = {};
+  var form = el("div", { class: "add stack" }, fields.map(function (f) { inputs[f[0]] = textField(f[1], "", f[2]); return inputs[f[0]]; }).concat([textButton(ICON_PIN, "Save", "", function () {
+    var message = {};
+    fields.forEach(function (f) { message[f[0]] = inputs[f[0]].value.trim(); });
+    if (!confirmWrite("Save the workaround " + message.id + ".")) return;
+    call("/console/api/workaround-save", message).then(function () { toast("Saved"); loadDefaults(); }).catch(function (e) { toast(e.message, true); });
+  })]));
+  var rows = state.workarounds.map(function (w) {
+    var games = state.workaroundGames.filter(function (r) { return r.id === w.id; });
+    var edit = textButton(ICON_PIN, "Change", "", function () { fields.forEach(function (f) { inputs[f[0]].value = w[f[0]]; }); inputs.name_en.focus(); });
+    var remove = textButton(ICON_TRASH, "Remove", "danger", function () {
+      if (!confirmWrite("Remove the workaround " + w.id + " and switch it off for every game.")) return;
+      call("/console/api/workaround-remove", { id: w.id }).then(function () { toast("Removed"); loadDefaults(); }).catch(function (e) { toast(e.message, true); });
+    });
+    var where = games.map(function (r) { return el("span", { class: "where" }, [gameLink(r.appId), el("span", { class: "chip", text: r.family === "meta" ? "Quest" : "Pico" })]); });
+    return el("div", { class: "tgl-row" }, [
+      el("span", {}, [document.createTextNode(w.name_en), el("small", { class: "muted", text: w.id }), el("span", { class: "families" }, where)]),
+      el("span", { class: "families" }, [edit, remove]),
+    ]);
+  });
+  return el("div", {}, [el("h3", { text: "Workarounds" })].concat(rows.length ? rows : [el("p", { class: "muted", text: "No workaround is described." })], [el("h3", { text: "Add or change a workaround" }), form]));
+}
+
+/** The list of what the app is told, game by game, to look at it and to take a setting away. */
+function drawDefaults() {
+  var panel = document.getElementById("detail");
+  panel.textContent = "";
+  panel.appendChild(el("h2", { text: "Game settings (" + (state.env === "prod" ? "production" : "test") + ")" }));
+  panel.appendChild(el("p", { class: "muted", text: "What the app is told about each game. It reads this again within about 10 minutes, when GamePort or a game page opens, and applies it where the player left the choice on automatic. A game is added from its own page." }));
+  panel.appendChild(workaroundList());
+  if (!state.defaultRows.length) {
+    panel.appendChild(el("p", { class: "muted", text: "No game has a setting." }));
+    return;
+  }
+  var table = el("table", {}, [el("thead", {}, [el("tr", {}, ["Game", "Setting", "Since", ""].map(function (h) { return el("th", { text: h }); }))])]);
+  var body = el("tbody");
+  state.defaultRows.forEach(function (row) {
+    var remove = textButton(ICON_TRASH, "Remove", "danger", function () {
+      if (!confirmWrite("Remove the " + row.setting + " setting of app " + row.appId + ".")) return;
+      call("/console/api/game-default-set", { appId: row.appId, setting: row.setting, value: null }).then(function () { toast("Removed"); loadDefaults(); }).catch(function (e) { toast(e.message, true); });
+    });
+    body.appendChild(el("tr", {}, [el("td", {}, [gameLink(row.appId)]), row.setting === "launch_args" ? el("td", {}, [el("span", { text: "Launch arguments" }), document.createTextNode(" "), el("span", { class: "pill launch", text: launchText(row.value) })]) : row.setting === "controls" ? el("td", {}, [el("span", { text: "Controls" }), document.createTextNode(" "), el("span", { class: "chip", text: CONTROL_WORDS[row.value] || row.value })]) : row.setting === "mapping_quest" || row.setting === "mapping_pico" ? el("td", {}, [el("span", { text: row.setting === "mapping_quest" ? "Default mapping on Quest" : "Default mapping on Pico" }), document.createTextNode(" "), el("span", { class: "chip", text: PRESET_NAMES[row.value] || "A mapping of the players" })]) : el("td", { text: row.setting === "passthrough" ? "Passthrough declared" : row.setting + ": " + row.value }), el("td", { text: formatDay(row.updated) }), el("td", {}, [remove])]));
+  });
+  table.appendChild(body);
+  panel.appendChild(el("div", { class: "scroll" }, [table]));
+}
+

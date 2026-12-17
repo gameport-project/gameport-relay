@@ -5,6 +5,11 @@ compatibility_date = "2026-10-01"
 preview_urls = false
 workers_dev = true
 
+# The console's page is put together from src/console before the worker is bundled.
+[build]
+command = "node scripts/build_console.mjs"
+watch_dir = "src/console"
+
 # Nothing secret here: this file is public. The only secret is VOTER_SALT, kept in Cloudflare (see README.md).
 
 # The database of votes. The id is given by `wrangler d1 create gameport-votes`; it identifies the database, it opens nothing.
