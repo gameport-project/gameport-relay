@@ -25,13 +25,13 @@ function incompatibleForm(game?: any, entry?: any, labels?: any, ids?: any) {
   var save = el("button", { type: "button", class: "btn fill", text: entry ? "Change the reason" : "Mark as incompatible", onclick: function () {
     var message: any = { env: state.env, appId: game.appid, name: game.name, reason: reason.value, devices: where.value() };
     if (entry) message.was = entry.reason;
-    if (!confirmWrite((entry ? "Change the reason for " : "Mark as incompatible: ") + game.name + " (" + labels[reason.value] + "). The app and the site show it at once.")) return;
+    if (!confirmWrite((entry ? L("Change the reason for ", "Changer la raison pour ") : L("Mark as incompatible: ", "Marquer comme incompatible : ")) + game.name + " (" + labels[reason.value] + L("). The app and the site show it at once.", "). L'app et le site l'affichent immédiatement."))) return;
     call("/console/api/incompatible-set", message).then(function () { toast("Saved"); loadIncompatible(); }).catch(function (e?: any) { toast(e.message, true); });
   } });
   var children = [reason, preview, el("small", { class: "muted", text: "Limited to these devices (none chosen: every device)" }), where.node, save];
   if (entry) {
     children.push(el("button", { type: "button", class: "btn danger", text: "Make compatible", onclick: function () {
-      if (!confirmWrite("Take " + game.name + " off the incompatible list.")) return;
+      if (!confirmWrite(L("Take ", "Retirer ") + game.name + L(" off the incompatible list.", " de la liste des incompatibles."))) return;
       call("/console/api/incompatible-remove", { env: state.env, appId: game.appid, reason: entry.reason }).then(function () { toast("Taken off the list"); loadIncompatible(); }).catch(function (e?: any) { toast(e.message, true); });
     } }));
   }
@@ -57,7 +57,7 @@ function drawIncompatible() {
   if (own.length) children.push(el("strong", { text: "Add another reason" }));
   children.push(incompatibleForm(g, null, labels, ids));
   // Folded: it is rarely used, and it pushed the votes down the page. The line says where the game stands.
-  var summary = el("summary", { text: own.length ? "Incompatible: " + own.map(function (e?: any) { return labels[e.reason] || e.reason; }).join(", ") : "Compatibility: not marked as incompatible" });
+  var summary = el("summary", { text: own.length ? L("Incompatible: ", "Incompatible : ") + own.map(function (e?: any) { return labels[e.reason] || e.reason; }).join(", ") : "Compatibility: not marked as incompatible" });
   var box = el("details", { class: "incompat" + (own.length ? " is-incompatible" : "") }, [summary, el("div", { class: "incompat-body" }, children)]);
   holder.appendChild(box);
 }
@@ -195,7 +195,7 @@ function gamesField(onChange?: any) {
 
 /** The devices of a game in a few words, or nothing when it is incompatible everywhere. */
 function devicesText(devices?: any) {
-  return devices && devices.length ? "Only on: " + devices.join(", ") : "";
+  return devices && devices.length ? L("Only on: ", "Seulement sur : ") + devices.join(", ") : "";
 }
 
 /** Opens a game of the list on its own page. */
@@ -253,7 +253,7 @@ function drawIncompatibleList() {
   var panel = document.getElementById("detail");
   panel.textContent = "";
   panel.appendChild(incompatTabs("games"));
-  panel.appendChild(el("h2", { text: "Incompatible games (" + (state.env === "prod" ? "production" : "test") + ")" }));
+  panel.appendChild(el("h2", { text: L("Incompatible games", "Jeux incompatibles") + " (" + (state.env === "prod" ? "production" : "test") + ")" }));
   if (!state.reasons.length) {
     panel.appendChild(el("div", { class: "add stack" }, [el("p", { class: "muted", text: "No reason yet: add one first, then a game can be marked as incompatible." }), el("button", { type: "button", class: "btn", text: "Add a reason", onclick: showReasons })]));
     return;
@@ -269,13 +269,13 @@ function drawIncompatibleList() {
   var mark = el("button", { type: "button", class: "btn fill", text: "Mark as incompatible" });
   var chosen = gamesField(function () {
     var count = chosen.value().length;
-    mark.textContent = count > 1 ? "Mark " + count + " games as incompatible" : "Mark as incompatible";
+    mark.textContent = count > 1 ? L("Mark " + count + " games as incompatible", "Marquer " + count + " jeux comme incompatibles") : "Mark as incompatible";
   });
   mark.addEventListener("click", function () {
     var picked = chosen.value();
     if (!picked.length) { toast("Choose a game first.", true); return; }
     var devices = where.value();
-    if (!confirmWrite("Mark as incompatible: " + picked.map(function (g?: any) { return g.name; }).join(", ") + " (" + labels[reason.value] + "). The app and the site show it at once.")) return;
+    if (!confirmWrite(L("Mark as incompatible: ", "Marquer comme incompatible : ") + picked.map(function (g?: any) { return g.name; }).join(", ") + " (" + labels[reason.value] + L("). The app and the site show it at once.", "). L'app et le site l'affichent immédiatement."))) return;
     picked.reduce(function (chain?: any, game?: any) {
       return chain.then(function () { return call("/console/api/incompatible-set", { env: state.env, appId: game.appid, name: game.name, reason: reason.value, devices: devices }); });
     }, Promise.resolve()).then(function () { toast("Saved"); loadIncompatible(); }).catch(function (e?: any) { toast(e.message, true); loadIncompatible(); });
@@ -291,7 +291,7 @@ function drawIncompatibleList() {
     any = any || games.length > 0;
     var key = "reason:" + r.id;
     var box = el("details", { class: "reason fold" }, [
-      el("summary", {}, [el("strong", { text: title(r) }), el("span", { class: "chip", text: games.length + (games.length === 1 ? " game" : " games") }), r.kind === "warns" ? el("span", { class: "chip", text: "Warns only" }) : null]),
+      el("summary", {}, [el("strong", { text: title(r) }), el("span", { class: "chip", text: N(games.length, "game", "games", "jeu", "jeux") }), r.kind === "warns" ? el("span", { class: "chip", text: "Warns only" }) : null]),
     ]);
     box.open = state.folds[key] === undefined ? games.length > 0 && games.length <= 6 : state.folds[key];
     box.addEventListener("toggle", function () { state.folds[key] = box.open; });
@@ -300,11 +300,11 @@ function drawIncompatibleList() {
       var where = devicesField(g.devices);
       var open = el("a", { href: "/console/" + state.env + "/" + g.appId, class: "game-link", text: g.name, onclick: function (event?: any) { event.preventDefault(); event.stopPropagation(); openGame(g.appId); } });
       var save = el("button", { type: "button", class: "btn fill", text: "Save", onclick: function () {
-        if (!confirmWrite("Change the reason for " + g.name + " (" + labels[move.value] + "). The app and the site show it at once.")) return;
+        if (!confirmWrite(L("Change the reason for ", "Changer la raison pour ") + g.name + " (" + labels[move.value] + L("). The app and the site show it at once.", "). L'app et le site l'affichent immédiatement."))) return;
         call("/console/api/incompatible-set", { env: state.env, appId: g.appId, name: g.name, reason: move.value, devices: where.value(), was: g.reason }).then(function () { toast("Saved"); loadIncompatible(); }).catch(function (e?: any) { toast(e.message, true); });
       } });
       var off = el("button", { type: "button", class: "btn danger", text: "Make compatible", onclick: function () {
-        if (!confirmWrite("Take " + g.name + " off the incompatible list.")) return;
+        if (!confirmWrite(L("Take ", "Retirer ") + g.name + L(" off the incompatible list.", " de la liste des incompatibles."))) return;
         call("/console/api/incompatible-remove", { env: state.env, appId: g.appId, reason: g.reason }).then(function () { toast("Taken off the list"); loadIncompatible(); }).catch(function (e?: any) { toast(e.message, true); });
       } });
       var row = el("details", { class: "entry fold" }, [

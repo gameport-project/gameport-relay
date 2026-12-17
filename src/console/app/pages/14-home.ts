@@ -12,10 +12,10 @@ function deltaNote(now?: any, before?: any, label?: any) {
 }
 
 /** "1 answer", "2 answers". */
-function plural(n?: any, word?: any) { return n + " " + word + (n === 1 ? "" : "s"); }
+function answersText(n?: any) { return N(n, "answer", "answers", "réponse", "réponses"); }
 
 /** The kind of device a console name stands for when the app did not say the model ("quest", "pico"): shown with a note, linked under its own name. */
-function deviceShown(name?: any) { return /^[a-z]+$/.test(name) ? name.charAt(0).toUpperCase() + name.slice(1) + " (model not sent)" : name; }
+function deviceShown(name?: any) { return /^[a-z]+$/.test(name) ? name.charAt(0).toUpperCase() + name.slice(1) + L(" (model not sent)", " (modèle non envoyé)") : name; }
 
 /** The games the catalog says became installable on Android in [from, to) (days written YYYY-MM-DD; a missing bound is open). */
 function newGamesBetween(from?: any, to?: any) {
@@ -77,7 +77,7 @@ function showHome() {
   drawGames();
   var panel = document.getElementById("detail");
   panel.textContent = "";
-  var head = el("div", { class: "home-head" }, [el("h2", { text: "Overview (" + (state.env === "prod" ? "production" : "test") + ")" })]);
+  var head = el("div", { class: "home-head" }, [el("h2", { text: L("Overview", "Vue d'ensemble") + " (" + (state.env === "prod" ? "production" : "test") + ")" })]);
   panel.appendChild(head);
   call("/console/api/home?env=" + state.env).then(function (data?: any) {
     if (mine !== homeAsked || state.view !== "home") return;
@@ -101,14 +101,14 @@ function showHome() {
     var paintPeriod = function () {};
     var paintHero = function () {
       hero.textContent = "";
-      var span = periodPick === 31 ? "month" : periodPick + " days";
-      var before = periodPick === 31 ? "the month before" : "the " + periodPick + " days before";
+      var span = periodPick === 31 ? L("month", "mois") : periodPick + L(" days", " jours");
+      var before = periodPick === 31 ? L("vs the month before", "par rapport au mois d'avant") : L("vs the " + periodPick + " days before", "par rapport aux " + periodPick + " jours d'avant");
       [["Answers", rows[0][1](periodPick)], ["New players", rows[1][1](periodPick)], ["New games", rows[3][1](periodPick)]].forEach(function (t?: any) {
-        hero.appendChild(el("div", { class: "stat" }, [el("small", { text: t[0] }), el("span", { class: "stat-span", text: span }), el("b", { text: String(t[1][0]) }), deltaNote(t[1][0], t[1][1], "vs " + before)]));
+        hero.appendChild(el("div", { class: "stat" }, [el("small", { text: t[0] }), el("span", { class: "stat-span", text: span }), el("b", { text: String(t[1][0]) }), deltaNote(t[1][0], t[1][1], before)]));
       });
-      hero.appendChild(el("div", { class: "stat" }, [el("small", { text: "Reports to handle" }), el("span", { class: "stat-span", text: "now" }), el("b", { text: String(data.waiting) }), el("span", { class: "muted", text: rows[2][1](periodPick)[0] + " received in the " + (periodPick === 31 ? "month" : periodPick + " days") })]));
-      if (data.controllers && data.controllers.players) hero.appendChild(el("div", { class: "stat" }, [el("small", { text: "Controller feedback" }), el("span", { class: "stat-span", text: "all time" }), el("b", { text: String(data.controllers.players) }), el("div", { class: "muted", text: (data.controllers.players === 1 ? "player" : "players") + " on " + data.controllers.games + (data.controllers.games === 1 ? " game" : " games") }), el("div", { class: "muted", text: "Automatic mapping " + data.controllers.auto + " · chosen " + data.controllers.chosen })]));
-      if (heroVersions.length && heroTotal) hero.appendChild(el("div", { class: "stat" }, [el("small", { text: "On the newest version" }), el("span", { class: "stat-span", text: "last 31 days" }), el("b", { text: Math.round((heroVersions[0].players * 100) / heroTotal) + " %" }), el("span", { class: "muted", text: heroVersions[0].players + " of " + heroTotal + " players on " + heroVersions[0].app })]));
+      hero.appendChild(el("div", { class: "stat" }, [el("small", { text: "Reports to handle" }), el("span", { class: "stat-span", text: "now" }), el("b", { text: String(data.waiting) }), el("span", { class: "muted", text: rows[2][1](periodPick)[0] + (periodPick === 31 ? L(" received in the month", " reçus ce mois") : L(" received in the " + periodPick + " days", " reçus en " + periodPick + " jours")) })]));
+      if (data.controllers && data.controllers.players) hero.appendChild(el("div", { class: "stat" }, [el("small", { text: "Controller feedback" }), el("span", { class: "stat-span", text: "all time" }), el("b", { text: String(data.controllers.players) }), el("div", { class: "muted", text: (data.controllers.players === 1 ? L("player", "joueur") : L("players", "joueurs")) + L(" on ", " sur ") + N(data.controllers.games, "game", "games", "jeu", "jeux") }), el("div", { class: "muted", text: L("Automatic mapping ", "Mapping automatique ") + data.controllers.auto + L(" · chosen ", " · choisi ") + data.controllers.chosen })]));
+      if (heroVersions.length && heroTotal) hero.appendChild(el("div", { class: "stat" }, [el("small", { text: "On the newest version" }), el("span", { class: "stat-span", text: "last 31 days" }), el("b", { text: Math.round((heroVersions[0].players * 100) / heroTotal) + " %" }), el("span", { class: "muted", text: heroVersions[0].players + L(" of " + heroTotal + " players on ", " joueurs sur " + heroTotal + " sont sur ") + heroVersions[0].app })]));
     };
     var pick = el("div", { class: "seg-fine", role: "group", "aria-label": "Period" });
     [[7, "7 days"], [14, "14 days"], [31, "1 month"]].forEach(function (choice?: any) {
@@ -152,7 +152,7 @@ function showHome() {
     var paintNew = function () {
       var since = daily[n - periodPick].day;
       var newest = newGamesBetween(since, null).sort(function (a?: any, b?: any) { return a.androidSince < b.androidSince ? 1 : -1; });
-      newTitle.textContent = "New games (" + newest.length + " in " + (periodPick === 31 ? "the month" : periodPick + " days") + ")";
+      newTitle.textContent = L("New games (", "Nouveaux jeux (") + newest.length + (periodPick === 31 ? L(" in the month)", " en 1 mois)") : L(" in " + periodPick + " days)", " en " + periodPick + " jours)"));
       newBody.textContent = "";
       if (!newest.length) { newBody.appendChild(el("p", { class: "muted", text: "No new game in this period." })); return; }
       var list = el("ul", { class: "new-list" });
@@ -176,13 +176,13 @@ function showHome() {
       legendHost.textContent = "";
       legendHost.appendChild(el("div", { class: "legend" }, [["works", "Work", "#4cc38a"], ["offline_only", "Work offline only", "#f0b24a"], ["fails", "Do not work", "#ef6b6b"]].map(function (k?: any) {
         var dot = el("i"); dot.setAttribute("class", "dot-" + k[0]);
-        return el("span", {}, [dot, document.createTextNode(k[1] + " " + last[k[0]] + " "), deltaNote(last[k[0]], first[k[0]], "in 31 days")]);
+        return el("span", {}, [dot, document.createTextNode(W(k[1]) + " " + last[k[0]] + " "), deltaNote(last[k[0]], first[k[0]], L("in 31 days", "en 31 jours"))]);
       })));
     };
     var pickKeys = Object.keys(data.evolutionByDevice);
     var pickKinds = pickKeys.filter(function (k?: any) { return k.indexOf("kind:") === 0; });
     var pickModels = pickKeys.filter(function (k?: any) { return k.indexOf("kind:") !== 0; });
-    var kindWord = function (k?: any) { var w = k.slice(5); return w.charAt(0).toUpperCase() + w.slice(1) + " (all models)"; };
+    var kindWord = function (k?: any) { var w = k.slice(5); return w.charAt(0).toUpperCase() + w.slice(1) + L(" (all models)", " (tous modèles)"); };
     var deviceSelect = el("select", { class: "device-pick", "aria-label": "Device" }, [el("option", { value: "", text: "All devices" })]
       .concat(pickKinds.map(function (k?: any) { return el("option", { value: k, text: kindWord(k) }); }))
       .concat(pickModels.map(function (name?: any) { return el("option", { value: name, text: deviceShown(name) }); })));
@@ -211,7 +211,7 @@ function showHome() {
       if (!items.length) box.appendChild(el("p", { class: "muted", text: "Nothing yet." }));
       items.forEach(function (g?: any) {
         var parts = [["seg-works", g.works, "work"], ["seg-offline_only", g.offline_only, "work offline only"], ["seg-fails", g.fails, "do not work"]];
-        box.appendChild(el("div", { class: "gb-row" }, [gameLink(g.appId), stackBar(parts, g.answers), el("small", { class: "muted", text: plural(g.answers, "answer") })]));
+        box.appendChild(el("div", { class: "gb-row" }, [gameLink(g.appId), stackBar(parts, g.answers), el("small", { class: "muted", text: answersText(g.answers) })]));
       });
       return box;
     };
@@ -238,7 +238,7 @@ function showHome() {
       svg.appendChild(svgNode("rect", { x: "0", y: "0", width: String(Math.max((v.players * 100) / biggest, 2)), height: "12", class: "bar-fill bar-accent" }));
       var name = el("span", {}, [versionLink(v.app)]);
       if (v.app === newestApp) name.appendChild(el("span", { class: "tag-latest", text: "NEWEST" }));
-      return el("div", { class: "vrow ver-only" }, [name, svg, el("b", { text: String(v.players) }), el("small", { class: "muted", text: percent(v.players) + " of players" })]);
+      return el("div", { class: "vrow ver-only" }, [name, svg, el("b", { text: String(v.players) }), el("small", { class: "muted", text: percent(v.players) + L(" of players", " des joueurs") })]);
     };
     // Sorted by the number of players or by the version, each way: a click on the sort already in use flips it.
     var vsort = state.versionSort || { by: "players", dir: "desc" };
@@ -256,21 +256,21 @@ function showHome() {
       sortButtons.textContent = "";
       [["version", "Version"], ["players", "Players"]].forEach(function (choice?: any) {
         var on = vsort.by === choice[0];
-        sortButtons.appendChild(el("button", { type: "button", "aria-pressed": String(on), title: "Sort by " + choice[1].toLowerCase(), text: choice[1] + (on ? (vsort.dir === "desc" ? " ▼" : " ▲") : ""), onclick: function () {
+        sortButtons.appendChild(el("button", { type: "button", "aria-pressed": String(on), title: (choice[1] === "Players" ? L("Sort by players", "Trier par nombre de joueurs") : L("Sort by version", "Trier par version")), text: W(choice[1]) + (on ? (vsort.dir === "desc" ? " ▼" : " ▲") : ""), onclick: function () {
           vsort = on ? { by: vsort.by, dir: vsort.dir === "desc" ? "asc" : "desc" } : { by: choice[0], dir: "desc" };
           paintVersions();
         } }));
       });
     };
     paintVersions();
-    var headline = real.length ? el("p", { class: "headline" }, [el("b", { text: percent(real[0].players) }), document.createTextNode(" of the players are on the newest version seen (" + real[0].app + ")")]) : null;
+    var headline = real.length ? el("p", { class: "headline" }, [el("b", { text: percent(real[0].players) }), document.createTextNode(L(" of the players are on the newest version seen (", " des joueurs sont sur la version la plus récente vue (") + real[0].app + ")")]) : null;
         var windowPick = el("div", { class: "seg-fine", role: "group", "aria-label": "Period" });
     [[7, "7 days"], [14, "14 days"], [31, "1 month"]].forEach(function (choice?: any) {
       windowPick.appendChild(el("button", { type: "button", text: choice[1], "aria-pressed": String(vwindow === choice[0]), onclick: function () { state.versionWindow = choice[0]; drawVersions(); } }));
     });
     vcard.textContent = "";
     vcard.appendChild(el("h2", { text: "Players by version of GamePort" }));
-    vcard.appendChild(el("small", { class: "muted", text: "Seen in the last " + vwindow + " days, by the version of their last answer. Click a version for everything it sent." }));
+    vcard.appendChild(el("small", { class: "muted", text: L("Seen in the last " + vwindow + " days, by the version of their last answer. Click a version for everything it sent.", "Vus ces " + vwindow + " derniers jours, selon la version de leur dernière réponse. Cliquer sur une version pour tout ce qu'elle a envoyé.") }));
     vcard.appendChild(el("div", { class: "sort-row" }, [windowPick]));
     vcard.appendChild(vlist.length ? el("div", {}, [headline, el("div", { class: "sort-row" }, [sortButtons]), versions]) : el("p", { class: "muted", text: "No player seen." }));
     };
@@ -281,13 +281,13 @@ function showHome() {
     var adoptTitle = el("h2");
     var adoptBody = el("div");
     var paintAdopt = function () {
-      var span = periodPick === 31 ? "the last month" : "the last " + periodPick + " days";
-      adoptTitle.textContent = "Updates: players seen in " + span;
+      var span = periodPick === 31 ? L("the last month", "le dernier mois") : L("the last " + periodPick + " days", "ces " + periodPick + " derniers jours");
+      adoptTitle.textContent = L("Updates: players seen in ", "Mises à jour : joueurs vus ") + span;
       adoptBody.textContent = "";
       var releases = ((data.adoption || {})[periodPick] || []).filter(function (v?: any) { return v.app.indexOf("-alpha") === -1; }).slice(0, 8);
       var lead = releases.filter(function (v?: any) { return v.eligible > 0; })[0];
       adoptBody.appendChild(el("p", { class: "muted bars-sum", text: "For each version: the players active in this period who were already using an earlier one before it came out, and the share of them who have moved to it (or to a newer one)." }));
-      if (lead) adoptBody.appendChild(el("p", { class: "headline" }, [el("b", { text: Math.round((lead.moved * 100) / lead.eligible) + " %" }), document.createTextNode(" of those players already updated to " + lead.app + " (out " + formatDay(lead.firstSeen) + ")")]));
+      if (lead) adoptBody.appendChild(el("p", { class: "headline" }, [el("b", { text: Math.round((lead.moved * 100) / lead.eligible) + " %" }), document.createTextNode(L(" of those players already updated to ", " de ces joueurs ont déjà mis à jour vers ") + lead.app + L(" (out ", " (sortie le ") + formatDay(lead.firstSeen) + ")")]));
       if (!releases.length) { adoptBody.appendChild(el("p", { class: "muted", text: "No release version yet." })); return; }
       var table = el("table", { class: "rank adopt" }, [el("thead", {}, [el("tr", {}, ["Version", "Out since", "Users of earlier versions", "Updated", "Usual wait"].map(function (h?: any) { return el("th", { text: h }); }))])]);
       var tbody = el("tbody");
@@ -297,8 +297,8 @@ function showHome() {
         bar.appendChild(svgNode("rect", { x: "0", y: "0", width: "100", height: "12", class: "bar-track" }));
         if (share) bar.appendChild(svgNode("rect", { x: "0", y: "0", width: String(Math.max(share, 2)), height: "12", class: "bar-fill bar-accent" }));
         var updated = share === null ? el("td", { class: "muted", text: "–", title: "No player seen in this period was there before this version" })
-          : el("td", { class: "upd", title: v.moved + " of " + v.eligible + " players" }, [el("span", { class: "bar-box" }, [bar, el("span", { class: "bar-count", text: String(v.moved) })]), el("b", { text: share + " %" })]);
-        var wait = v.medianDays === null ? el("td", { class: "muted", text: "–" }) : el("td", { text: v.medianDays === 0 ? "the same day" : v.medianDays + (v.medianDays === 1 ? " day" : " days") });
+          : el("td", { class: "upd", title: L(v.moved + " of " + v.eligible + " players", v.moved + " joueurs sur " + v.eligible) }, [el("span", { class: "bar-box" }, [bar, el("span", { class: "bar-count", text: String(v.moved) })]), el("b", { text: share + " %" })]);
+        var wait = v.medianDays === null ? el("td", { class: "muted", text: "–" }) : el("td", { text: v.medianDays === 0 ? "the same day" : N(v.medianDays, "day", "days", "jour", "jours") });
         tbody.appendChild(el("tr", {}, [el("td", {}, [versionLink(v.app)]), el("td", { text: formatDay(v.firstSeen) }), el("td", { text: String(v.eligible) }), updated, wait]));
       });
       table.appendChild(tbody);
@@ -325,7 +325,7 @@ function showHome() {
         var total = d.works + d.offline_only + d.fails;
         var okShare = total ? Math.round((d.works * 100) / total) : 0;
         var parts = [["seg-works", d.works, "games work"], ["seg-offline_only", d.offline_only, "games work offline only"], ["seg-fails", d.fails, "games do not work"]];
-        section.appendChild(el("div", { class: "dev-row" }, [deviceLink({ deviceName: d.name }, deviceShown(d.name)), stackBar(parts, total), el("small", { class: "muted" }, [el("b", { class: okShare >= 80 ? "up" : okShare >= 60 ? "" : "down", text: okShare + " % work" }), document.createTextNode(" · " + plural(d.answers, "answer"))])]));
+        section.appendChild(el("div", { class: "dev-row" }, [deviceLink({ deviceName: d.name }, deviceShown(d.name)), stackBar(parts, total), el("small", { class: "muted" }, [el("b", { class: okShare >= 80 ? "up" : okShare >= 60 ? "" : "down", text: okShare + L(" % work", " % marchent") }), document.createTextNode(" · " + answersText(d.answers))])]));
       });
       devices.appendChild(section);
     });
@@ -333,7 +333,7 @@ function showHome() {
     panel.appendChild(grid);
 
     var changes = el("div");
-    changesGroup(changes, "Changes this week between versions", data.changes);
+    changesGroup(changes, L("Changes this week between versions", "Changements de la semaine entre versions"), data.changes);
     panel.appendChild(changes);
   }).catch(function (e?: any) { toast(e.message, true); });
 }

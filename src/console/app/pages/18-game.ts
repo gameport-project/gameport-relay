@@ -54,7 +54,7 @@ function drawDetail() {
   panel.textContent = "";
   var hero = el("div", { class: "hero" }, [el("div", {}, [
     el("h2", { text: g.name }),
-    el("div", { class: "meta", text: (g.extra ? "Not in the catalog" + (g.type ? " · " + g.type : "") : (g.vr ? "VR" : "Flat")) + " · App " + g.appid + (g.installable || g.extra ? "" : " · not published yet") + (g.why ? " · name unknown: " + g.why : "") }),
+    el("div", { class: "meta", text: (g.extra ? L("Not in the catalog", "Pas dans le catalogue") + (g.type ? " · " + g.type : "") : (g.vr ? "VR" : "Flat")) + " · App " + g.appid + (g.installable || g.extra ? "" : L(" · not published yet", " · pas encore publié")) + (g.why ? L(" · name unknown: ", " · nom inconnu : ") + g.why : "") }),
   ])]);
   // On the image: the button of the list "My games", and the history of the price (in euros, for the developer).
   hero.appendChild(mineButton(g.appid));
@@ -69,10 +69,10 @@ function drawDetail() {
   links.appendChild(steamLink);
   // The price, as the store shows it, inside the button: free, or what it costs and, on sale, the discount. "Free" says nothing of a demo or a playtest.
   addPrice(steamLink, g.appid, g, g.type === "demo" || g.type === "playtest");
-  links.appendChild(steamdbLink(g.appid, "SteamDB: " + g.name));
+  links.appendChild(steamdbLink(g.appid, L("SteamDB: ", "SteamDB : ") + g.name));
   {
     demos.forEach(function (d?: any) {
-      links.appendChild(el("a", { class: "pill", href: "/console/" + state.env + "/" + d.appid, text: "Demo: " + d.name }));
+      links.appendChild(el("a", { class: "pill", href: "/console/" + state.env + "/" + d.appid, text: L("Demo: ", "Démo : ") + d.name }));
       links.appendChild(el("a", { class: "pill", href: "https://store.steampowered.com/app/" + d.appid, target: "_blank", rel: "noopener", text: "Steam" }));
     });
     if (g.parent) {
@@ -100,7 +100,7 @@ function drawDetail() {
     var counts = el("div", { class: "counts" });
     [["works", "Works"], ["offline_only", "Offline only"], ["fails", "Does not work"]].forEach(function (pair?: any) {
       var n = number(pair[0]);
-      counts.appendChild(el("span", { class: "count" + (n ? "" : " zero") }, [el("span", { class: "dot d-" + pair[0] }), document.createTextNode(pair[1] + " " + n)]));
+      counts.appendChild(el("span", { class: "count" + (n ? "" : " zero") }, [el("span", { class: "dot d-" + pair[0] }), document.createTextNode(W(pair[1]) + " " + n)]));
     });
     var card = el("div", { class: "dev-card" }, [el("h3", { text: d }), counts]);
     var tally = {};
@@ -176,7 +176,7 @@ function drawDetail() {
     box.addEventListener("change", function () {
       pressed[code] = box.checked;
       var names = Object.keys(ISSUE_LABELS).filter(function (c?: any) { return pressed[c]; }).map(function (c?: any) { return ISSUE_LABELS[c]; });
-      multiSummary.textContent = names.length ? "Problems: " + names.length + " (" + names.join(", ") + ")" : "Problems: none";
+      multiSummary.textContent = names.length ? L("Problems: ", "Problèmes : ") + names.length + " (" + names.map(W).join(", ") + ")" : L("Problems: none", "Problèmes : aucun");
     });
     multiMenu.appendChild(el("label", {}, [box, document.createTextNode(ISSUE_LABELS[code])]));
   });
@@ -192,7 +192,7 @@ function drawDetail() {
     if (addModel) message.model = addModel;
     var ticked = Object.keys(ISSUE_LABELS).filter(function (code?: any) { return pressed[code]; });
     if (verdict.value !== "works" && ticked.length) message.issues = ticked;
-    if (!confirmWrite("Add a vote: " + g.name + ", " + device.value + (addModel ? " (" + addModel + ")" : "") + ", " + VERDICTS[verdict.value] + ".")) return;
+    if (!confirmWrite(L("Add a vote: ", "Ajouter un vote : ") + g.name + ", " + device.value + (addModel ? " (" + addModel + ")" : "") + ", " + W(VERDICTS[verdict.value]) + ".")) return;
     call("/console/api/add", message).then(function () { toast("Vote added"); loadVotes(); loadCounts().then(drawGames); }).catch(function (e?: any) { toast(e.message, true); });
   } });
   // Folded: it is a testing tool, and an open form invites a vote nobody meant to add.

@@ -1,6 +1,6 @@
 /** What a device page is called: the name, or "All Quest" for the page of a whole kind. */
 function deviceTitle(value?: any) {
-  return value.indexOf("kind:") === 0 ? (KIND_ALL[value.slice(5)] || "All " + value.slice(5)) : deviceShown(value);
+  return value.indexOf("kind:") === 0 ? (KIND_ALL[value.slice(5)] || L("All ", "Tous les ") + value.slice(5)) : deviceShown(value);
 }
 
 /**
@@ -74,7 +74,7 @@ function showGroup(kind?: any, value?: any) {
         el("button", { type: "button", text: "Answers", "aria-pressed": String(mode === "answers"), title: "Each player counts once per game, with the last answer they gave", onclick: function () { mode = "answers"; picked = null; paint(); } }),
         el("button", { type: "button", text: "Different games", "aria-pressed": String(mode === "games"), title: "Each game counts once, as the answer most of its answers give", onclick: function () { mode = "games"; picked = null; paint(); } }),
       ]);
-      var sum = mode === "games" ? gamesCount + (gamesCount === 1 ? " different game" : " different games") + " · " + data.votes.length + (data.votes.length === 1 ? " answer" : " answers") : data.votes.length + (data.votes.length === 1 ? " answer" : " answers") + " from " + many + (many === 1 ? " player" : " players") + " · " + gamesCount + (gamesCount === 1 ? " game" : " games");
+      var sum = mode === "games" ? N(gamesCount, "different game", "different games", "jeu différent", "jeux différents") + " · " + N(data.votes.length, "answer", "answers", "réponse", "réponses") : N(data.votes.length, "answer", "answers", "réponse", "réponses") + L(" from ", " de ") + N(many, "player", "players", "joueur", "joueurs") + " · " + N(gamesCount, "game", "games", "jeu", "jeux");
       body.appendChild(card("", [
         el("div", { class: "gcard-head" }, [el("h2", { text: "Does it work?" }), seg]),
         answerBars(count, picked, function (answer?: any) { picked = answer; paint(); }),
@@ -98,12 +98,12 @@ function showGroup(kind?: any, value?: any) {
         var a = perGame[x], b = perGame[y];
         return (b.works + b.offline_only + b.fails) - (a.works + a.offline_only + a.fails);
       });
-      var list = [el("h2", { text: (mode === "games" ? "Games (" + shownGames.length : "Answers (" + shown.length) + ")" })];
-      if (picked) list.push(el("p", { class: "filter-note" }, [document.createTextNode("Only " + (mode === "games" ? "the games that " : "the answers that ") + { works: "work", offline_only: "work offline only", fails: "do not work" }[picked]), el("button", { type: "button", text: "Show all", onclick: function () { picked = null; paint(); } })]));
+      var list = [el("h2", { text: (mode === "games" ? L("Games (", "Jeux (") + shownGames.length : L("Answers (", "Réponses (") + shown.length) + ")" })];
+      if (picked) list.push(el("p", { class: "filter-note" }, [document.createTextNode((mode === "games" ? L("Only the games that ", "Seulement les jeux qui ") : L("Only the answers that ", "Seulement les réponses qui ")) + { works: L("work", "marchent"), offline_only: L("work offline only", "marchent hors ligne seulement"), fails: L("do not work", "ne marchent pas") }[picked]), el("button", { type: "button", text: "Show all", onclick: function () { picked = null; paint(); } })]));
       if (mode === "games") list.push(shownGames.length ? gamesTable(shownGames, perGame, classOfGame) : el("p", { class: "muted", text: "No game here." }));
       else list.push(shown.length ? answersTable(shown, wholeKind ? "all" : kind, replaced) : el("p", { class: "muted", text: "No answer here." }));
       body.appendChild(el("div", { class: "answers-block" }, list));
-      body.appendChild(el("h2", { text: "Reports (" + data.reports.length + ")" }));
+      body.appendChild(el("h2", { text: L("Reports (", "Rapports (") + data.reports.length + ")" }));
       body.appendChild(data.reports.length ? reportsTable(data.reports, true, function () { showGroup(kind, value); }, false) : el("p", { class: "muted", text: "No report here." }));
     };
     paint();
@@ -115,10 +115,10 @@ function showGroup(kind?: any, value?: any) {
  * every block holds its number, and is never narrower than a digit needs (18 px), so a small block is a little wider than its exact share. The widths are set from script (a style attribute in the markup is not allowed by the page's policy).
  */
 function stackBar(parts?: any, total?: any) {
-  var box = el("div", { class: "barstack", role: "img", "aria-label": parts.map(function (p?: any) { return p[1] + " " + p[2]; }).join(", ") });
+  var box = el("div", { class: "barstack", role: "img", "aria-label": parts.map(function (p?: any) { return p[1] + " " + W(p[2]); }).join(", ") });
   parts.forEach(function (part?: any) {
     if (!part[1]) return;
-    var block = el("span", { class: "barstack-part " + part[0], title: part[1] + " " + part[2], text: String(part[1]) });
+    var block = el("span", { class: "barstack-part " + part[0], title: part[1] + " " + W(part[2]), text: String(part[1]) });
     block.style.flexGrow = String(part[1]);
     box.appendChild(block);
   });

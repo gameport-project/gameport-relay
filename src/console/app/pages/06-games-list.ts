@@ -137,9 +137,9 @@ function drawGames() {
     var thumb = g.cover ? el("img", { src: g.cover, alt: "", loading: "lazy" }) : el("span");
     box.appendChild(el("button", { type: "button", class: "game", "aria-pressed": String(state.current && state.current.appid === g.appid), onclick: function () { state.current = g; state.view = "game"; drawGames(); loadVotes(); } }, [
       thumb,
-      el("span", { class: "t" }, [el("b", { text: g.name }), el("small", { text: g.extra ? (g.type || "not in the catalog") : (g.vr ? "VR" : "Flat") + (g.installable ? "" : " · soon") })]),
+      el("span", { class: "t" }, [el("b", { text: g.name }), el("small", { text: g.extra ? (g.type || "not in the catalog") : (g.vr ? "VR" : "Flat") + (g.installable ? "" : L(" · soon", " · bientôt")) })]),
       state.incompat[g.appid] ? el("span", { class: "n n-fails", text: "✕", title: "Incompatible" }) : null,
-      state.waiting[g.appid] ? el("span", { class: "wait", title: state.waiting[g.appid] + " report(s) to handle" }) : null,
+      state.waiting[g.appid] ? el("span", { class: "wait", title: state.waiting[g.appid] + L(" report(s) to handle", " rapport(s) à traiter") }) : null,
       n ? el("span", { class: "n n-" + majority(n), text: String(n.total) }) : null,
     ]));
   });

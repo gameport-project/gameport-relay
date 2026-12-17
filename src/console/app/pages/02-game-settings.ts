@@ -75,10 +75,10 @@ function launchDefault(g?: any) {
   var save = textButton(ICON_HANDLED, "Save", "", function () {
     var typed = input.value.trim();
     if (!typed) { toast("Type arguments, or use No argument.", true); return; }
-    write(typed, "Give " + g.name + " these launch arguments: " + typed);
+    write(typed, L("Give ", "Donner à ") + g.name + L(" these launch arguments: ", " ces arguments de lancement : ") + typed);
   });
-  var none = textButton(ICON_NONE, "No argument", "", function () { write("", "Start " + g.name + " with no argument at all"); });
-  var remove = value === undefined ? null : textButton(ICON_TRASH, "Remove", "danger", function () { write(null, "Remove the launch arguments of " + g.name); });
+  var none = textButton(ICON_NONE, "No argument", "", function () { write("", L("Start ", "Lancer ") + g.name + L(" with no argument at all", " sans aucun argument")); });
+  var remove = value === undefined ? null : textButton(ICON_TRASH, "Remove", "danger", function () { write(null, L("Remove the launch arguments of ", "Retirer les arguments de lancement de ") + g.name); });
   return el("div", { class: "launch-default" }, [
     el("div", { class: "tgl-row" }, [el("span", {}, [document.createTextNode("Launch arguments"), el("small", { class: "muted", text: "Only for VR games on headsets, unless the player chose otherwise" })]), value === undefined ? null : el("span", { class: "pill launch", text: launchText(value) })]),
     el("div", { class: "launch-edit" }, [input, save, none, remove]),
@@ -140,7 +140,7 @@ function drawGameDefaults() {
   toggle.checked = on;
   toggle.addEventListener("change", function () {
     var wanted = toggle.checked;
-    if (!confirmWrite((wanted ? "Declare the passthrough for " : "Stop declaring the passthrough for ") + g.name + ". The app reads it again within about 10 minutes, when GamePort or a game page opens.")) { toggle.checked = !wanted; return; }
+    if (!confirmWrite((wanted ? L("Declare the passthrough for ", "Déclarer le passthrough pour ") : L("Stop declaring the passthrough for ", "Arrêter de déclarer le passthrough pour ")) + g.name + L(". The app reads it again within about 10 minutes, when GamePort or a game page opens.", ". L'app le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu."))) { toggle.checked = !wanted; return; }
     toggle.disabled = true;
     call("/console/api/game-default-set", { appId: g.appid, setting: "passthrough", value: wanted ? "on" : null }).then(function () { toast("Saved"); loadDefaults(); }).catch(function (e?: any) { toggle.checked = !wanted; toggle.disabled = false; toast(e.message, true); });
   });
@@ -180,7 +180,7 @@ function workaroundSwitches(g?: any) {
       input.checked = was;
       input.addEventListener("change", function () {
         var wanted = input.checked;
-        if (!confirmWrite((wanted ? "Turn on: " : "Turn off: ") + w.name_en + " (" + name + "), " + g.name + ". The app reads it again within about 10 minutes, when GamePort or a game page opens.")) { input.checked = !wanted; return; }
+        if (!confirmWrite((wanted ? L("Turn on: ", "Activer : ") : L("Turn off: ", "Désactiver : ")) + w.name_en + " (" + name + "), " + g.name + L(". The app reads it again within about 10 minutes, when GamePort or a game page opens.", ". L'app le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu."))) { input.checked = !wanted; return; }
         input.disabled = true;
         call("/console/api/game-workaround-set", { appId: g.appid, id: w.id, family: family, on: wanted }).then(function () { toast("Saved"); loadDefaults(); }).catch(function (e?: any) { input.checked = !wanted; input.disabled = false; toast(e.message, true); });
       });
@@ -197,14 +197,14 @@ function workaroundList() {
   var form = el("div", { class: "add stack" }, fields.map(function (f?: any) { inputs[f[0]] = textField(f[1], "", f[2]); return inputs[f[0]]; }).concat([textButton(ICON_PIN, "Save", "", function () {
     var message: any = {};
     fields.forEach(function (f?: any) { message[f[0]] = inputs[f[0]].value.trim(); });
-    if (!confirmWrite("Save the workaround " + message.id + ".")) return;
+    if (!confirmWrite(L("Save the workaround ", "Enregistrer le contournement ") + message.id + ".")) return;
     call("/console/api/workaround-save", message).then(function () { toast("Saved"); loadDefaults(); }).catch(function (e?: any) { toast(e.message, true); });
   })]));
   var rows = state.workarounds.map(function (w?: any) {
     var games = state.workaroundGames.filter(function (r?: any) { return r.id === w.id; });
     var edit = textButton(ICON_PIN, "Change", "", function () { fields.forEach(function (f?: any) { inputs[f[0]].value = w[f[0]]; }); inputs.name_en.focus(); });
     var remove = textButton(ICON_TRASH, "Remove", "danger", function () {
-      if (!confirmWrite("Remove the workaround " + w.id + " and switch it off for every game.")) return;
+      if (!confirmWrite(L("Remove the workaround ", "Supprimer le contournement ") + w.id + L(" and switch it off for every game.", " et le désactiver pour tous les jeux."))) return;
       call("/console/api/workaround-remove", { id: w.id }).then(function () { toast("Removed"); loadDefaults(); }).catch(function (e?: any) { toast(e.message, true); });
     });
     var where = games.map(function (r?: any) { return el("span", { class: "where" }, [gameLink(r.appId), el("span", { class: "chip", text: r.family === "meta" ? "Quest" : "Pico" })]); });
@@ -220,7 +220,7 @@ function workaroundList() {
 function drawDefaults() {
   var panel = document.getElementById("detail");
   panel.textContent = "";
-  panel.appendChild(el("h2", { text: "Game settings (" + (state.env === "prod" ? "production" : "test") + ")" }));
+  panel.appendChild(el("h2", { text: L("Game settings", "Réglages des jeux") + " (" + (state.env === "prod" ? "production" : "test") + ")" }));
   panel.appendChild(el("p", { class: "muted", text: "What the app is told about each game. It reads this again within about 10 minutes, when GamePort or a game page opens, and applies it where the player left the choice on automatic. A game is added from its own page." }));
   panel.appendChild(workaroundList());
   if (!state.defaultRows.length) {
@@ -231,7 +231,7 @@ function drawDefaults() {
   var body = el("tbody");
   state.defaultRows.forEach(function (row?: any) {
     var remove = textButton(ICON_TRASH, "Remove", "danger", function () {
-      if (!confirmWrite("Remove the " + row.setting + " setting of app " + row.appId + ".")) return;
+      if (!confirmWrite(L("Remove the " + row.setting + " setting of app " + row.appId + ".", "Retirer le réglage " + row.setting + " de l'app " + row.appId + "."))) return;
       call("/console/api/game-default-set", { appId: row.appId, setting: row.setting, value: null }).then(function () { toast("Removed"); loadDefaults(); }).catch(function (e?: any) { toast(e.message, true); });
     });
     body.appendChild(el("tr", {}, [el("td", {}, [gameLink(row.appId)]), row.setting === "launch_args" ? el("td", {}, [el("span", { text: "Launch arguments" }), document.createTextNode(" "), el("span", { class: "pill launch", text: launchText(row.value) })]) : row.setting === "controls" ? el("td", {}, [el("span", { text: "Controls" }), document.createTextNode(" "), el("span", { class: "chip", text: CONTROL_WORDS[row.value] || row.value })]) : row.setting === "mapping_quest" || row.setting === "mapping_pico" ? el("td", {}, [el("span", { text: row.setting === "mapping_quest" ? "Default mapping on Quest" : "Default mapping on Pico" }), document.createTextNode(" "), el("span", { class: "chip", text: PRESET_NAMES[row.value] || "A mapping of the players" })]) : el("td", { text: row.setting === "passthrough" ? "Passthrough declared" : row.setting + ": " + row.value }), el("td", { text: formatDay(row.updated) }), el("td", {}, [remove])]));

@@ -1,5 +1,4 @@
 /** A text in the language of the page: the English one, or the French one when the console is read in French. */
-function L(en?: any, fr?: any) { return LANG === "fr" ? fr : en; }
 
 /** A size in megabytes, in gigabytes from one of them (3.1 GB), as the figures of a memory are read. */
 function memoryText(mb?: any) { return mb >= 1024 ? (Math.round(mb / 102.4) / 10) + " " + L("GB", "Go") : mb + " " + L("MB", "Mo"); }
@@ -393,7 +392,7 @@ function perfBar(share?: any) {
 function perfLine(c?: any) {
   return el("div", { class: "perf-line" }, [
     el("span", { text: c.device }), el("span", { text: c.target + " Hz" }), el("span", { class: "muted", text: perfSetting(c) }),
-    perfMid(c.fpsMedian ? c.fpsMedian + " / " + c.target + " fps" : "", lowText(c.fpsLow)), perfBar(c.share), el("span", { class: "muted", text: c.players + (c.players === 1 ? " player" : " players") }), perfPill(c.last),
+    perfMid(c.fpsMedian ? c.fpsMedian + " / " + c.target + " fps" : "", lowText(c.fpsLow)), perfBar(c.share), el("span", { class: "muted", text: c.players + L(c.players === 1 ? " player" : " players", c.players === 1 ? " joueur" : " joueurs") }), perfPill(c.last),
   ]);
 }
 
@@ -460,7 +459,7 @@ function perfGameRow(g?: any) {
       el("span", { class: "spacer" }),
       perfRates(g),
       perfBar(g.share),
-      el("span", { class: "muted perf-players", text: g.players + (g.players === 1 ? " player" : " players") }),
+      el("span", { class: "muted perf-players", text: g.players + L(g.players === 1 ? " player" : " players", g.players === 1 ? " joueur" : " joueurs") }),
     ]),
     el("div", { class: "perf-lines" }, g.combos.map(perfLine)),
   ]);
@@ -492,7 +491,7 @@ function perfGroupRow(title?: any, agg?: any, children?: any, open?: any) {
         ? agg.changed + L(agg.changed === 1 ? " game, resolution changed" : " games, resolution changed", agg.changed === 1 ? " jeu, résolution modifiée" : " jeux, résolution modifiée")
         : agg.count + L(agg.count === 1 ? " game" : " games", agg.count === 1 ? " jeu" : " jeux") }),
       agg.share === null ? el("span", { class: "muted", text: "" }) : perfBar(agg.share),
-      el("span", { class: "muted perf-players", text: agg.players + (agg.players === 1 ? " player" : " players") }),
+      el("span", { class: "muted perf-players", text: agg.players + L(agg.players === 1 ? " player" : " players", agg.players === 1 ? " joueur" : " joueurs") }),
     ]),
     el("div", { class: "perf-lines" }, children),
   ]);
@@ -504,7 +503,7 @@ function perfGroupRow(title?: any, agg?: any, children?: any, open?: any) {
 function drawPerformance() {
   var panel = document.getElementById("detail");
   panel.textContent = "";
-  panel.appendChild(el("h2", { text: "Performance (" + (state.env === "prod" ? "production" : "test") + ")" }));
+  panel.appendChild(el("h2", { text: L("Performance", "Performance") + " (" + (state.env === "prod" ? "production" : "test") + ")" }));
   var lines = state.performance || [];
   if (!lines.length) { panel.appendChild(el("p", { class: "muted", text: "No measure yet." })); return; }
   // The filter lists what the other pages do: every device, each kind of device, then each model.

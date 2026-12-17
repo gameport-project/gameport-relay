@@ -5,7 +5,7 @@ function showPlayers() {
   drawGames();
   var panel = document.getElementById("detail");
   panel.textContent = "";
-  panel.appendChild(el("h2", { text: "Players (" + (state.env === "prod" ? "production" : "test") + ")" }));
+  panel.appendChild(el("h2", { text: L("Players", "Joueurs") + " (" + (state.env === "prod" ? "production" : "test") + ")" }));
   panel.appendChild(el("p", { class: "muted", text: "The players with a name: the one you gave them, or the Discord name they typed. A name opens everything the player sent." }));
   var filter = el("input", { class: "field", type: "search", placeholder: "Filter by name", "aria-label": "Filter by name" });
   panel.appendChild(el("div", { class: "player-edit" }, [filter]));
@@ -28,7 +28,7 @@ function showPlayers() {
       });
       table.appendChild(body);
       host.appendChild(table);
-      host.appendChild(el("p", { class: "muted", text: shown.length + (shown.length === 1 ? " player" : " players") }));
+      host.appendChild(el("p", { class: "muted", text: N(shown.length, "player", "players", "joueur", "joueurs") }));
     };
     filter.addEventListener("input", paint);
     paint();

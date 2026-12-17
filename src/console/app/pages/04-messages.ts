@@ -75,12 +75,12 @@ function noticeRow(n?: any, withGame?: any) {
       .then(function () { toast("Saved"); loadNotices(); }).catch(function (e?: any) { toast(e.message, true); loadNotices(); });
   } });
   // The same message, as it is typed now, in the other set: the words are not typed twice.
-  var send = el("button", { type: "button", class: "btn", text: "Send to " + otherName, onclick: function () {
+  var send = el("button", { type: "button", class: "btn", text: L("Send to ", "Envoyer vers ") + otherName, onclick: function () {
     var message = fields.value();
     var games = more();
     if (!confirmWriteIn(other, "Put the message " + message.id + " of " + n.name + " in " + otherName + " as it is now." + also(games) + " The app shows it at once.")) return;
     saveNotice(other, n.appId, n.name, message).then(function () { return saveOthers(other, games, message); })
-      .then(function () { toast("Sent to " + otherName); }).catch(function (e?: any) { toast(e.message, true); });
+      .then(function () { toast(L("Sent to ", "Envoyé vers ") + otherName); }).catch(function (e?: any) { toast(e.message, true); });
   } });
   var off = el("button", { type: "button", class: "btn danger", text: "Remove", onclick: function () {
     if (!confirmWrite("Take the message " + n.id + " off " + n.name + ".")) return;
@@ -136,7 +136,7 @@ function newMessage(children?: any) {
 function drawNotices() {
   var panel = document.getElementById("detail");
   panel.textContent = "";
-  panel.appendChild(el("h2", { text: "Messages on a game (" + (state.env === "prod" ? "production" : "test") + ")" }));
+  panel.appendChild(el("h2", { text: L("Messages on a game", "Messages sur un jeu") + " (" + (state.env === "prod" ? "production" : "test") + ")" }));
   panel.appendChild(el("p", { class: "muted", text: "A message is shown on the page of the game and when it is started, until the player presses Understood. It never marks the game as incompatible. Changing the identifier shows the message again to everyone, changing only its words does not." }));
   if (state.noticesMissing) {
     panel.appendChild(el("p", { class: "muted", text: "The database has no table for these messages yet: run migration 0030_game_notices.sql." }));
@@ -172,7 +172,7 @@ function drawGameNotices() {
   var children = [];
   own.forEach(function (n?: any) { children.push(noticeRow(n, false)); });
   children.push(newMessage([fresh.node, noticeAdder(fresh, function () { return [{ appid: g.appid, name: g.name }]; })]));
-  var summary = el("summary", { text: own.length ? "Messages: " + own.map(function (n?: any) { return n.id; }).join(", ") : "Messages: none" });
+  var summary = el("summary", { text: own.length ? L("Messages: ", "Messages : ") + own.map(function (n?: any) { return n.id; }).join(", ") : "Messages: none" });
   var box = el("details", { class: "incompat" }, [summary, el("div", { class: "incompat-body" }, children)]);
   box.open = wasOpen;
   holder.appendChild(box);

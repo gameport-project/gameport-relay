@@ -17,7 +17,7 @@ function perfPill(v?: any) {
 /** What the player answered for the game the report is about: the colour says which answer, "no vote" when there is none. */
 function answerPill(r?: any) {
   var key = r.verdict || "none";
-  var text = r.verdict ? ANSWERS[r.verdict] + (r.verdict === "works" && r.offline ? " (offline mode)" : "") : "No vote";
+  var text = r.verdict ? ANSWERS[r.verdict] + (r.verdict === "works" && r.offline ? L(" (offline mode)", " (mode hors ligne)") : "") : "No vote";
   // A large check (works), wave (works offline only) or cross (does not work) in the colour of the answer, the words in its tooltip, so the column stays narrow.
   return el("span", { class: "ico-tip", tabindex: "0", "data-tip": text, "aria-label": text }, [iconSvg(ANSWER_ICONS[key], 30, "ico-ans ico-ans-" + key)]);
 }
@@ -55,13 +55,13 @@ function reportsTable(reports?: any, withGame?: any, refresh?: any, hidePlayer?:
     // Taking the zip handles the report (the relay does it), so the line is drawn again a moment later.
     var download = el("a", { class: "btn icon fill", title: "Download", "aria-label": "Download", onclick: function () { setTimeout(function () { loadWaiting(); refresh(); }, 1500); }, href: "/console/api/report?env=" + state.env + "&kind=" + r.kind + "&id=" + r.id, download: "gameport-" + (r.kind === "libraries" ? "libraries" : "report") + "-" + r.appId + "-" + r.id + ".zip" }, [iconSvg(ICON_DOWNLOAD, 18, "")]);
     var remove = iconButton(ICON_TRASH, "Delete", "danger", function () {
-      if (!confirmRemoval("Delete this " + (r.kind === "libraries" ? "set of libraries" : "report") + " (" + (game ? game.name : "App " + r.appId) + ", " + r.updated + ")?")) return;
+      if (!confirmRemoval((r.kind === "libraries" ? L("Delete this set of libraries", "Supprimer ces bibliothèques") : L("Delete this report", "Supprimer ce rapport")) + " (" + (game ? game.name : "App " + r.appId) + ", " + r.updated + ")?")) return;
       call("/console/api/report-remove", { id: r.id, kind: r.kind })
         .then(function () { toast("Deleted"); loadWaiting(); refresh(); }).catch(function (e?: any) { toast(e.message, true); });
     });
     var cells = [el("td", { class: "icon-cell" }, [answerPill(r)])].concat(withGame ? [nameCell] : [], hidePlayer ? [] : [el("td", {}, [playerLink(r.voter, r.label, true)])], [
       el("td", {}, [document.createTextNode(r.device), modelLine(r)]), el("td", { text: r.app }), el("td", { text: formatDay(r.updated) }),
-      el("td", {}, [r.handled ? el("span", { class: "muted", text: "Handled " + r.handled }) : el("span", { class: "todo", text: "To handle" })]),
+      el("td", {}, [r.handled ? el("span", { class: "muted", text: L("Handled ", "Traité ") + r.handled }) : el("span", { class: "todo", text: "To handle" })]),
       el("td", {}, [document.createTextNode(size(r.size)), r.kind === "libraries" ? el("div", {}, [el("span", { class: "chip", text: "Libraries" })]) : null]),
       el("td", {}, [el("div", { class: "actions" }, [download, toggle, remove])]),
     ]);
@@ -129,7 +129,7 @@ function gameLink(appId?: any) {
 /** The version of GamePort as a link to every answer and report that came from it; a version that is not a number (an "admin" vote) stays plain text. */
 function versionLink(version?: any) {
   if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}(-alpha\.\d{1,5})?$/.test(version || "")) return document.createTextNode(version || "");
-  return el("a", { class: "ver-link", href: "/console/" + state.env + "/version/" + version, text: version, title: "Every answer and report of this version",
+  return el("a", { class: "ver-link", href: "/console/" + state.env + "/version/" + version, text: version, title: L("Every answer and report of this version", "Toutes les réponses et tous les rapports de cette version"),
     onclick: function (event?: any) { event.preventDefault(); showGroup("version", version); } });
 }
 
@@ -144,7 +144,7 @@ function deviceLink(v?: any, text?: any, tip?: any, plain?: any) {
   // The tooltip of a title is the popover of the page, one line per line of the text.
   var label = plain ? el("strong", tip ? { text: text, tabindex: "0", "data-tip": tip, "aria-label": tip.split("\n").join(", ") } : { text: text }) : document.createTextNode(text);
   if (!key || key.length > 80 || !/^[\w %.\-:]+$/.test(key)) return label;
-  return el("a", { class: "ver-link", href: "/console/" + state.env + "/device/" + encodeURIComponent(key), title: "Every answer and report of " + key,
+  return el("a", { class: "ver-link", href: "/console/" + state.env + "/device/" + encodeURIComponent(key), title: L("Every answer and report of ", "Toutes les réponses et tous les rapports de ") + key,
     onclick: function (event?: any) { event.preventDefault(); showGroup("device", key); } }, [label]);
 }
 
@@ -322,7 +322,7 @@ function answersTable(votes?: any, kind?: any, replaced?: any) {
       body.appendChild(row);
       return row;
     });
-    var label = "History (" + past.length + ")";
+    var label = L("History (", "Historique (") + past.length + ")";
     var button = el("button", { type: "button", class: "fold", "aria-expanded": "false", "aria-label": label, title: label, onclick: function () {
       var open = button.getAttribute("aria-expanded") !== "true";
       button.setAttribute("aria-expanded", String(open));
@@ -354,7 +354,7 @@ function answerBars(count?: any, picked?: any, onPick?: any) {
     var svg = svgNode("svg", { class: "bar", viewBox: "0 0 100 12", preserveAspectRatio: "none", role: "img", "aria-hidden": "true" });
     svg.appendChild(svgNode("rect", { x: "0", y: "0", width: "100", height: "12", rx: "3", class: "bar-track" }));
     if (n) svg.appendChild(svgNode("rect", { x: "0", y: "0", width: String(Math.max(share, 1.5)), height: "12", rx: "3", class: "bar-fill bar-" + row[0] }));
-    box.appendChild(el("button", Object.assign({ type: "button", class: "bar-row", "aria-pressed": String(picked === row[0]), title: n ? "Show only: " + row[1] : "",
+    box.appendChild(el("button", Object.assign({ type: "button", class: "bar-row", "aria-pressed": String(picked === row[0]), title: n ? L("Show only: ", "Afficher seulement : ") + W(row[1]) : "",
       onclick: function () { onPick(picked === row[0] ? null : row[0]); } }, n ? {} : { disabled: "disabled" }), [el("span", { text: row[1] }), svg, el("b", { text: String(n) }), el("small", { class: "muted", text: total ? Math.round(share) + " %" : "" })]));
   });
   return box;

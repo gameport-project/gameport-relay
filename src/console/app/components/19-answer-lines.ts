@@ -84,7 +84,7 @@ function row(v?: any) {
   };
   var dirty = function () { return device.value !== v.device || verdict.value !== answer || offline.checked !== v.offline || picked !== (v.model || ""); };
   var save = el("button", { type: "button", class: "btn", text: "Save", onclick: function () {
-    if (!confirmWrite("Change a vote of " + g.name + ": " + v.device + ", " + VERDICTS[answer] + " becomes " + device.value + ", " + VERDICTS[verdict.value] + "." + (verdict.value === "works" && answer !== "works" ? " The problems ticked by the player are removed." : ""))) return;
+    if (!confirmWrite(L("Change a vote of ", "Modifier un vote de ") + g.name + L(": ", " : ") + v.device + ", " + W(VERDICTS[answer]) + L(" becomes ", " devient ") + device.value + ", " + W(VERDICTS[verdict.value]) + "." + (verdict.value === "works" && answer !== "works" ? L(" The problems ticked by the player are removed.", " Les problèmes cochés par le joueur sont retirés.") : ""))) return;
     var message: any = { appId: g.appid, voter: v.voter, device: device.value, verdict: verdict.value, offline: offline.checked };
     if (picked !== (v.model || "")) message.model = picked === "" ? null : picked;
     call("/console/api/change", message)
@@ -100,7 +100,7 @@ function row(v?: any) {
 
   var fixedBtn = el("button", { type: "button", class: "btn", text: v.fixed ? "Not fixed" : "Mark fixed", onclick: function () {
     if (v.fixed) {
-      if (!confirmWrite("Count this vote as it was, not fixed: " + g.name + ", " + v.device + ", " + VERDICTS[v.verdict] + ".")) return;
+      if (!confirmWrite(L("Count this vote as it was, not fixed: ", "Compter ce vote tel qu'il était, non corrigé : ") + g.name + ", " + v.device + ", " + W(VERDICTS[v.verdict]) + ".")) return;
       call("/console/api/change", { appId: g.appid, voter: v.voter, fixed: false }).then(function () { toast("Back to the answer given"); loadVotes(); loadCounts().then(drawGames); }).catch(function (e?: any) { toast(e.message, true); });
       return;
     }
@@ -108,20 +108,20 @@ function row(v?: any) {
     if (where === null) return;
     where = where.trim();
     if (where && !/^[0-9A-Za-z._ -]{1,32}$/.test(where)) { toast("Letters, digits, dots, dashes and spaces only", true); return; }
-    if (!confirmWrite("Mark as fixed, counted as works: " + g.name + ", " + v.device + ", " + VERDICTS[v.verdict] + ".")) return;
+    if (!confirmWrite(L("Mark as fixed, counted as works: ", "Marquer comme corrigé, compté comme marche : ") + g.name + ", " + v.device + ", " + W(VERDICTS[v.verdict]) + ".")) return;
     var message: any = { appId: g.appid, voter: v.voter, fixed: true };
     if (where) message.fixedIn = where;
     call("/console/api/change", message).then(function () { toast("Marked fixed"); loadVotes(); loadCounts().then(drawGames); }).catch(function (e?: any) { toast(e.message, true); });
   } });
   var del = el("button", { type: "button", class: "btn danger", text: "Delete", onclick: function () {
-    if (!window.confirm((state.env === "prod" ? "PRODUCTION\n\n" : "") + "Delete this vote?\n" + g.name + ", " + v.device + ", " + VERDICTS[v.verdict] + ", " + v.updated)) return;
+    if (!window.confirm((state.env === "prod" ? "PRODUCTION\n\n" : "") + L("Delete this vote?", "Supprimer ce vote ?") + "\n" + g.name + ", " + v.device + ", " + W(VERDICTS[v.verdict]) + ", " + v.updated)) return;
     call("/console/api/remove", { appId: g.appid, voter: v.voter }).then(function () { toast("Deleted"); loadVotes(); loadCounts().then(drawGames); }).catch(function (e?: any) { toast(e.message, true); });
   } });
 
   // The rare, destructive action goes behind a menu: "Mark fixed" is the one that is used.
   var more = el("details", { class: "more" }, [el("summary", { text: "…", title: "More" }), el("div", { class: "more-menu" }, [del])]);
   var codes = (v.issues || "").split(",").filter(Boolean);
-  var state2 = v.fixed ? "Fixed " + formatDay(v.fixed) + (v.fixedIn ? " in " + v.fixedIn : "") + ", was " + VERDICTS[v.verdict] : "";
+  var state2 = v.fixed ? L("Fixed ", "Corrigé ") + formatDay(v.fixed) + (v.fixedIn ? L(" in ", " dans ") + v.fixedIn : "") + L(", was ", ", était ") + W(VERDICTS[v.verdict]) : "";
 
   // Changing a vote is rare too: its fields stay folded until "Edit" is pressed.
   var editor = el("div", { class: "vote-edit", hidden: "hidden" }, [
@@ -133,7 +133,7 @@ function row(v?: any) {
   // The title is what the device is: its name when the list knows it, the kind of device otherwise, the model and the codename in its tooltip.
   var title = v.deviceName || (v.model ? v.model : v.device);
   // What the title already says is not repeated: with a name, neither the kind of device nor the model; with a raw model as the title, the kind of device only.
-  var details = [v.deviceName || title === v.device ? null : v.device, whenText(v) || null, v.game ? "game " + v.game : null, v.voter, v.offline ? "worked offline" : null, state2 || null].filter(Boolean);
+  var details = [v.deviceName || title === v.device ? null : v.device, whenText(v) || null, v.game ? L("game ", "jeu ") + v.game : null, v.voter, v.offline ? "worked offline" : null, state2 || null].filter(Boolean);
   return el("div", { class: "vote v-" + answer, title: VERDICTS[answer] }, [
     el("div", { class: "vote-main" }, [
       el("div", { class: "vote-title" }, [deviceLink(v, title, deviceTip(v), true), v.trail
@@ -203,7 +203,7 @@ function trailLine(v?: any, withMarks?: any) {
     // Only the mark and the answer are in the colour of the answer; the day, the version and what was ticked keep the colour of the text.
     box.appendChild(el("div", { class: "trail-line" }, [
       document.createTextNode(whenText(t) + " · "),
-      el("span", { class: "mk mk-" + t.verdict, text: (MARKS[t.verdict] || "?") + " " + VERDICTS[t.verdict] }),
+      el("span", { class: "mk mk-" + t.verdict, text: (MARKS[t.verdict] || "?") + " " + W(VERDICTS[t.verdict]) }),
       document.createTextNode(" · GamePort " + t.app + (t.game ? " · build " + t.game : "") + ticked),
     ]));
   });
@@ -215,13 +215,13 @@ function synthLine() {
   var s = state.synth;
   if (!s) return document.createTextNode("");
   var parts = [];
-  if (s.moved) parts.push(s.moved + (s.moved === 1 ? " player moved" : " players moved") + " from not working to working");
+  if (s.moved) parts.push(N(s.moved, "player moved", "players moved", "joueur est passé", "joueurs sont passés") + L(" from not working to working", " de « ne marche pas » à « marche »"));
   Object.keys(s.turns || {}).forEach(function (d?: any) {
     if (state.device !== "all" && d !== state.device) return;
     var t = s.turns[d];
     var bits = [];
-    if (t.fixedIn) bits.push("fixed in " + t.fixedIn + (t.stillIn ? ", still works in " + t.stillIn : ""));
-    if (t.brokeIn) bits.push("broke in " + t.brokeIn);
+    if (t.fixedIn) bits.push(L("fixed in ", "corrigé dans ") + t.fixedIn + (t.stillIn ? L(", still works in ", ", marche encore dans ") + t.stillIn : ""));
+    if (t.brokeIn) bits.push(L("broke in ", "cassé dans ") + t.brokeIn);
     if (bits.length) parts.push((state.device === "all" ? d + ": " : "") + bits.join(", "));
   });
   return parts.length ? el("p", { class: "synth", text: parts.join(" · ") }) : document.createTextNode("");

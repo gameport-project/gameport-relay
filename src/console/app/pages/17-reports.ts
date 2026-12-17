@@ -106,7 +106,7 @@ function showLatestReports() {
   drawGames();
   var panel = document.getElementById("detail");
   panel.textContent = "";
-  panel.appendChild(el("h2", { text: "Reports (" + (state.env === "prod" ? "production" : "test") + ")" }));
+  panel.appendChild(el("h2", { text: L("Reports", "Rapports") + " (" + (state.env === "prod" ? "production" : "test") + ")" }));
   var all = [];
   var filter = { game: "", player: "", device: "", age: "", kind: "" };
   var selected = {};
@@ -186,9 +186,9 @@ function showLatestReports() {
   };
   var removePicked = function () {
     var rows = picked();
-    if (!rows.length || !confirmRemoval("Delete " + rows.length + " selected report(s) and libraries?")) return;
+    if (!rows.length || !confirmRemoval(L("Delete " + rows.length + " selected report(s) and libraries?", "Supprimer " + rows.length + " rapport(s) et bibliothèques sélectionnés ?"))) return;
     rows.reduce(function (chain?: any, r?: any) { return chain.then(function () { return call("/console/api/report-remove", { id: r.id, kind: r.kind }); }); }, Promise.resolve())
-      .then(function () { toast("Deleted " + rows.length); })
+      .then(function () { toast(L("Deleted " + rows.length, rows.length + " supprimés")); })
       .catch(function (e?: any) { toast(e.message, true); })
       .then(function () { selected = {}; loadWaiting(); fetchAll(); });
   };
@@ -203,7 +203,7 @@ function showLatestReports() {
   var drawBar = function () {
     var n = picked().length;
     selbar.textContent = "";
-    selbar.appendChild(el("span", { class: "count", text: n + " selected" }));
+    selbar.appendChild(el("span", { class: "count", text: n + L(" selected", " sélectionné(s)") }));
     var buttons = [
       iconButton(ICON_DOWNLOAD, "Download selection", "fill", downloadPicked),
       iconButton(ICON_HANDLED, "Mark selection handled", "", function () { markPicked(true); }),
@@ -214,7 +214,7 @@ function showLatestReports() {
   };
   var drawTable = function () {
     var rows = visible();
-    count.textContent = "Showing " + rows.length + " of " + all.length;
+    count.textContent = L("Showing " + rows.length + " of " + all.length, rows.length + " sur " + all.length + " affichés");
     chartHolder.textContent = "";
     chartHolder.appendChild(reportsByModel(rows, deviceOf));
     holder.textContent = "";

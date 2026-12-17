@@ -27,7 +27,7 @@ function versionChart(votes?: any) {
     var total = row.works + row.offline_only + row.fails;
     var thin = total < THIN_VERSION;
     var share = (row.fails * 100) / total;
-    var svg = svgNode("svg", { class: "bar", viewBox: "0 0 100 12", preserveAspectRatio: "none", role: "img", "aria-label": row.app + ": " + row.works + " work, " + row.offline_only + " offline only, " + row.fails + " do not work" });
+    var svg = svgNode("svg", { class: "bar", viewBox: "0 0 100 12", preserveAspectRatio: "none", role: "img", "aria-label": row.app + L(": " + row.works + " work, " + row.offline_only + " offline only, " + row.fails + " do not work", ": " + row.works + " marchent, " + row.offline_only + " hors ligne seulement, " + row.fails + " ne marchent pas") });
     var x = 0;
     ["works", "offline_only", "fails"].forEach(function (key?: any) {
       if (!row[key]) return;
@@ -38,9 +38,9 @@ function versionChart(votes?: any) {
     var note = el("small", { class: "muted" });
     if (thin) note.textContent = "few answers";
     else {
-      note.textContent = Math.round(share) + " % do not work";
+      note.textContent = Math.round(share) + L(" % do not work", " % ne marchent pas");
       if (before !== null && Math.abs(share - before) >= TREND_POINTS) {
-        note.appendChild(el("span", { class: share < before ? "trend-better" : "trend-worse", text: share < before ? " ▲ better" : " ▼ worse", title: "Against the version before that has enough answers: " + Math.round(before) + " %" }));
+        note.appendChild(el("span", { class: share < before ? "trend-better" : "trend-worse", text: share < before ? L(" ▲ better", " ▲ mieux") : L(" ▼ worse", " ▼ moins bien"), title: L("Against the version before that has enough answers: ", "Par rapport à la version d'avant qui a assez de réponses : ") + Math.round(before) + " %" }));
       }
       before = share;
     }
@@ -55,9 +55,9 @@ var GAME_NOTE = { same: "same game build", changed: "the game was updated too", 
 /** The moves of the players from a version of GamePort to a newer one, grouped by pair of versions: how many got worse, how many got better, and the games. */
 function changesBlocks(panel?: any, changes?: any, version?: any) {
   if (version) {
-    changesGroup(panel, "Arrived on " + version + " from an older version", changes.filter(function (c?: any) { return c.to === version; }));
-    changesGroup(panel, "Went on from " + version + " to a newer version", changes.filter(function (c?: any) { return c.from === version; }));
-  } else changesGroup(panel, "Changes between versions of GamePort", changes);
+    changesGroup(panel, L("Arrived on " + version + " from an older version", "Arrivés sur " + version + " depuis une version plus ancienne"), changes.filter(function (c?: any) { return c.to === version; }));
+    changesGroup(panel, L("Went on from " + version + " to a newer version", "Partis de " + version + " vers une version plus récente"), changes.filter(function (c?: any) { return c.from === version; }));
+  } else changesGroup(panel, L("Changes between versions of GamePort", "Changements entre versions de GamePort"), changes);
 }
 /** The release a version belongs to: a test build (0.9.5-alpha.22) is for a few testers, so what it brought is counted with the release that follows it (0.9.5). */
 function releaseOf(app?: any) { return String(app).split("-alpha.")[0]; }
@@ -130,8 +130,8 @@ function changesGroup(panel?: any, title?: any, list?: any) {
     var tags = el("div", {}, [el("span", { class: "chg-pair" }, [
       from ? releaseLabel(from, items, "from") : null, document.createTextNode(from ? " → " : "→ "), releaseLabel(to, items, "to"),
     ])]);
-    if (worse.length) tags.appendChild(el("span", { class: "chg-tag worse", text: "▼ " + worse.length + " worse" + (worse.some(function (c?: any) { return c.game === "changed"; }) ? " (" + worse.filter(function (c?: any) { return c.game === "changed"; }).length + " with the game updated)" : "") }));
-    if (better.length) tags.appendChild(el("span", { class: "chg-tag better", text: "▲ " + better.length + " better" }));
+    if (worse.length) tags.appendChild(el("span", { class: "chg-tag worse", text: "▼ " + worse.length + L(" worse", " moins bien") + (worse.some(function (c?: any) { return c.game === "changed"; }) ? " (" + worse.filter(function (c?: any) { return c.game === "changed"; }).length + L(" with the game updated)", " avec le jeu mis à jour)") : "") }));
+    if (better.length) tags.appendChild(el("span", { class: "chg-tag better", text: "▲ " + better.length + L(" better", " mieux") }));
     var chips = el("div", { class: "chips" });
     worse.concat(better).forEach(function (c?: any) {
       chips.appendChild(el("span", { class: "chg-chip " + (c.kind === "regression" ? "worse" : "better"), title: WAS_NOW[c.was] + " → " + WAS_NOW[c.now] + " (" + GAME_NOTE[c.game] + "), " + c.from + " → " + c.to }, [

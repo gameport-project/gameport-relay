@@ -27,10 +27,10 @@ function showPlayer(hash?: any) {
     panel.appendChild(el("div", { class: "player-edit" }, [name, save]));
     panel.appendChild(el("p", { class: "muted", text: "The name stays in the relay's database and in this console. The app and the site never see it." }));
 
-    panel.appendChild(el("h2", { text: "Answers (" + data.votes.length + ")" }));
+    panel.appendChild(el("h2", { text: L("Answers (", "Réponses (") + data.votes.length + ")" }));
     panel.appendChild(data.votes.length ? answersTable(data.votes, "player") : el("p", { class: "muted", text: "No answer from this player." }));
 
-    panel.appendChild(el("h2", { text: "Reports (" + data.reports.length + ")" }));
+    panel.appendChild(el("h2", { text: L("Reports (", "Rapports (") + data.reports.length + ")" }));
     panel.appendChild(data.reports.length ? reportsTable(data.reports, true, function () { showPlayer(hash); }, true) : el("p", { class: "muted", text: "No report from this player." }));
   }).catch(function (e?: any) { toast(e.message, true); });
 }

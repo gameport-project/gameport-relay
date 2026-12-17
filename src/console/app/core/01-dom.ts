@@ -31,7 +31,7 @@ function call(path?: any, message?: any) {
 
 /** Every change in production asks first, with what it is about. */
 function confirmWrite(text?: any) {
-  return state.env !== "prod" || window.confirm("PRODUCTION\n\n" + text + "\n\nThis changes the real votes at once.");
+  return state.env !== "prod" || window.confirm("PRODUCTION\n\n" + text + L("\n\nThis changes the real votes at once.", "\n\nCela change les vrais votes immédiatement."));
 }
 
 /** Removing reports cannot be undone, in production or in the test set: it always asks first, with what it is about. */

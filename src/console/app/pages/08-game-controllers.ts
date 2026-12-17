@@ -137,7 +137,7 @@ function padTile(m?: any, rank?: any, total?: any) {
   var tile = el("button", { type: "button", class: "pad-tile" }, [
     mark,
     el("span", { class: "pad-main" }, [title, el("span", { class: "pad-track" }, [bar]), el("small", { class: "muted", text: where })]),
-    el("span", { class: "pad-share" }, [el("b", { text: share + " %" }), el("small", { class: "muted", text: m.players + (m.players === 1 ? " player" : " players") })]),
+    el("span", { class: "pad-share" }, [el("b", { text: share + " %" }), el("small", { class: "muted", text: N(m.players, "player", "players", "joueur", "joueurs") })]),
     padCounts(m),
   ]);
   var show = function () { showPads(tile, name + (m.letter ? " " + m.letter : ""), m.mapping); };
