@@ -1,35 +1,38 @@
 // Puts the console's page together from src/console: the HTML, its styles and its script, into console_page.js, which the worker serves.
 // Run by `npm test` and by wrangler before a deployment. console_page.js is not edited and not committed.
 import { readFileSync, writeFileSync } from "node:fs";
+import tsBlankSpace from "ts-blank-space";
 
 const at = (path) => new URL(`../src/console/${path}`, import.meta.url);
 const text = (path) => readFileSync(at(path), "utf8");
 const styles = ["01-base.css", "02-components.css", "03-pages.css"];
 // In this order: the files are one script, each can use what the ones before it declare.
 const scripts = [
-  "00-i18n.js",
-  "core/01-dom.js",
-  "pages/02-game-settings.js",
-  "pages/03-incompatible.js",
-  "pages/04-messages.js",
-  "pages/05-reasons.js",
-  "pages/06-games-list.js",
-  "pages/07-game-price.js",
-  "pages/08-game-controllers.js",
-  "pages/09-game-votes.js",
-  "pages/10-performance.js",
-  "components/11-links-and-tables.js",
-  "components/12-charts.js",
-  "pages/13-version-and-device.js",
-  "pages/14-home.js",
-  "pages/15-player.js",
-  "pages/16-players.js",
-  "pages/17-reports.js",
-  "pages/18-game.js",
-  "components/19-answer-lines.js",
-  "20-boot.js",
+  "00-i18n.ts",
+  "core/01-dom.ts",
+  "pages/02-game-settings.ts",
+  "pages/03-incompatible.ts",
+  "pages/04-messages.ts",
+  "pages/05-reasons.ts",
+  "pages/06-games-list.ts",
+  "pages/07-game-price.ts",
+  "pages/08-game-controllers.ts",
+  "pages/09-game-votes.ts",
+  "pages/10-performance.ts",
+  "components/11-links-and-tables.ts",
+  "components/12-charts.ts",
+  "pages/13-version-and-device.ts",
+  "pages/14-home.ts",
+  "pages/15-player.ts",
+  "pages/16-players.ts",
+  "pages/17-reports.ts",
+  "pages/18-game.ts",
+  "components/19-answer-lines.ts",
+  "20-boot.ts",
 ];
-const together = (folder, names) => names.map((name) => text(`${folder}/${name}`)).join("").replace(/\n$/, "");
+// A TypeScript file is served with its types blanked out: what runs is the code as it is written.
+const read = (path) => (path.endsWith(".ts") ? tsBlankSpace(text(path)) : text(path));
+const together = (folder, names) => names.map((name) => read(`${folder}/${name}`)).join("").replace(/\n$/, "");
 const page = text("index.html")
   .replace("/*__GP_STYLES__*/", () => together("styles", styles))
   .replace("/*__GP_SCRIPT__*/", () => together("app", scripts));

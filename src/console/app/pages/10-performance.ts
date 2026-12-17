@@ -1,46 +1,46 @@
 /** A text in the language of the page: the English one, or the French one when the console is read in French. */
-function L(en, fr) { return LANG === "fr" ? fr : en; }
+function L(en?: any, fr?: any) { return LANG === "fr" ? fr : en; }
 
 /** A size in megabytes, in gigabytes from one of them (3.1 GB), as the figures of a memory are read. */
-function memoryText(mb) { return mb >= 1024 ? (Math.round(mb / 102.4) / 10) + " " + L("GB", "Go") : mb + " " + L("MB", "Mo"); }
+function memoryText(mb?: any) { return mb >= 1024 ? (Math.round(mb / 102.4) / 10) + " " + L("GB", "Go") : mb + " " + L("MB", "Mo"); }
 
 /** One line of the laid-out tooltip: an icon in a colour, a small name, and the values after it (each a bold figure or a muted word). */
-function perfRow(paths, tone, name, values) {
+function perfRow(paths?: any, tone?: any, name?: any, values?: any) {
   return el("div", { class: "ptip-row" }, [
     iconSvg(paths, 20, tone),
     el("div", {}, [el("div", { class: "ptip-label", text: name }), el("div", { class: "ptip-value" }, pairUp(values))]),
   ]);
 }
 /** Keeps each bold figure with the word that follows it, so a figure never ends up next to the wrong word when the tooltip wraps. Only that one word: the rest wraps on its own. */
-function pairUp(values) {
+function pairUp(values?: any) {
   var groups = [];
-  values.forEach(function (node) {
+  values.forEach(function (node?: any) {
     var last = groups[groups.length - 1];
     if (node.tagName === "SPAN" && !node.className && last && last.length === 1 && last[0].tagName === "B") last.push(node);
     else groups.push([node]);
   });
-  return groups.map(function (nodes) { return el("span", { class: "ptip-pair" }, nodes); });
+  return groups.map(function (nodes?: any) { return el("span", { class: "ptip-pair" }, nodes); });
 }
 // The versions of the builds answered before the app sent the version itself: a Pico's as players' reports paired them, a Quest's as the unofficial firmware archive of cocaine.trade lists them.
 var OS_BUILDS = { "smartcm.1725898221": "5.9.9.0", "smartcm.1725912062": "5.9.9.0", "smartcm.1761755159": "5.13.7", "smartcm.1788350898": "5.13.8", "1786140970": "5.15.7", "3814840024700610": "2.7", "3814840036500610": "2.7", "4183210011300610": "2.10", "4183210015200610": "2.10", "4183210021300610": "2.10", "49845030443200410": "50", "52242990035800150": "2.7", "52345320035400520": "2.6", "52371960014100150": "2.10", "52371960014500150": "2.10", "52641960034500520": "2.9", "53145330016600520": "2.10", "53145330025800520": "2.10", "53145330026600520": "2.10", "53145330033300520": "2.10" };
 var OS_NAMES = { quest: "Horizon OS", pico: "PICO OS" };
 
 /** The system of an answer: its version, as sent or as known for the build sent, after the name the device's family gives it; else the build. */
-function systemText(osBuild, family) {
+function systemText(osBuild?: any, family?: any) {
   var version = OS_BUILDS[osBuild] || (/^\d{1,3}\./.test(osBuild) ? osBuild : "");
   return version ? (OS_NAMES[family] || "OS") + " " + version : "OS build " + osBuild;
 }
-function strong(text) { return el("b", { text: text }); }
-function muted(text) { return el("span", { text: text }); }
+function strong(text?: any) { return el("b", { text: text }); }
+function muted(text?: any) { return el("span", { text: text }); }
 
 /** A signed share, from a ratio: "+ 8 %", "- 10 %". */
-function signedPercent(ratio) {
+function signedPercent(ratio?: any) {
   var delta = Math.round(100 * ratio - 100);
   return (delta > 0 ? "+ " : "- ") + Math.abs(delta) + " %";
 }
 
 /** One step of the stack of the image: who decided it, and what they did (green when nothing, orange when they changed it). */
-function imageStep(who, what, changed) {
+function imageStep(who?: any, what?: any, changed?: any) {
   return el("div", { class: "ptip-step" }, [el("span", { text: who }), el("b", { class: changed ? "st-up" : "st-ok", text: what })]);
 }
 
@@ -49,7 +49,7 @@ function imageStep(who, what, changed) {
  * and under the line what the game finally showed. A step the run does not tell is left out. The player's choice is told as GamePort made it (the size it gave the game), so it is never
  * mistaken for what the developer decided: the game's own part is its image over the size it was given.
  */
-function perfImageRow(run, v) {
+function perfImageRow(run?: any, v?: any) {
   var size = sizeOf(run, v.deviceName);
   var recW = run.recommendedW || 0;
   var steps = [];
@@ -72,7 +72,7 @@ function perfImageRow(run, v) {
   if (run.sharpening) chips.push(sharpeningText(run.sharpening, run.sharpenArea));
   var body = [el("div", { class: "ptip-label", text: L("Image", "Image") }), el("div", { class: "ptip-value" }, [strong(run.drawnW + " × " + run.drawnH), muted(L("shown by the game", "affichée par le jeu"))])];
   if (steps.length) body.push(el("div", { class: "ptip-steps" }, steps));
-  if (chips.length) body.push(el("div", { class: "ptip-chips" }, chips.map(function (text) { return el("span", { class: "ptip-chip t-size", text: text }); })));
+  if (chips.length) body.push(el("div", { class: "ptip-chips" }, chips.map(function (text?: any) { return el("span", { class: "ptip-chip t-size", text: text }); })));
   return el("div", { class: "ptip-row" }, [iconSvg(ICON_IMAGE, 20, "t-size"), el("div", {}, body)]);
 }
 
@@ -80,7 +80,7 @@ function perfImageRow(run, v) {
  * The tooltip of the performance badge, laid out: the frame rate and how near it was to the one asked for on top (colour, chip and bar), the slowest tenth and the time spent at the rate under
  * it, then one line each for the image, the memory, the time and the device. [ratio] is the share of the rate asked for, [held] the share of seconds that held it.
  */
-function perfTip(v, run, ratio, held, target, level) {
+function perfTip(v?: any, run?: any, ratio?: any, held?: any, target?: any, level?: any) {
   var fromRate = !!(run.fpsMedian && target);
   var head = [iconSvg(ICON_GAUGE, 30, "ico-perf-" + level)];
   var main = [];
@@ -132,7 +132,7 @@ function perfTip(v, run, ratio, held, target, level) {
 }
 
 /** The sharpening a player had asked for a game, in words. */
-function sharpeningText(value, area) {
+function sharpeningText(value?: any, area?: any) {
   var words = { off: L("off", "désactivée"), on: L("on", "activée"), low: L("low", "faible"), medium: L("medium", "moyenne"), high: L("high", "élevée"), stopped: L("stopped automatically", "coupée automatiquement") };
   return L("Sharpening ", "Netteté ") + (words[value] || value) + (area ? L(", area ", ", zone ") + area + " %" : "");
 }
@@ -146,10 +146,10 @@ function sharpeningText(value, area) {
  * chosen, forced by an optimizer, or not said). Each game has its combinations, and [main] is the one it is ranked by: the default image with the most players, none when it was
  * only measured with another setting. [device] keeps one headset only ("" for all).
  */
-function perfGames(lines, device, all) {
+function perfGames(lines?: any, device?: any, all?: any) {
   perfRefs = perfReferences(all || lines, perfFile);
   var games = {};
-  lines.forEach(function (line) {
+  lines.forEach(function (line?: any) {
     if (!perfMatches(device, line)) return;
     var run = line.run || {};
     var size = sizeOf(run, line.deviceName);
@@ -170,25 +170,25 @@ function perfGames(lines, device, all) {
     combo.held += line.perfHeld;
     if (line.updated >= combo.last.updated) combo.last = line;
   });
-  return Object.keys(games).map(function (id) {
+  return Object.keys(games).map(function (id?: any) {
     var game = games[id];
     // A combination is read by the median of its players' shares of the rate asked for, the figures it shows are the medians of their runs, and the share of seconds is kept for the tooltip.
-    var combos = Object.keys(game.combos).map(function (key) {
+    var combos = Object.keys(game.combos).map(function (key?: any) {
       var c = game.combos[key];
       c.share = Math.round(median(c.ratios));
       c.fpsMedian = c.fps.length ? Math.round(median(c.fps)) : 0;
       c.fpsLow = c.lows.length ? Math.round(median(c.lows)) : 0;
       return c;
     });
-    combos.sort(function (a, b) { return (a.mode === "default" ? 0 : 1) - (b.mode === "default" ? 0 : 1) || (a.sharp ? 1 : 0) - (b.sharp ? 1 : 0) || b.players - a.players || b.seconds - a.seconds; });
+    combos.sort(function (a?: any, b?: any) { return (a.mode === "default" ? 0 : 1) - (b.mode === "default" ? 0 : 1) || (a.sharp ? 1 : 0) - (b.sharp ? 1 : 0) || b.players - a.players || b.seconds - a.seconds; });
     var main = combos[0].mode === "default" ? combos[0] : null;
-    var out = { appId: game.appId, combos: combos, latest: game.latest, main: main, changed: !main };
+    var out: any = { appId: game.appId, combos: combos, latest: game.latest, main: main, changed: !main };
     // The game is read over every player measured with the same image setting as the main combination, whatever their headset and frame rate: each is brought back to his own rate asked for first.
     // A game measured only with a changed resolution is read over all its players, and marked [changed]: it is shown, but kept out of the ranking of the games with the image as it comes.
-    var same = main ? combos.filter(function (c) { return c.mode === "default" && c.sharp === main.sharp && c.area === main.area; }) : combos;
+    var same = main ? combos.filter(function (c?: any) { return c.mode === "default" && c.sharp === main.sharp && c.area === main.area; }) : combos;
     var ratios = [];
     out.players = 0; out.devices = []; out.targets = [];
-    same.forEach(function (c) {
+    same.forEach(function (c?: any) {
       ratios = ratios.concat(c.ratios);
       out.players += c.players;
       if (out.devices.indexOf(c.device) < 0) out.devices.push(c.device);
@@ -196,12 +196,12 @@ function perfGames(lines, device, all) {
     });
     // The frame rates the game was measured at, each with the median and the slowest tenth of the runs made at it, whatever the headset.
     var rates = {};
-    same.forEach(function (c) {
+    same.forEach(function (c?: any) {
       var r = rates[c.target] || (rates[c.target] = { target: c.target, fps: [], lows: [] });
       r.fps = r.fps.concat(c.fps);
       r.lows = r.lows.concat(c.lows);
     });
-    out.byTarget = Object.keys(rates).map(function (k) { return rates[k]; }).sort(function (a, b) { return a.target - b.target; }).map(function (r) {
+    out.byTarget = Object.keys(rates).map(function (k?: any) { return rates[k]; }).sort(function (a?: any, b?: any) { return a.target - b.target; }).map(function (r?: any) {
       return { target: r.target, fpsMedian: r.fps.length ? Math.round(median(r.fps)) : 0, fpsLow: r.lows.length ? Math.round(median(r.lows)) : 0 };
     });
     out.ratios = ratios;
@@ -213,11 +213,11 @@ function perfGames(lines, device, all) {
   });
 }
 
-function perfSetting(c) {
+function perfSetting(c?: any) {
   return perfResolution(c) + (c.sharp ? " · " + sharpeningText(c.sharp, c.area) : "");
 }
 
-function perfResolution(c) {
+function perfResolution(c?: any) {
   if (c.mode === "default") return L("Resolution unchanged", "Résolution inchangée");
   if (c.mode === "custom") return L("Resolution at ", "Résolution à ") + c.percent + L(" % (player)", " % (joueur)");
   if (c.mode === "optimizer") return c.percent ? L("Resolution at ", "Résolution à ") + c.percent + L(" % (optimizer)", " % (optimiseur)") : L("Resolution forced by an optimizer", "Résolution imposée par un optimiseur");
@@ -227,41 +227,41 @@ function perfResolution(c) {
 }
 
 /** The colour of a share of the frame rate asked for, as the app colours it: green (an experience with nothing to notice) from 95 %, orange from 80 %, red under. */
-function perfLevel(share) { return share >= 95 ? "good" : share >= 80 ? "ok" : "bad"; }
+function perfLevel(share?: any) { return share >= 95 ? "good" : share >= 80 ? "ok" : "bad"; }
 
 /** The share of the frame rate asked for that a run reached, from 0 to 100: its median over the rate asked for, else (no median sent) the share of seconds that held the rate. Null when neither is known. */
 /** A frame rate of a run as the screen showed it: a game with space warp hands over half of the frames, the system makes the others. */
-function shownFps(run, value) { return run && run.spaceWarp === 1 ? value * 2 : value; }
+function shownFps(run?: any, value?: any) { return run && run.spaceWarp === 1 ? value * 2 : value; }
 
-function lineRatio(line) {
+function lineRatio(line?: any) {
   var run = line.run || {};
   var target = line.perfTarget || run.fpsTarget || 0;
   if (run.fpsMedian && target) return Math.min(100, Math.round(100 * shownFps(run, run.fpsMedian) / target));
   return line.perfSeconds ? Math.round(100 * line.perfHeld / line.perfSeconds) : null;
 }
 
-function median(values) {
-  var sorted = values.slice().sort(function (a, b) { return a - b; });
+function median(values?: any) {
+  var sorted = values.slice().sort(function (a?: any, b?: any) { return a - b; });
   var mid = sorted.length >> 1;
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 /** A figure with a lighter line under it, to sit in a column of its own. */
-function perfMid(text, sub) {
+function perfMid(text?: any, sub?: any) {
   return el("span", { class: "perf-mid" }, text ? [el("b", { text: text }), sub ? el("small", { text: sub }) : null] : []);
 }
 
 /** The slowest tenth of a run or of a combination, in words. */
-function lowText(fps) { return fps ? L("slowest 10 %: ", "10 % les plus lents : ") + fps + " fps" : ""; }
+function lowText(fps?: any) { return fps ? L("slowest 10 %: ", "10 % les plus lents : ") + fps + " fps" : ""; }
 
 /**
  * The frame rate column of a game: at one rate, its figure with the slowest tenth under it; at several rates (headsets that do not run at the same one), a smaller line for each, so that no rate
  * is averaged into another. A game with no median sent shows how far apart its players are, if they are.
  */
-function perfRates(g) {
-  var known = g.byTarget.filter(function (r) { return r.fpsMedian; });
+function perfRates(g?: any) {
+  var known = g.byTarget.filter(function (r?: any) { return r.fpsMedian; });
   if (known.length > 1) {
-    return el("span", { class: "perf-mid perf-mid-multi" }, known.map(function (r) {
+    return el("span", { class: "perf-mid perf-mid-multi" }, known.map(function (r?: any) {
       return el("span", {}, [strong(r.fpsMedian + " / " + r.target + " fps"), el("small", { text: r.fpsLow ? " · " + L("slowest 10 %: ", "10 % lents : ") + r.fpsLow + " fps" : "" })]);
     }));
   }
@@ -276,9 +276,9 @@ function perfRates(g) {
  */
 var perfRefs = {};
 var perfFile = {};
-function perfReferences(lines, file) {
+function perfReferences(lines?: any, file?: any) {
   var counts = {};
-  lines.forEach(function (l) {
+  lines.forEach(function (l?: any) {
     var r = l.run;
     if (!r || r.sizeMode !== "default" || !r.recommendedW || !r.recommendedH) return;
     var sizes = counts[l.deviceName] || (counts[l.deviceName] = {});
@@ -286,14 +286,14 @@ function perfReferences(lines, file) {
     sizes[key] = (sizes[key] || 0) + 1;
   });
   var refs = {};
-  Object.keys(counts).forEach(function (name) {
+  Object.keys(counts).forEach(function (name?: any) {
     var sizes = counts[name];
     var total = 0, best = "";
-    Object.keys(sizes).forEach(function (key) { total += sizes[key]; if (!best || sizes[key] > sizes[best]) best = key; });
+    Object.keys(sizes).forEach(function (key?: any) { total += sizes[key]; if (!best || sizes[key] > sizes[best]) best = key; });
     var wh = best.split("x");
     refs[name] = { w: Number(wh[0]), h: Number(wh[1]), runs: sizes[best], of: total, source: "runs" };
   });
-  Object.keys(file || {}).forEach(function (name) {
+  Object.keys(file || {}).forEach(function (name?: any) {
     var f = file[name];
     if (f && f.width > 0 && f.height > 0) refs[name] = { w: f.width, h: f.height, runs: 0, of: 0, source: "file" };
   });
@@ -305,7 +305,7 @@ function perfReferences(lines, file) {
  * declared (an optimizer that is there may not have changed it). Further from it, the declared tool changed it (optimizer) or the system did ("modified"), and [percent] says by how much, to the
  * nearest 5, as a share of the width. Without a reference, an optimizer cannot be judged ("unverified"). A size chosen in GamePort stays as chosen. [ref] is the reference used, if any.
  */
-function sizeOf(run, device) {
+function sizeOf(run?: any, device?: any) {
   var mode = run.sizeMode || "unknown";
   // A size chosen at 100 % is the size the device gives: nothing was changed.
   if (mode === "custom" && run.sizePercent && Math.abs(run.sizePercent - 100) < 3) mode = "default";
@@ -325,7 +325,7 @@ function loadPerfRefs() {
   var env = state.env;
   perfRefs = {};
   perfFile = {};
-  return call("/console/api/performance?env=" + env).then(function (data) {
+  return call("/console/api/performance?env=" + env).then(function (data?: any) {
     if (state.env !== env) return;
     perfFile = data.resolutions || {};
     perfRefs = perfReferences(data.lines || [], perfFile);
@@ -336,7 +336,7 @@ function loadPerfRefs() {
 function perfReferenceCard() {
   var names = Object.keys(perfRefs).sort();
   var file = {};
-  var rows = names.map(function (name) {
+  var rows = names.map(function (name?: any) {
     var r = perfRefs[name];
     file[name] = { width: r.w, height: r.h };
     var source = r.source === "file" ? L("from the file", "du fichier") : r.runs + L(" of ", " sur ") + r.of + L(r.of === 1 ? " run" : " runs", r.of === 1 ? " mesure" : " mesures");
@@ -353,20 +353,20 @@ function perfReferenceCard() {
 }
 
 /** Whether a line belongs to what the filter says: "" for everything, "kind:quest" for a whole kind of device, else the name of one device. */
-function perfMatches(filter, line) {
+function perfMatches(filter?: any, line?: any) {
   if (!filter) return true;
   return filter.indexOf("kind:") === 0 ? line.device === filter.slice(5) : line.deviceName === filter;
 }
 var PERF_KIND_FR = { quest: "Tous les Quest", pico: "Tous les Pico", phone: "Tous les téléphones", tablet: "Toutes les tablettes", other: "Tous les autres appareils" };
-function perfKindName(kind) { return L(KIND_ALL[kind] || "All " + kind, PERF_KIND_FR[kind] || "Tous les " + kind); }
+function perfKindName(kind?: any) { return L(KIND_ALL[kind] || "All " + kind, PERF_KIND_FR[kind] || "Tous les " + kind); }
 
 /**
  * What was done to the resolution of a game measured only with a changed one, as a mark that names who did it: blue for the player ("Player 85 %") or an optimizer ("Optimizer + 30 %"), grey for
  * the system alone ("System - 10 %"), none for the image as it comes. Several kinds of change in one game say "Resolution changed".
  */
-function perfChangedChip(g) {
+function perfChangedChip(g?: any) {
   var c = g.single;
-  var shift = function (percent) { return (percent >= 100 ? "+ " : "- ") + Math.abs(percent - 100) + " %"; };
+  var shift = function (percent?: any) { return (percent >= 100 ? "+ " : "- ") + Math.abs(percent - 100) + " %"; };
   var text = L("Resolution changed", "Résolution modifiée"), tip = L("Measured with a resolution other than the original one", "Mesuré avec une résolution autre que celle d'origine"), tone = "";
   if (c && c.mode === "custom") { text = L("Player ", "Joueur ") + c.percent + " %"; tip = L("A resolution chosen by the player", "Une résolution choisie par le joueur"); }
   else if (c && c.mode === "optimizer") { text = L("Optimizer ", "Optimiseur ") + (c.percent ? shift(c.percent) : ""); tip = L("A resolution changed by an optimizer", "Une résolution modifiée par un optimiseur"); }
@@ -376,21 +376,21 @@ function perfChangedChip(g) {
 }
 
 /** Where a game was measured: its headset and frame rate, or how many headsets and which range of rates when the answers differ. */
-function perfWhere(g) {
-  var rates = g.targets.slice().sort(function (a, b) { return a - b; });
+function perfWhere(g?: any) {
+  var rates = g.targets.slice().sort(function (a?: any, b?: any) { return a - b; });
   var hz = rates.length > 1 ? rates[0] + "–" + rates[rates.length - 1] + " Hz" : rates[0] + " Hz";
   return (g.devices.length > 1 ? g.devices.length + L(" devices", " appareils") : g.devices[0]) + " · " + hz;
 }
 
 /** How a combination or a game reached the frame rate asked for, as a bar in the colour of how good it is, with its figure. */
-function perfBar(share) {
+function perfBar(share?: any) {
   var fill = el("span", { class: "pad-bar perf-" + perfLevel(share) });
   fill.style.width = Math.max(2, share) + "%";
   return el("span", { class: "perf-steady" }, [el("span", { class: "pad-track" }, [fill]), el("b", { text: share + " %" })]);
 }
 
 /** One combination on a line: the headset, the frame rate to hold, the image, how steady, how many players, and the badge whose hover lays out the latest run. */
-function perfLine(c) {
+function perfLine(c?: any) {
   return el("div", { class: "perf-line" }, [
     el("span", { text: c.device }), el("span", { text: c.target + " Hz" }), el("span", { class: "muted", text: perfSetting(c) }),
     perfMid(c.fpsMedian ? c.fpsMedian + " / " + c.target + " fps" : "", lowText(c.fpsLow)), perfBar(c.share), el("span", { class: "muted", text: c.players + (c.players === 1 ? " player" : " players") }), perfPill(c.last),
@@ -401,29 +401,29 @@ function perfLine(c) {
  * The card of the home about how smooth the games run, with the default image only: for each headset how many of its measured games reach at least 95 % of the frame rate asked for,
  * and the three least smooth games. It stays hidden while nothing was measured.
  */
-function smoothnessCard(asked) {
+function smoothnessCard(asked?: any) {
   var box = card("Smoothness", []);
   box.hidden = true;
   var env = state.env;
-  call("/console/api/performance?env=" + env).then(function (data) {
+  call("/console/api/performance?env=" + env).then(function (data?: any) {
     if (asked !== homeAsked || state.view !== "home" || state.env !== env) return;
     perfFile = data.resolutions || {};
-    var ranked = function (device) { return perfGames(data.lines, device).filter(function (g) { return g.main; }); };
+    var ranked = function (device?: any) { return perfGames(data.lines, device).filter(function (g?: any) { return g.main; }); };
     if (!ranked("").length) return;
     box.appendChild(el("small", { class: "muted", text: "Without changing the resolution: the games that reach at least 95 % of the frame rate asked for" }));
-    var names = data.lines.map(function (l) { return l.deviceName; }).filter(function (n, i, all) { return all.indexOf(n) === i; });
-    names.map(function (name) {
+    var names = data.lines.map(function (l?: any) { return l.deviceName; }).filter(function (n?: any, i?: any, all?: any) { return all.indexOf(n) === i; });
+    names.map(function (name?: any) {
       var games = ranked(name);
-      return { name: name, total: games.length, smooth: games.filter(function (g) { return perfLevel(g.share) === "good"; }).length };
-    }).filter(function (d) { return d.total; }).sort(function (a, b) { return b.total - a.total; }).forEach(function (d) {
+      return { name: name, total: games.length, smooth: games.filter(function (g?: any) { return perfLevel(g.share) === "good"; }).length };
+    }).filter(function (d?: any) { return d.total; }).sort(function (a?: any, b?: any) { return b.total - a.total; }).forEach(function (d?: any) {
       var fill = el("span", { class: "pad-bar perf-good" });
       fill.style.width = Math.round(100 * d.smooth / d.total) + "%";
       box.appendChild(el("div", { class: "smooth-row" }, [el("span", { text: d.name }), el("span", { class: "pad-track" }, [fill]), el("b", { text: d.smooth + " / " + d.total })]));
     });
-    var least = ranked("").filter(function (g) { return perfLevel(g.share) !== "good"; }).sort(function (a, b) { return a.share - b.share; }).slice(0, 3);
+    var least = ranked("").filter(function (g?: any) { return perfLevel(g.share) !== "good"; }).sort(function (a?: any, b?: any) { return a.share - b.share; }).slice(0, 3);
     if (least.length) {
       box.appendChild(el("div", { class: "issues-label", text: "Least smooth" }));
-      least.forEach(function (g) {
+      least.forEach(function (g?: any) {
         box.appendChild(el("div", { class: "smooth-row" }, [gameLink(g.appId), el("span", { class: "muted", text: perfWhere(g) }), el("b", { text: g.share + " %" })]));
       });
     }
@@ -440,17 +440,17 @@ function showPerformance() {
   var panel = document.getElementById("detail");
   panel.textContent = "";
   var env = state.env;
-  call("/console/api/performance?env=" + env).then(function (data) {
+  call("/console/api/performance?env=" + env).then(function (data?: any) {
     if (state.view !== "performance" || state.env !== env) return;
     state.performance = data.lines;
     perfFile = data.resolutions || {};
     drawPerformance();
-  }).catch(function (e) { toast(e.message, true); });
+  }).catch(function (e?: any) { toast(e.message, true); });
 }
 
 /** One game as a line to open on its combinations of headset, frame rate and image. */
-function perfGameRow(g) {
-  var game = allGames().filter(function (x) { return x.appid === g.appId; })[0];
+function perfGameRow(g?: any) {
+  var game = allGames().filter(function (x?: any) { return x.appid === g.appId; })[0];
   if (!game) { game = { appid: g.appId, name: "App " + g.appId, vr: false, installable: true, extra: true }; state.extra[g.appId] = game; resolveName(game); }
   var box = el("details", { class: "entry fold" }, [
     el("summary", { class: "entry-sum perf-sum" }, [
@@ -472,18 +472,18 @@ function perfGameRow(g) {
  * A set of games read together, for the view by headset: how many games were measured with the image as it comes, and the share of the frame rate asked for that the players of those games
  * reached (the median over every player, so a game played by ten weighs more than one measured once), with its latest answer.
  */
-function perfAggregate(games) {
-  var ranked = games.filter(function (g) { return g.main; });
+function perfAggregate(games?: any) {
+  var ranked = games.filter(function (g?: any) { return g.main; });
   var ratios = [];
   var players = 0;
   var latest = "";
-  games.forEach(function (g) { if (g.latest > latest) latest = g.latest; });
-  ranked.forEach(function (g) { ratios = ratios.concat(g.ratios); players += g.players; });
+  games.forEach(function (g?: any) { if (g.latest > latest) latest = g.latest; });
+  ranked.forEach(function (g?: any) { ratios = ratios.concat(g.ratios); players += g.players; });
   return { games: games, count: ranked.length, changed: games.length - ranked.length, share: ratios.length ? Math.round(median(ratios)) : null, players: players, latest: latest };
 }
 
 /** A headset (or a whole kind of headsets) as a line to open on what it contains. */
-function perfGroupRow(title, agg, children, open) {
+function perfGroupRow(title?: any, agg?: any, children?: any, open?: any) {
   var box = el("details", { class: "entry fold" }, [
     el("summary", { class: "entry-sum perf-sum" }, [
       el("b", { text: title }),
@@ -508,13 +508,13 @@ function drawPerformance() {
   var lines = state.performance || [];
   if (!lines.length) { panel.appendChild(el("p", { class: "muted", text: "No measure yet." })); return; }
   // The filter lists what the other pages do: every device, each kind of device, then each model.
-  var kinds = lines.map(function (l) { return l.device; }).filter(function (k, i, all) { return k && all.indexOf(k) === i; }).sort(function (a, b) { return (a === "quest" ? 0 : a === "pico" ? 1 : 2) - (b === "quest" ? 0 : b === "pico" ? 1 : 2) || (a < b ? -1 : 1); });
-  var names = lines.map(function (l) { return l.deviceName; }).filter(function (n, i, all) { return all.indexOf(n) === i; }).sort();
-  var choices = [""].concat(kinds.map(function (k) { return "kind:" + k; }), names);
+  var kinds = lines.map(function (l?: any) { return l.device; }).filter(function (k?: any, i?: any, all?: any) { return k && all.indexOf(k) === i; }).sort(function (a?: any, b?: any) { return (a === "quest" ? 0 : a === "pico" ? 1 : 2) - (b === "quest" ? 0 : b === "pico" ? 1 : 2) || (a < b ? -1 : 1); });
+  var names = lines.map(function (l?: any) { return l.deviceName; }).filter(function (n?: any, i?: any, all?: any) { return all.indexOf(n) === i; }).sort();
+  var choices = [""].concat(kinds.map(function (k?: any) { return "kind:" + k; }), names);
   if (choices.indexOf(state.perfDevice) < 0) state.perfDevice = "";
   var labels = { "": L("All headsets", "Tous les casques") };
-  kinds.forEach(function (k) { labels["kind:" + k] = perfKindName(k); });
-  names.forEach(function (n) { labels[n] = n; });
+  kinds.forEach(function (k?: any) { labels["kind:" + k] = perfKindName(k); });
+  names.forEach(function (n?: any) { labels[n] = n; });
   var device = select(choices, state.perfDevice, labels);
   device.className = "field";
   device.addEventListener("change", function () { state.perfDevice = device.value; drawPerformance(); });
@@ -524,7 +524,7 @@ function drawPerformance() {
   order.className = "field";
   order.addEventListener("change", function () { state.perfOrder = order.value; drawPerformance(); });
   var byDevice = state.perfGroup === "device";
-  var seg = el("span", { class: "perf-seg" }, [["game", L("By game", "Par jeu")], ["device", L("By headset", "Par casque")]].map(function (way) {
+  var seg = el("span", { class: "perf-seg" }, [["game", L("By game", "Par jeu")], ["device", L("By headset", "Par casque")]].map(function (way?: any) {
     var button = el("button", { type: "button", "aria-pressed": String((way[0] === "device") === byDevice), text: way[1] });
     button.addEventListener("click", function () { state.perfGroup = way[0]; drawPerformance(); });
     return button;
@@ -534,27 +534,27 @@ function drawPerformance() {
   var newest = state.perfOrder === "newest" || state.perfOrder === "oldest";
   var sign = state.perfOrder === "newest" ? 1 : -1;
   // By date, the latest answer decides; else the share of the rate reached. A game measured only with a changed resolution, and a headset with no game with the image as it comes, come last.
-  var rank = function (x) { return x.count !== undefined ? (x.share === null ? 1 : 0) : (x.main ? 0 : 1); };
-  var sorter = function (a, b) {
+  var rank = function (x?: any) { return x.count !== undefined ? (x.share === null ? 1 : 0) : (x.main ? 0 : 1); };
+  var sorter = function (a?: any, b?: any) {
     if (newest) return sign * (a.latest < b.latest ? 1 : a.latest > b.latest ? -1 : 0) || (a.appId || 0) - (b.appId || 0);
     return rank(a) - rank(b) || way * ((b.share || 0) - (a.share || 0)) || (b.players || 0) - (a.players || 0);
   };
   games.sort(sorter);
-  var ranked = games.filter(function (g) { return g.main; });
-  var smooth = ranked.filter(function (g) { return perfLevel(g.share) === "good"; }).length;
+  var ranked = games.filter(function (g?: any) { return g.main; });
+  var smooth = ranked.filter(function (g?: any) { return perfLevel(g.share) === "good"; }).length;
   panel.appendChild(el("div", { class: "filters" }, [seg, device, order]));
   panel.appendChild(el("p", { class: "muted", text: L(smooth + " of " + ranked.length + " games reach at least 95 % of the frame rate asked for, without changing the resolution.", smooth + (smooth > 1 ? " jeux sur " : " jeu sur ") + ranked.length + (smooth > 1 ? " atteignent" : " atteint") + " au moins 95 % de la fréquence demandée, sans changer la résolution.") }));
   var tools = listTools(panel, byDevice ? "Filter the headsets by name" : "Filter the games by name");
   var list = el("div", { class: "reason" }, []);
-  if (!byDevice) games.forEach(function (g) { list.appendChild(perfGameRow(g)); });
+  if (!byDevice) games.forEach(function (g?: any) { list.appendChild(perfGameRow(g)); });
   else {
     // The headsets as the filter lists them: each kind, then its models, each opening on its games.
-    var groups = kinds.map(function (kind) {
-      var ofKind = lines.filter(function (l) { return l.device === kind && perfMatches(state.perfDevice, l); });
+    var groups = kinds.map(function (kind?: any) {
+      var ofKind = lines.filter(function (l?: any) { return l.device === kind && perfMatches(state.perfDevice, l); });
       if (!ofKind.length) return null;
-      var modelNames = ofKind.map(function (l) { return l.deviceName; }).filter(function (n, i, all) { return all.indexOf(n) === i; });
-      var models = modelNames.map(function (name) {
-        var own = perfGames(ofKind.filter(function (l) { return l.deviceName === name; }), "", lines).sort(sorter);
+      var modelNames = ofKind.map(function (l?: any) { return l.deviceName; }).filter(function (n?: any, i?: any, all?: any) { return all.indexOf(n) === i; });
+      var models = modelNames.map(function (name?: any) {
+        var own = perfGames(ofKind.filter(function (l?: any) { return l.deviceName === name; }), "", lines).sort(sorter);
         var agg = perfAggregate(own);
         return { title: name, agg: agg, games: own, count: agg.count, share: agg.share, players: agg.players, latest: agg.latest, main: null };
       }).sort(sorter);
@@ -562,8 +562,8 @@ function drawPerformance() {
       var kindAgg = perfAggregate(all);
       return { title: perfKindName(kind), agg: kindAgg, models: models, count: kindAgg.count, share: kindAgg.share, players: kindAgg.players, latest: kindAgg.latest, main: null };
     }).filter(Boolean).sort(sorter);
-    groups.forEach(function (kind) {
-      list.appendChild(perfGroupRow(kind.title, kind.agg, kind.models.map(function (m) {
+    groups.forEach(function (kind?: any) {
+      list.appendChild(perfGroupRow(kind.title, kind.agg, kind.models.map(function (m?: any) {
         return perfGroupRow(m.title, m.agg, m.games.map(perfGameRow), false);
       }), true));
     });

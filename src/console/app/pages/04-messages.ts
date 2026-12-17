@@ -8,10 +8,10 @@ function showNotices() {
 
 /** Reads the messages of the set again, and draws them where they are open: their page, or the block of the open game. */
 function loadNotices() {
-  return call("/console/api/notices?env=" + state.env).then(function (data) {
+  return call("/console/api/notices?env=" + state.env).then(function (data?: any) {
     state.notices = data.notices;
     state.noticesMissing = !!data.missingTable;
-  }).catch(function (e) {
+  }).catch(function (e?: any) {
     state.notices = [];
     state.noticesMissing = false;
     toast(e.message, true);
@@ -22,9 +22,9 @@ function loadNotices() {
 }
 
 /** The fields of one message: its identifier, tone, title and text in each language and the devices it holds for, each with its label. [initial] is the message to change, none for a new one. */
-function noticeFields(initial) {
+function noticeFields(initial?: any) {
   var n = initial || { id: "", tone: "warning", title: { en: "", fr: "" }, text: { en: "", fr: "" }, devices: [] };
-  function labelled(caption, control) { return el("label", { class: "notice-field" }, [el("span", { class: "muted", text: caption }), control]); }
+  function labelled(caption?: any, control?: any) { return el("label", { class: "notice-field" }, [el("span", { class: "muted", text: caption }), control]); }
   var id = el("input", { type: "text", maxlength: "40", placeholder: "post-processing", value: n.id });
   var tone = select(["warning", "info"], n.tone, { warning: "Warning: in orange, something to do or to know first", info: "Information: said without alarm" });
   var titleFr = el("input", { type: "text", maxlength: "80", value: n.title.fr });
@@ -46,33 +46,33 @@ function noticeFields(initial) {
 }
 
 /** The confirmation before a write in [env], which may not be the set that is shown (a message sent to the other one). */
-function confirmWriteIn(env, text) {
+function confirmWriteIn(env?: any, text?: any) {
   return window.confirm((env === "prod" ? "PRODUCTION\n\n" : "") + text + "\n\nThis cannot be undone.");
 }
 
 /** Saves a message for a game in [env]; [was] is the identifier it had before when it changes. */
-function saveNotice(env, appId, name, message, was) {
+function saveNotice(env?: any, appId?: any, name?: any, message?: any, was?: any) {
   return call("/console/api/notice-set", Object.assign({ env: env, appId: appId, name: name }, message, was ? { was: was } : {}));
 }
 
 /** One message of a game, folded to a line (game, identifier, tone, title) that opens to its form: save, send to the other set as it is typed now, remove. */
-function noticeRow(n, withGame) {
+function noticeRow(n?: any, withGame?: any) {
   var other = state.env === "prod" ? "test" : "prod";
   var otherName = other === "prod" ? "production" : "test";
   var fields = noticeFields(n);
   // Other games the same message is given to, chosen like when it is created.
   var others = gamesField(function () {});
-  function more() { return others.value().filter(function (g) { return g.appid !== n.appId; }); }
-  function also(games) { return games.length ? " Also add it to " + games.map(function (g) { return g.name; }).join(", ") + "." : ""; }
-  function saveOthers(env, games, message) {
-    return games.reduce(function (chain, g) { return chain.then(function () { return saveNotice(env, g.appid, g.name, message); }); }, Promise.resolve());
+  function more() { return others.value().filter(function (g?: any) { return g.appid !== n.appId; }); }
+  function also(games?: any) { return games.length ? " Also add it to " + games.map(function (g?: any) { return g.name; }).join(", ") + "." : ""; }
+  function saveOthers(env?: any, games?: any, message?: any) {
+    return games.reduce(function (chain?: any, g?: any) { return chain.then(function () { return saveNotice(env, g.appid, g.name, message); }); }, Promise.resolve());
   }
   var save = el("button", { type: "button", class: "btn fill", text: "Save", onclick: function () {
     var message = fields.value();
     var games = more();
     if (!confirmWrite("Change the message " + n.id + " of " + n.name + "." + also(games) + " The app shows it at once.")) return;
     saveNotice(state.env, n.appId, n.name, message, n.id).then(function () { return saveOthers(state.env, games, message); })
-      .then(function () { toast("Saved"); loadNotices(); }).catch(function (e) { toast(e.message, true); loadNotices(); });
+      .then(function () { toast("Saved"); loadNotices(); }).catch(function (e?: any) { toast(e.message, true); loadNotices(); });
   } });
   // The same message, as it is typed now, in the other set: the words are not typed twice.
   var send = el("button", { type: "button", class: "btn", text: "Send to " + otherName, onclick: function () {
@@ -80,14 +80,14 @@ function noticeRow(n, withGame) {
     var games = more();
     if (!confirmWriteIn(other, "Put the message " + message.id + " of " + n.name + " in " + otherName + " as it is now." + also(games) + " The app shows it at once.")) return;
     saveNotice(other, n.appId, n.name, message).then(function () { return saveOthers(other, games, message); })
-      .then(function () { toast("Sent to " + otherName); }).catch(function (e) { toast(e.message, true); });
+      .then(function () { toast("Sent to " + otherName); }).catch(function (e?: any) { toast(e.message, true); });
   } });
   var off = el("button", { type: "button", class: "btn danger", text: "Remove", onclick: function () {
     if (!confirmWrite("Take the message " + n.id + " off " + n.name + ".")) return;
-    call("/console/api/notice-remove", { env: state.env, appId: n.appId, id: n.id }).then(function () { toast("Removed"); loadNotices(); }).catch(function (e) { toast(e.message, true); });
+    call("/console/api/notice-remove", { env: state.env, appId: n.appId, id: n.id }).then(function () { toast("Removed"); loadNotices(); }).catch(function (e?: any) { toast(e.message, true); });
   } });
   var summary = [];
-  if (withGame) summary.push(el("b", {}, [el("a", { href: "/console/" + state.env + "/" + n.appId, class: "game-link", text: n.name, onclick: function (event) { event.preventDefault(); event.stopPropagation(); openGame(n.appId); } })]));
+  if (withGame) summary.push(el("b", {}, [el("a", { href: "/console/" + state.env + "/" + n.appId, class: "game-link", text: n.name, onclick: function (event?: any) { event.preventDefault(); event.stopPropagation(); openGame(n.appId); } })]));
   summary.push(el("span", { class: "chip", text: n.id }));
   summary.push(el("span", { class: "chip tone-" + n.tone, text: n.tone === "info" ? "Information" : "Warning" }));
   summary.push(el("span", { class: "muted", text: n.title[LANG] || n.title.en }));
@@ -109,17 +109,17 @@ function noticeRow(n, withGame) {
 }
 
 /** The buttons that add the message typed in [fresh] to the games [getGames] gives: in the set that is shown, or in both. */
-function noticeAdder(fresh, getGames) {
-  function addTo(envs) {
+function noticeAdder(fresh?: any, getGames?: any) {
+  function addTo(envs?: any) {
     var picked = getGames();
     if (!picked.length) { toast("Choose a game first.", true); return; }
     var message = fresh.value();
-    var where = envs.map(function (e) { return e === "prod" ? "production" : "test"; }).join(" and ");
-    if (!confirmWriteIn(envs.indexOf("prod") >= 0 ? "prod" : "test", "Add the message " + message.id + " to " + picked.map(function (g) { return g.name; }).join(", ") + " in " + where + ". The app shows it at once.")) return;
+    var where = envs.map(function (e?: any) { return e === "prod" ? "production" : "test"; }).join(" and ");
+    if (!confirmWriteIn(envs.indexOf("prod") >= 0 ? "prod" : "test", "Add the message " + message.id + " to " + picked.map(function (g?: any) { return g.name; }).join(", ") + " in " + where + ". The app shows it at once.")) return;
     var jobs = [];
-    envs.forEach(function (e) { picked.forEach(function (game) { jobs.push({ env: e, game: game }); }); });
-    jobs.reduce(function (chain, job) { return chain.then(function () { return saveNotice(job.env, job.game.appid, job.game.name, message); }); }, Promise.resolve())
-      .then(function () { toast("Saved"); loadNotices(); }).catch(function (e) { toast(e.message, true); loadNotices(); });
+    envs.forEach(function (e?: any) { picked.forEach(function (game?: any) { jobs.push({ env: e, game: game }); }); });
+    jobs.reduce(function (chain?: any, job?: any) { return chain.then(function () { return saveNotice(job.env, job.game.appid, job.game.name, message); }); }, Promise.resolve())
+      .then(function () { toast("Saved"); loadNotices(); }).catch(function (e?: any) { toast(e.message, true); loadNotices(); });
   }
   var add = el("button", { type: "button", class: "btn fill", text: "Add the message", onclick: function () { addTo([state.env]); } });
   var both = el("button", { type: "button", class: "btn", text: "Add to both sets", onclick: function () { addTo(["test", "prod"]); } });
@@ -127,7 +127,7 @@ function noticeAdder(fresh, getGames) {
 }
 
 /** A button "New message" that shows the form made of [children] under it, and puts it away again. */
-function newMessage(children) {
+function newMessage(children?: any) {
   var form = el("div", { class: "stack new-message", hidden: "" }, children);
   var open = textButton(ICON_PLUS, "New message", "", function () { form.hidden = !form.hidden; });
   return el("div", { class: "new-message-block" }, [open, form]);
@@ -153,7 +153,7 @@ function drawNotices() {
   }
   var tools = listTools(panel, "Filter the messages by game, identifier or title");
   var list = el("div", { class: "reason" }, []);
-  state.notices.forEach(function (n) { list.appendChild(noticeRow(n, true)); });
+  state.notices.forEach(function (n?: any) { list.appendChild(noticeRow(n, true)); });
   panel.appendChild(list);
   tools.ready();
 }
@@ -167,12 +167,12 @@ function drawGameNotices() {
   var wasOpen = !!before && before.open;
   holder.textContent = "";
   if (state.noticesMissing) return;
-  var own = (state.notices || []).filter(function (n) { return n.appId === g.appid; });
+  var own = (state.notices || []).filter(function (n?: any) { return n.appId === g.appid; });
   var fresh = noticeFields(null);
   var children = [];
-  own.forEach(function (n) { children.push(noticeRow(n, false)); });
+  own.forEach(function (n?: any) { children.push(noticeRow(n, false)); });
   children.push(newMessage([fresh.node, noticeAdder(fresh, function () { return [{ appid: g.appid, name: g.name }]; })]));
-  var summary = el("summary", { text: own.length ? "Messages: " + own.map(function (n) { return n.id; }).join(", ") : "Messages: none" });
+  var summary = el("summary", { text: own.length ? "Messages: " + own.map(function (n?: any) { return n.id; }).join(", ") : "Messages: none" });
   var box = el("details", { class: "incompat" }, [summary, el("div", { class: "incompat-body" }, children)]);
   box.open = wasOpen;
   holder.appendChild(box);

@@ -1,10 +1,10 @@
 function drawStatusMenu() {
   var menu = document.getElementById("status-menu");
-  STATUS_CHOICES.forEach(function (choice) {
+  STATUS_CHOICES.forEach(function (choice?: any) {
     var box = el("input", { type: "checkbox", value: choice[0], "aria-label": choice[1] });
     box.addEventListener("change", function () {
       state.statuses[choice[0]] = box.checked;
-      var names = STATUS_CHOICES.filter(function (c) { return state.statuses[c[0]]; }).map(function (c) { return c[1]; });
+      var names = STATUS_CHOICES.filter(function (c?: any) { return state.statuses[c[0]]; }).map(function (c?: any) { return c[1]; });
       document.getElementById("status-label").textContent = names.length ? names.join(", ") : "All statuses";
       drawGames();
     });
@@ -14,8 +14,8 @@ function drawStatusMenu() {
   });
 }
 drawStatusMenu();
-document.addEventListener("click", function (event) { var box = document.getElementById("status"); if (box.open && !box.contains(event.target)) box.open = false; });
-document.addEventListener("keydown", function (event) { if (event.key === "Escape") document.getElementById("status").open = false; });
+document.addEventListener("click", function (event?: any) { var box = document.getElementById("status"); if (box.open && !box.contains(event.target)) box.open = false; });
+document.addEventListener("keydown", function (event?: any) { if (event.key === "Escape") document.getElementById("status").open = false; });
 document.getElementById("b-test").addEventListener("click", function () { setEnv("test"); });
 document.getElementById("b-prod").addEventListener("click", function () { setEnv("prod"); });
 document.getElementById("q").addEventListener("input", drawGames);
@@ -30,12 +30,12 @@ document.getElementById("performance").addEventListener("click", navClick(showPe
 document.getElementById("notices").addEventListener("click", navClick(showNotices));
 document.getElementById("defaults").addEventListener("click", navClick(showDefaults));
 document.getElementById("players").addEventListener("click", navClick(showPlayers));
-Array.prototype.forEach.call(document.querySelectorAll("#lang button"), function (b) { b.addEventListener("click", function () { setLang(b.getAttribute("data-lang")); }); });
+Array.prototype.forEach.call(document.querySelectorAll("#lang button"), function (b?: any) { b.addEventListener("click", function () { setLang(b.getAttribute("data-lang")); }); });
 /**
  * Whether the console is set for a screenshot: the ids of the players are painted over and the page is in English. Kept by the browser, so a reload does not show them again; the language
  * the page was in comes back when it is turned off.
  */
-function setPrivate(on) {
+function setPrivate(on?: any) {
   var was = document.documentElement.classList.contains("private");
   try {
     var kept = "gameport-console-lang-before";
@@ -49,7 +49,7 @@ function setPrivate(on) {
 }
 document.getElementById("privacy").addEventListener("click", function () { setPrivate(!document.documentElement.classList.contains("private")); });
 
-document.getElementById("brand").addEventListener("click", function (event) { event.preventDefault(); showHome(); });
+document.getElementById("brand").addEventListener("click", function (event?: any) { event.preventDefault(); showHome(); });
 document.getElementById("mine").addEventListener("click", function () {
   // With no list yet the button opens it, rather than doing nothing.
   if (!Object.keys(mineSet).length) { document.getElementById("mine-box").open = true; document.getElementById("mine-text").focus(); return; }
@@ -62,7 +62,7 @@ document.getElementById("mine-text").addEventListener("input", function () {
   var text = this.value;
   clearTimeout(mineTimer);
   mineTimer = setTimeout(function () {
-    var ids = (text.match(/[0-9]{3,10}/g) || []).map(Number).filter(function (n, i, all) { return all.indexOf(n) === i; });
+    var ids = (text.match(/[0-9]{3,10}/g) || []).map(Number).filter(function (n?: any, i?: any, all?: any) { return all.indexOf(n) === i; });
     setMine(ids, true);
     drawGames();
   }, 300);
@@ -74,8 +74,8 @@ document.getElementById("only").addEventListener("click", function () {
   drawGames();
 });
 
-fetch(CATALOG).then(function (r) { return r.json(); }).then(function (data) {
-  state.games = data.apps.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+fetch(CATALOG).then(function (r?: any) { return r.json(); }).then(function (data?: any) {
+  state.games = data.apps.slice().sort(function (a?: any, b?: any) { return a.name.localeCompare(b.name); });
   // The address says what to open: /console/prod/1125240 a game in production, /console/test/reports or /reasons a page, ?voted only the games with votes.
   // The old addresses (#1125240/prod, #reports, #voted) still open the same thing, and are rewritten.
   var route = location.pathname.match(/^\/console\/(test|prod)(?:\/(\d+|reports|reasons|incompatible|notices|defaults|players|performance|player\/[0-9a-f]{12}|version\/\d{1,3}\.\d{1,3}\.\d{1,3}(?:-alpha\.\d{1,5})?|device\/[\w%.\-:]{1,80}))?\/?$/);
@@ -98,7 +98,7 @@ fetch(CATALOG).then(function (r) { return r.json(); }).then(function (data) {
   else if (section && section.indexOf("device/") === 0) showGroup("device", decodeURIComponent(section.slice(7)));
   else if (section) {
     var id = Number(section);
-    var found = state.games.filter(function (g) { return g.appid === id; })[0];
+    var found = state.games.filter(function (g?: any) { return g.appid === id; })[0];
     if (!found) { found = { appid: id, name: "App " + id, vr: false, installable: true, extra: true }; state.extra[id] = found; resolveName(found); }
     state.current = found; state.view = "game"; drawGames(); loadVotes();
   }

@@ -1,5 +1,5 @@
 /** The cover of a game before its name in a list, or an empty place when it has none. */
-function gameCover(g) {
+function gameCover(g?: any) {
   return g.cover ? el("img", { src: g.cover, alt: "", loading: "lazy" }) : el("span", { class: "ac-mark" });
 }
 
@@ -7,19 +7,19 @@ function gameCover(g) {
  * The list drawn under a search field (a native list cannot show a picture). A line is { value, mark }: [mark] makes the node drawn before the text, or is null.
  * [onChoose] gets the line clicked or taken with Enter. The arrows move, Escape closes. With [enterTakesFirst], Enter takes the first line when none is lit.
  */
-function listMenu(onChoose, enterTakesFirst) {
+function listMenu(onChoose?: any, enterTakesFirst?: any) {
   var node = el("div", { class: "ac-menu", hidden: "" });
   var lines = [];
   var buttons = [];
   var active = -1;
   function close() { node.hidden = true; active = -1; }
   /** Draws [next]; [empty] is said when there is no line, and without it the list stays closed. */
-  function show(next, empty) {
+  function show(next?: any, empty?: any) {
     lines = next;
     active = -1;
     node.textContent = "";
-    buttons = lines.map(function (line) {
-      var button = el("button", { type: "button", class: "ac-item", tabindex: "-1", onmousedown: function (event) { event.preventDefault(); onChoose(line); } },
+    buttons = lines.map(function (line?: any) {
+      var button = el("button", { type: "button", class: "ac-item", tabindex: "-1", onmousedown: function (event?: any) { event.preventDefault(); onChoose(line); } },
         [line.mark ? line.mark() : null, el("span", { class: "ac-text", text: line.value })]);
       node.appendChild(button);
       return button;
@@ -28,14 +28,14 @@ function listMenu(onChoose, enterTakesFirst) {
     node.hidden = !lines.length && !empty;
   }
   /** The keys of the field; [reopen] draws the list again when an arrow finds it closed. */
-  function key(event, reopen) {
+  function key(event?: any, reopen?: any) {
     if (event.key === "Escape") close();
     else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       if (node.hidden) reopen();
       if (!buttons.length) return;
       event.preventDefault();
       active = (active + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
-      buttons.forEach(function (button, i) { button.classList.toggle("active", i === active); });
+      buttons.forEach(function (button?: any, i?: any) { button.classList.toggle("active", i === active); });
       buttons[active].scrollIntoView({ block: "nearest" });
     } else if (event.key === "Enter") {
       var at = active >= 0 ? active : enterTakesFirst && !node.hidden ? 0 : -1;
@@ -48,17 +48,17 @@ function listMenu(onChoose, enterTakesFirst) {
 /**
  * A search field that completes from [options], read when the list opens; typing filters them. What is typed stays a value: [onPick] gets what the field holds, at every change.
  */
-function completer(placeholder, options, onPick) {
+function completer(placeholder?: any, options?: any, onPick?: any) {
   var input = el("input", { type: "search", class: "field", placeholder: placeholder, "aria-label": placeholder, autocomplete: "off" });
-  var menu = listMenu(function (line) { input.value = line.value; menu.close(); onPick(line.value); });
+  var menu = listMenu(function (line?: any) { input.value = line.value; menu.close(); onPick(line.value); });
   function open() {
     var typed = input.value.trim().toLowerCase();
-    menu.show(options().filter(function (o) { return !typed || o.value.toLowerCase().indexOf(typed) >= 0; }).slice(0, 60));
+    menu.show(options().filter(function (o?: any) { return !typed || o.value.toLowerCase().indexOf(typed) >= 0; }).slice(0, 60));
   }
   input.addEventListener("input", function () { onPick(input.value); open(); });
   input.addEventListener("focus", open);
   input.addEventListener("blur", menu.close);
-  input.addEventListener("keydown", function (event) { menu.key(event, open); });
+  input.addEventListener("keydown", function (event?: any) { menu.key(event, open); });
   return el("div", { class: "ac" }, [input, menu.node]);
 }
 
@@ -66,24 +66,24 @@ function completer(placeholder, options, onPick) {
  * The reports by device model, as bars: one yellow bar per model, as high as the number of its reports still to handle, with "N of M" above it (N to handle, M in all). The model with the
  * most to handle comes first.
  */
-function reportsByModel(rows, deviceOf) {
+function reportsByModel(rows?: any, deviceOf?: any) {
   var models = Object.create(null);
-  rows.forEach(function (r) {
+  rows.forEach(function (r?: any) {
     var name = deviceOf(r) || "Unknown";
     var m = models[name] || (models[name] = { name: name, total: 0, waiting: 0 });
     m.total++;
     if (!r.handled) m.waiting++;
   });
-  var list = Object.keys(models).map(function (k) { return models[k]; }).sort(function (a, b) { return b.waiting - a.waiting || b.total - a.total || a.name.localeCompare(b.name); });
+  var list = Object.keys(models).map(function (k?: any) { return models[k]; }).sort(function (a?: any, b?: any) { return b.waiting - a.waiting || b.total - a.total || a.name.localeCompare(b.name); });
   if (!list.length) return el("div");
   var box = el("div", { class: "panel rep-card" });
-  var tallest = Math.max.apply(null, list.map(function (m) { return m.waiting; })) || 1;
+  var tallest = Math.max.apply(null, list.map(function (m?: any) { return m.waiting; })) || 1;
   var room = 90;
   // The policy of the page refuses a style attribute written as text: the height goes through the style object.
-  var sized = function (node, height) { node.style.height = height + "px"; return node; };
+  var sized = function (node?: any, height?: any) { node.style.height = height + "px"; return node; };
   // One bar by model: what is still to handle, written "10 of 27" (of all its reports).
   var chart = el("div", { class: "rep-chart", role: "img", "aria-label": L("Reports still to handle by device model", "Rapports à traiter par modèle d'appareil") });
-  list.forEach(function (m) {
+  list.forEach(function (m?: any) {
     var high = m.waiting ? Math.max(4, Math.round(m.waiting / tallest * room)) : 0;
     chart.appendChild(el("div", { class: "rep-col", title: m.name + ": " + m.waiting + L(" of ", " sur ") + m.total + L(" reports to handle", " rapports à traiter") }, [
       el("div", { class: "rep-nums" }, [el("span", { class: "todo-n", text: String(m.waiting) }), document.createTextNode(L(" of ", " sur ") + m.total)]),
@@ -110,52 +110,52 @@ function showLatestReports() {
   var all = [];
   var filter = { game: "", player: "", device: "", age: "", kind: "" };
   var selected = {};
-  var keyOf = function (r) { return r.kind + ":" + r.id; };
-  var gameOf = function (r) {
-    var g = allGames().filter(function (x) { return x.appid === r.appId; })[0];
+  var keyOf = function (r?: any) { return r.kind + ":" + r.id; };
+  var gameOf = function (r?: any) {
+    var g = allGames().filter(function (x?: any) { return x.appid === r.appId; })[0];
     if (!g) { g = { appid: r.appId, name: "App " + r.appId, vr: false, installable: true, extra: true }; state.extra[r.appId] = g; resolveName(g); }
     return g;
   };
-  var playerOf = function (r) { return r.label || r.voter; };
-  var deviceOf = function (r) { return r.deviceName || r.model || r.codename || r.device; };
-  var has = function (text, typed) { return !typed || String(text || "").toLowerCase().indexOf(typed.toLowerCase()) >= 0; };
+  var playerOf = function (r?: any) { return r.label || r.voter; };
+  var deviceOf = function (r?: any) { return r.deviceName || r.model || r.codename || r.device; };
+  var has = function (text?: any, typed?: any) { return !typed || String(text || "").toLowerCase().indexOf(typed.toLowerCase()) >= 0; };
   var visible = function () {
     var cutoff = filter.age ? new Date(Date.now() - Number(filter.age) * 86400000).toISOString().slice(0, 10) : "";
-    return all.filter(function (r) {
+    return all.filter(function (r?: any) {
       return has(gameOf(r).name, filter.game) && has(playerOf(r) + " " + r.voter, filter.player)
         && has([r.deviceName, r.model, r.codename, r.device].join(" "), filter.device) && (!cutoff || r.updated < cutoff) && (!filter.kind || r.kind === filter.kind);
     });
   };
-  var picked = function () { return all.filter(function (r) { return selected[keyOf(r)]; }); };
+  var picked = function () { return all.filter(function (r?: any) { return selected[keyOf(r)]; }); };
 
   // Each field completes from what has a report: the games with their cover, the players with a Discord name first (with the mark of Discord), the devices.
-  var pick = function (name) { return function (value) { filter[name] = value.trim(); selected = {}; drawTable(); }; };
+  var pick = function (name?: any) { return function (value?: any) { filter[name] = value.trim(); selected = {}; drawTable(); }; };
   var gameOptions = function () {
     var seen = {};
     var games = [];
-    all.forEach(function (r) { var g = gameOf(r); if (!seen[g.appid]) { seen[g.appid] = true; games.push(g); } });
-    return games.sort(function (x, y) { return x.name.localeCompare(y.name); }).map(function (g) {
+    all.forEach(function (r?: any) { var g = gameOf(r); if (!seen[g.appid]) { seen[g.appid] = true; games.push(g); } });
+    return games.sort(function (x?: any, y?: any) { return x.name.localeCompare(y.name); }).map(function (g?: any) {
       return { value: g.name, mark: function () { return gameCover(g); } };
     });
   };
   var playerOptions = function () {
     var named = {};
     var plain = {};
-    all.forEach(function (r) { if (r.label) named[r.label] = true; else plain[r.voter] = true; });
-    var sorted = function (set) { return Object.keys(set).sort(function (x, y) { return x.localeCompare(y); }); };
-    return sorted(named).map(function (name) { return { value: name, mark: function () { return el("span", { class: "ac-mark" }, [discordIcon(16)]); } }; })
-      .concat(sorted(plain).map(function (hash) { return { value: hash, mark: null }; }));
+    all.forEach(function (r?: any) { if (r.label) named[r.label] = true; else plain[r.voter] = true; });
+    var sorted = function (set?: any) { return Object.keys(set).sort(function (x?: any, y?: any) { return x.localeCompare(y); }); };
+    return sorted(named).map(function (name?: any) { return { value: name, mark: function () { return el("span", { class: "ac-mark" }, [discordIcon(16)]); } }; })
+      .concat(sorted(plain).map(function (hash?: any) { return { value: hash, mark: null }; }));
   };
   var deviceOptions = function () {
     var seen = {};
-    all.forEach(function (r) { var name = deviceOf(r); if (name) seen[name] = true; });
-    return Object.keys(seen).sort(function (x, y) { return x.localeCompare(y); }).map(function (name) { return { value: name, mark: null }; });
+    all.forEach(function (r?: any) { var name = deviceOf(r); if (name) seen[name] = true; });
+    return Object.keys(seen).sort(function (x?: any, y?: any) { return x.localeCompare(y); }).map(function (name?: any) { return { value: name, mark: null }; });
   };
-  var age = el("select", { class: "field", "aria-label": "Age", onchange: function (event) { filter.age = event.target.value; selected = {}; drawTable(); } }, [
+  var age = el("select", { class: "field", "aria-label": "Age", onchange: function (event?: any) { filter.age = event.target.value; selected = {}; drawTable(); } }, [
     el("option", { value: "", text: "Any age" }), el("option", { value: "7", text: "Older than 1 week" }),
     el("option", { value: "14", text: "Older than 2 weeks" }), el("option", { value: "30", text: "Older than 1 month" }),
   ]);
-  var kind = el("select", { class: "field", "aria-label": "Type", onchange: function (event) { filter.kind = event.target.value; selected = {}; drawTable(); } }, [
+  var kind = el("select", { class: "field", "aria-label": "Type", onchange: function (event?: any) { filter.kind = event.target.value; selected = {}; drawTable(); } }, [
     el("option", { value: "", text: "All types" }), el("option", { value: "report", text: "Reports only" }), el("option", { value: "libraries", text: "Libraries only" }),
   ]);
   var count = el("span", { class: "count" });
@@ -173,7 +173,7 @@ function showLatestReports() {
 
   var downloadPicked = function () {
     // One download after the other: a browser asks once to allow several, and refuses a burst.
-    picked().forEach(function (r, i) {
+    picked().forEach(function (r?: any, i?: any) {
       setTimeout(function () {
         var link = el("a", { href: "/console/api/report?env=" + state.env + "&kind=" + r.kind + "&id=" + r.id, download: "gameport-" + (r.kind === "libraries" ? "libraries" : "report") + "-" + r.appId + "-" + r.id + ".zip" });
         document.body.appendChild(link);
@@ -187,17 +187,17 @@ function showLatestReports() {
   var removePicked = function () {
     var rows = picked();
     if (!rows.length || !confirmRemoval("Delete " + rows.length + " selected report(s) and libraries?")) return;
-    rows.reduce(function (chain, r) { return chain.then(function () { return call("/console/api/report-remove", { id: r.id, kind: r.kind }); }); }, Promise.resolve())
+    rows.reduce(function (chain?: any, r?: any) { return chain.then(function () { return call("/console/api/report-remove", { id: r.id, kind: r.kind }); }); }, Promise.resolve())
       .then(function () { toast("Deleted " + rows.length); })
-      .catch(function (e) { toast(e.message, true); })
+      .catch(function (e?: any) { toast(e.message, true); })
       .then(function () { selected = {}; loadWaiting(); fetchAll(); });
   };
-  var markPicked = function (handled) {
-    var rows = picked().filter(function (r) { return handled ? !r.handled : !!r.handled; });
+  var markPicked = function (handled?: any) {
+    var rows = picked().filter(function (r?: any) { return handled ? !r.handled : !!r.handled; });
     if (!rows.length) { toast(handled ? "Already handled" : "Nothing to reopen"); return; }
-    rows.reduce(function (chain, r) { return chain.then(function () { return call("/console/api/report-handled", { id: r.id, kind: r.kind, handled: handled }); }); }, Promise.resolve())
+    rows.reduce(function (chain?: any, r?: any) { return chain.then(function () { return call("/console/api/report-handled", { id: r.id, kind: r.kind, handled: handled }); }); }, Promise.resolve())
       .then(function () { toast(handled ? "Marked handled" : "Back to waiting"); })
-      .catch(function (e) { toast(e.message, true); })
+      .catch(function (e?: any) { toast(e.message, true); })
       .then(function () { loadWaiting(); fetchAll(); });
   };
   var drawBar = function () {
@@ -210,7 +210,7 @@ function showLatestReports() {
       iconButton(ICON_REOPEN, "Reopen selection", "", function () { markPicked(false); }),
       iconButton(ICON_TRASH, "Delete selection", "danger", removePicked),
     ];
-    buttons.forEach(function (button) { button.disabled = !n; selbar.appendChild(button); });
+    buttons.forEach(function (button?: any) { button.disabled = !n; selbar.appendChild(button); });
   };
   var drawTable = function () {
     var rows = visible();
@@ -220,10 +220,10 @@ function showLatestReports() {
     holder.textContent = "";
     var selection = {
       keys: selected,
-      toggle: function (key, on) { if (on) selected[key] = true; else delete selected[key]; drawBar(); },
-      toggleAll: function (on) {
-        rows.forEach(function (r) { if (on) selected[keyOf(r)] = true; else delete selected[keyOf(r)]; });
-        Array.prototype.forEach.call(holder.querySelectorAll("input.row-check"), function (box) { box.checked = on; });
+      toggle: function (key?: any, on?: any) { if (on) selected[key] = true; else delete selected[key]; drawBar(); },
+      toggleAll: function (on?: any) {
+        rows.forEach(function (r?: any) { if (on) selected[keyOf(r)] = true; else delete selected[keyOf(r)]; });
+        Array.prototype.forEach.call(holder.querySelectorAll("input.row-check"), function (box?: any) { box.checked = on; });
         drawBar();
       },
     };
@@ -232,8 +232,8 @@ function showLatestReports() {
   };
   var fetchAll = function () {
     var list = [];
-    var next = function (offset) {
-      return call("/console/api/reports?env=" + state.env + "&limit=200&offset=" + offset).then(function (data) {
+    var next = function (offset?: any) {
+      return call("/console/api/reports?env=" + state.env + "&limit=200&offset=" + offset).then(function (data?: any) {
         list = list.concat(data.reports);
         return data.hasMore && data.reports.length ? next(list.length) : null;
       });
@@ -243,7 +243,7 @@ function showLatestReports() {
       if (mine !== reportsAsked || state.view !== "reports") return;
       all = list;
       drawTable();
-    }).catch(function (e) { toast(e.message, true); });
+    }).catch(function (e?: any) { toast(e.message, true); });
   };
   drawBar();
   fetchAll();

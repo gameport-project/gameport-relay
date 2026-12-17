@@ -1,13 +1,13 @@
-function money(cents) {
+function money(cents?: any) {
   try { return new Intl.NumberFormat(LANG === "fr" ? "fr-FR" : "en-GB", { style: "currency", currency: "EUR" }).format(cents / 100); } catch (e) { return (cents / 100).toFixed(2) + " €"; }
 }
 var PRICE_VERDICTS = { lowest: "Lowest price seen", great: "Great price", good: "Good price", fair: "Fair price", wait: "Better to wait", usual: "Usual price" };
 /** Whether the price now is worth it, by what the history has seen (the same thresholds as the app): null when there is too little history. */
-function priceVerdict(rows, now, lowestCents) {
+function priceVerdict(rows?: any, now?: any, lowestCents?: any) {
   if (rows.length < 2) return null;
   var price = now[1];
   var onSale = now[2] !== null && now[2] !== undefined && now[2] > price;
-  var sales = rows.some(function (r) { return r[1] !== null && r[1] !== undefined && r[2] !== null && r[2] !== undefined && r[2] > r[1]; });
+  var sales = rows.some(function (r?: any) { return r[1] !== null && r[1] !== undefined && r[2] !== null && r[2] !== undefined && r[2] > r[1]; });
   if (price <= lowestCents) return "lowest";
   if (!onSale && !sales) return "usual";
   if (price * 100 <= lowestCents * 115) return "great";
@@ -15,13 +15,13 @@ function priceVerdict(rows, now, lowestCents) {
   if (onSale) return "fair";
   return sales ? "wait" : "usual";
 }
-function drawPrice(hero, appid, game) {
-  fetch(PRICES + "/history/" + appid + ".json").then(function (r) { if (!r.ok) throw new Error("no history"); return r.json(); }).then(function (data) {
+function drawPrice(hero?: any, appid?: any, game?: any) {
+  fetch(PRICES + "/history/" + appid + ".json").then(function (r?: any) { if (!r.ok) throw new Error("no history"); return r.json(); }).then(function (data?: any) {
     if (state.current !== game) return;
     var rows = ((data && data.lines) || {}).fr || [];
-    var priced = rows.filter(function (r) { return r[1] !== null && r[1] !== undefined; });
-    if (!priced.length || priced.every(function (r) { return r[1] === 0; })) return;
-    var lowest = priced.reduce(function (m, r) { return r[1] < m[1] ? r : m; }, priced[0]);
+    var priced = rows.filter(function (r?: any) { return r[1] !== null && r[1] !== undefined; });
+    if (!priced.length || priced.every(function (r?: any) { return r[1] === 0; })) return;
+    var lowest = priced.reduce(function (m?: any, r?: any) { return r[1] < m[1] ? r : m; }, priced[0]);
     var now = priced[priced.length - 1];
     var nowOff = now[2] !== null && now[2] !== undefined && now[2] > now[1] ? Math.floor((now[2] - now[1]) * 100 / now[2]) : 0;
     var lowOff = lowest[2] !== null && lowest[2] !== undefined && lowest[2] > lowest[1] ? Math.floor((lowest[2] - lowest[1]) * 100 / lowest[2]) : 0;

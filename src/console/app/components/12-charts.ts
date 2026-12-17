@@ -1,9 +1,9 @@
 /** A version of GamePort as numbers to sort by, or null when it is not one; a test build (0.9.2-alpha.3) comes before its release. */
-function versionParts(text) {
+function versionParts(text?: any) {
   var found = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:-alpha\.(\d{1,5}))?$/.exec(text || "");
   return found ? [Number(found[1]), Number(found[2]), Number(found[3]), found[4] === undefined ? Infinity : Number(found[4])] : null;
 }
-function byVersion(a, b) {
+function byVersion(a?: any, b?: any) {
   var x = versionParts(a), y = versionParts(b);
   if (!x || !y) return x ? -1 : y ? 1 : 0;
   for (var i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
@@ -14,22 +14,22 @@ var THIN_VERSION = 5;
 var TREND_POINTS = 10;
 
 /** One line per version of GamePort, oldest first: the three answers as one bar, the number of answers, and whether the share that does not work went up or down since the version before. A version with few answers is dimmed and not compared. */
-function versionChart(votes) {
+function versionChart(votes?: any) {
   var rows = {};
-  votes.forEach(function (v) {
+  votes.forEach(function (v?: any) {
     var row = rows[v.app] || (rows[v.app] = { app: v.app, works: 0, offline_only: 0, fails: 0 });
     row[v.fixed ? "works" : v.verdict]++;
   });
-  var list = Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (a, b) { return byVersion(a.app, b.app); });
+  var list = Object.keys(rows).map(function (k?: any) { return rows[k]; }).sort(function (a?: any, b?: any) { return byVersion(a.app, b.app); });
   var box = el("div", { class: "vchart" });
   var before = null;
-  list.forEach(function (row) {
+  list.forEach(function (row?: any) {
     var total = row.works + row.offline_only + row.fails;
     var thin = total < THIN_VERSION;
     var share = (row.fails * 100) / total;
     var svg = svgNode("svg", { class: "bar", viewBox: "0 0 100 12", preserveAspectRatio: "none", role: "img", "aria-label": row.app + ": " + row.works + " work, " + row.offline_only + " offline only, " + row.fails + " do not work" });
     var x = 0;
-    ["works", "offline_only", "fails"].forEach(function (key) {
+    ["works", "offline_only", "fails"].forEach(function (key?: any) {
       if (!row[key]) return;
       var width = (row[key] * 100) / total;
       svg.appendChild(svgNode("rect", { x: String(x), y: "0", width: String(width), height: "12", class: "seg-" + key }));
@@ -53,17 +53,17 @@ var WAS_NOW = { works: "Works", offline_only: "Offline only", fails: "Does not w
 var GAME_NOTE = { same: "same game build", changed: "the game was updated too", unknown: "game build unknown" };
 
 /** The moves of the players from a version of GamePort to a newer one, grouped by pair of versions: how many got worse, how many got better, and the games. */
-function changesBlocks(panel, changes, version) {
+function changesBlocks(panel?: any, changes?: any, version?: any) {
   if (version) {
-    changesGroup(panel, "Arrived on " + version + " from an older version", changes.filter(function (c) { return c.to === version; }));
-    changesGroup(panel, "Went on from " + version + " to a newer version", changes.filter(function (c) { return c.from === version; }));
+    changesGroup(panel, "Arrived on " + version + " from an older version", changes.filter(function (c?: any) { return c.to === version; }));
+    changesGroup(panel, "Went on from " + version + " to a newer version", changes.filter(function (c?: any) { return c.from === version; }));
   } else changesGroup(panel, "Changes between versions of GamePort", changes);
 }
 /** The release a version belongs to: a test build (0.9.5-alpha.22) is for a few testers, so what it brought is counted with the release that follows it (0.9.5). */
-function releaseOf(app) { return String(app).split("-alpha.")[0]; }
+function releaseOf(app?: any) { return String(app).split("-alpha.")[0]; }
 
 /** An answer in the marks and colours of the trails, before its version. */
-function markedVersion(verdict, version) {
+function markedVersion(verdict?: any, version?: any) {
   return el("span", {}, [el("span", { class: "mk mk-" + verdict, text: MARKS[verdict] || "?" }), document.createTextNode(" " + version)]);
 }
 
@@ -71,11 +71,11 @@ function markedVersion(verdict, version) {
  * A release underlined because test builds are counted in it. Its tooltip draws [lines] (each a list of nodes) under a short title; [lines] is asked when it is shown, so that
  * the marks are those of the page.
  */
-function testedVersion(release, lines) {
+function testedVersion(release?: any, lines?: any) {
   var title = L("Test builds of ", "Versions de test de la ") + release;
   var node = el("span", { class: "chg-tested", tabindex: "0", text: release, "data-tip": title, "aria-label": title });
   node.tipRich = function () {
-    return el("div", { class: "tested-tip" }, [el("b", { text: title })].concat(lines().map(function (parts) { return el("div", {}, parts); })));
+    return el("div", { class: "tested-tip" }, [el("b", { text: title })].concat(lines().map(function (parts?: any) { return el("div", {}, parts); })));
   };
   return node;
 }
@@ -85,22 +85,22 @@ function testedVersion(release, lines) {
  * build and, at the end the change arrived at, the one before it on another build of the release and the one then given on the release itself. The game is named only when the group
  * has several, which would otherwise not be told apart.
  */
-function releaseLabel(release, items, end) {
-  var tested = items.filter(function (c) { return c[end] !== release && releaseOf(c[end]) === release; });
+function releaseLabel(release?: any, items?: any, end?: any) {
+  var tested = items.filter(function (c?: any) { return c[end] !== release && releaseOf(c[end]) === release; });
   if (!tested.length) return el("span", { text: release });
-  var several = items.some(function (c) { return c.appId !== items[0].appId; });
-  var short = function (app) { return app === release ? release : app.slice(release.length + 1); };
+  var several = items.some(function (c?: any) { return c.appId !== items[0].appId; });
+  var short = function (app?: any) { return app === release ? release : app.slice(release.length + 1); };
   return testedVersion(release, function () {
-    return tested.map(function (c) {
+    return tested.map(function (c?: any) {
       var steps = [markedVersion(end === "to" ? c.now : c.was, short(c[end]))];
       if (end === "to" && releaseOf(c.from) === release) steps.unshift(markedVersion(c.was, short(c.from)));
       if (end === "to" && c.stable) steps.push(markedVersion(c.stable, release));
       var parts = [];
       if (several) {
-        var game = allGames().filter(function (g) { return g.appid === c.appId; })[0];
+        var game = allGames().filter(function (g?: any) { return g.appid === c.appId; })[0];
         parts.push(el("span", { class: "muted", text: (game ? game.name : "App " + c.appId) + "  " }));
       }
-      steps.forEach(function (step, i) {
+      steps.forEach(function (step?: any, i?: any) {
         if (i) parts.push(document.createTextNode(" → "));
         parts.push(step);
       });
@@ -109,31 +109,31 @@ function releaseLabel(release, items, end) {
   });
 }
 
-function changesGroup(panel, title, list) {
+function changesGroup(panel?: any, title?: any, list?: any) {
   var rows = [];
   if (!list.length) rows.push(el("p", { class: "muted", text: "No player moved between these versions." }));
   var pairs = {};
   // By release: a move between two builds of the same release keeps only the release it brought, with nothing before it.
-  list.forEach(function (c) {
+  list.forEach(function (c?: any) {
     var from = releaseOf(c.from), to = releaseOf(c.to);
     var key = (from === to ? "" : from) + "|" + to;
     (pairs[key] = pairs[key] || []).push(c);
   });
-  Object.keys(pairs).sort(function (a, b) {
+  Object.keys(pairs).sort(function (a?: any, b?: any) {
     var x = a.split("|"), y = b.split("|");
     return byVersion(y[1], x[1]) || byVersion(y[0] || y[1], x[0] || x[1]);
-  }).forEach(function (key) {
+  }).forEach(function (key?: any) {
     var items = pairs[key];
-    var worse = items.filter(function (c) { return c.kind === "regression"; });
-    var better = items.filter(function (c) { return c.kind === "improvement"; });
+    var worse = items.filter(function (c?: any) { return c.kind === "regression"; });
+    var better = items.filter(function (c?: any) { return c.kind === "improvement"; });
     var from = key.split("|")[0], to = key.split("|")[1];
     var tags = el("div", {}, [el("span", { class: "chg-pair" }, [
       from ? releaseLabel(from, items, "from") : null, document.createTextNode(from ? " → " : "→ "), releaseLabel(to, items, "to"),
     ])]);
-    if (worse.length) tags.appendChild(el("span", { class: "chg-tag worse", text: "▼ " + worse.length + " worse" + (worse.some(function (c) { return c.game === "changed"; }) ? " (" + worse.filter(function (c) { return c.game === "changed"; }).length + " with the game updated)" : "") }));
+    if (worse.length) tags.appendChild(el("span", { class: "chg-tag worse", text: "▼ " + worse.length + " worse" + (worse.some(function (c?: any) { return c.game === "changed"; }) ? " (" + worse.filter(function (c?: any) { return c.game === "changed"; }).length + " with the game updated)" : "") }));
     if (better.length) tags.appendChild(el("span", { class: "chg-tag better", text: "▲ " + better.length + " better" }));
     var chips = el("div", { class: "chips" });
-    worse.concat(better).forEach(function (c) {
+    worse.concat(better).forEach(function (c?: any) {
       chips.appendChild(el("span", { class: "chg-chip " + (c.kind === "regression" ? "worse" : "better"), title: WAS_NOW[c.was] + " → " + WAS_NOW[c.now] + " (" + GAME_NOTE[c.game] + "), " + c.from + " → " + c.to }, [
         el("span", { class: c.kind === "regression" ? "arrow-worse" : "arrow-better", text: c.kind === "regression" ? "▼" : "▲" }), gameLink(c.appId),
         c.game === "changed" ? el("small", { class: "muted", text: "game updated" }) : null,
@@ -145,10 +145,10 @@ function changesGroup(panel, title, list) {
 }
 
 /** The games of a page of a version or of a device, one line each: the answer most of their answers give, and how those answers split. [ids] are the apps, in the order to show. */
-function gamesTable(ids, perGame, classOfGame) {
-  var table = el("table", {}, [el("thead", {}, [el("tr", {}, ["Verdict", "Game", "Work", "Work offline only", "Do not work", "Answers"].map(function (h) { return el("th", h === "Verdict" ? { text: h, class: "icon-cell" } : { text: h }); }))])]);
+function gamesTable(ids?: any, perGame?: any, classOfGame?: any) {
+  var table = el("table", {}, [el("thead", {}, [el("tr", {}, ["Verdict", "Game", "Work", "Work offline only", "Do not work", "Answers"].map(function (h?: any) { return el("th", h === "Verdict" ? { text: h, class: "icon-cell" } : { text: h }); }))])]);
   var body = el("tbody");
-  ids.forEach(function (id) {
+  ids.forEach(function (id?: any) {
     var c = perGame[id];
     body.appendChild(el("tr", { class: "v-" + classOfGame[id] }, [
       el("td", { class: "icon-cell" }, [answerPill({ verdict: classOfGame[id], offline: false })]), el("td", {}, [gameLink(Number(id))]),

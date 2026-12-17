@@ -20,6 +20,7 @@ jobs:
         with:
           node-version: 24
       - run: python3 scripts/update_device_names.py
+      - run: npm ci
       - run: npm test
       - name: Commit when it changed
         run: |

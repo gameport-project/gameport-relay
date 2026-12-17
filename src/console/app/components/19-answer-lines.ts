@@ -1,16 +1,16 @@
 /** What the device calls itself under the kind of device: its name when the list knows it, with the model, or the raw model and codename. Nothing for a vote that has none. */
-function modelLine(v) {
+function modelLine(v?: any) {
   if (!v.model && !v.codename) return document.createTextNode("");
   var raw = [v.model, v.codename].filter(Boolean).join(" / ");
   var box = el("div", { class: "dev", title: raw });
   if (v.deviceName) box.appendChild(el("div", { class: "dev-name" }, [deviceLink(v, v.deviceName)]));
   // With a name, the model is enough (the codename is in the tooltip); without one, everything the device said, one code per line.
-  (v.deviceName ? [v.model || v.codename] : [v.model, v.codename].filter(Boolean)).forEach(function (code) { box.appendChild(el("div", { class: "dev-code", text: code })); });
+  (v.deviceName ? [v.model || v.codename] : [v.model, v.codename].filter(Boolean)).forEach(function (code?: any) { box.appendChild(el("div", { class: "dev-code", text: code })); });
   return box;
 }
 
 /** A day written YYYY-MM-DD, shown the way the browser of whoever reads the console writes dates. Anything else is shown as it is. */
-function formatDay(day) {
+function formatDay(day?: any) {
   // A report keeps the minute it arrived (UTC): it is written in the hour of France, whatever the time zone of the reader.
   var stamp = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}):\d{2}Z$/.exec(day || "");
   if (stamp) return new Date(stamp[1] + "T" + stamp[2] + ":00Z").toLocaleString(LANG === "fr" ? "fr-FR" : "en-GB", { timeZone: "Europe/Paris", year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -21,16 +21,16 @@ function formatDay(day) {
 }
 
 /** When a vote arrived: the day and the hour (the relay keeps no finer time than the hour, UTC) in the time of whoever reads the console; the day alone for a vote from before it kept the hour. */
-function whenText(v) {
+function whenText(v?: any) {
   var at = v.votedAt ? new Date(v.votedAt) : null;
   if (at && !isNaN(at.getTime())) return at.toLocaleString(undefined, { timeZone: "Europe/Paris", year: "numeric", month: "short", day: "numeric", hour: "2-digit" });
   return v.updated ? formatDay(v.updated) : "";
 }
 
 /** The problems as small red pills, each with its count when there is one. [counts] is a list of [code, count] or of codes. */
-function issuePills(items) {
+function issuePills(items?: any) {
   var list = el("div", { class: "issue-list" });
-  items.forEach(function (item) {
+  items.forEach(function (item?: any) {
     var code = Array.isArray(item) ? item[0] : item;
     var pill = el("span", { class: "issue" }, [document.createTextNode(ISSUE_LABELS[code] || code)]);
     if (Array.isArray(item)) pill.appendChild(el("b", { text: String(item[1]) }));
@@ -39,7 +39,7 @@ function issuePills(items) {
   return list;
 }
 
-function row(v) {
+function row(v?: any) {
   var g = state.current;
   var device = select(DEVICES, v.device);
   // A vote marked fixed counts, and shows, as "works".
@@ -55,10 +55,10 @@ function row(v) {
   var drawModel = function () {
     modelBox.textContent = "";
     var kind = device.value;
-    var headsets = (state.deviceChoices || []).filter(function (c) { return c.kind === kind; });
+    var headsets = (state.deviceChoices || []).filter(function (c?: any) { return c.kind === kind; });
     if (kind === "quest" || kind === "pico") {
       var labels = { "": "Not specified" };
-      headsets.forEach(function (c) { labels[c.model] = c.label; });
+      headsets.forEach(function (c?: any) { labels[c.model] = c.label; });
       // A model the player's app sent that is not in the list stays as it is, so saving another change never wipes it.
       if (picked && !(picked in labels)) labels[picked] = v.deviceName || picked;
       var menu = select(Object.keys(labels), picked, labels);
@@ -72,10 +72,10 @@ function row(v) {
         if (text === "") { picked = ""; refresh(); return; }
         if (found[text]) { picked = found[text]; refresh(); return; }
         if (text.length < 2) return;
-        call("/console/api/models?q=" + encodeURIComponent(text)).then(function (data) {
+        call("/console/api/models?q=" + encodeURIComponent(text)).then(function (data?: any) {
           list.textContent = "";
           found = {};
-          data.models.forEach(function (m) { var name = m.label + " (" + m.model + ")"; found[name] = m.model; list.appendChild(el("option", { value: name })); });
+          data.models.forEach(function (m?: any) { var name = m.label + " (" + m.model + ")"; found[name] = m.model; list.appendChild(el("option", { value: name })); });
         }).catch(function () {});
       });
       modelBox.appendChild(typed);
@@ -85,15 +85,15 @@ function row(v) {
   var dirty = function () { return device.value !== v.device || verdict.value !== answer || offline.checked !== v.offline || picked !== (v.model || ""); };
   var save = el("button", { type: "button", class: "btn", text: "Save", onclick: function () {
     if (!confirmWrite("Change a vote of " + g.name + ": " + v.device + ", " + VERDICTS[answer] + " becomes " + device.value + ", " + VERDICTS[verdict.value] + "." + (verdict.value === "works" && answer !== "works" ? " The problems ticked by the player are removed." : ""))) return;
-    var message = { appId: g.appid, voter: v.voter, device: device.value, verdict: verdict.value, offline: offline.checked };
+    var message: any = { appId: g.appid, voter: v.voter, device: device.value, verdict: verdict.value, offline: offline.checked };
     if (picked !== (v.model || "")) message.model = picked === "" ? null : picked;
     call("/console/api/change", message)
-      .then(function () { toast("Saved"); loadVotes(); loadCounts().then(drawGames); }).catch(function (e) { toast(e.message, true); });
+      .then(function () { toast("Saved"); loadVotes(); loadCounts().then(drawGames); }).catch(function (e?: any) { toast(e.message, true); });
   } });
   // The answer shows its colour, and Save only appears once something is changed.
   verdict.className = "ans-" + verdict.value;
   save.hidden = true;
-  [verdict, offline].forEach(function (n) { n.addEventListener("change", refresh); });
+  [verdict, offline].forEach(function (n?: any) { n.addEventListener("change", refresh); });
   // Another kind of device offers other models: the one picked goes when it does not belong to it.
   device.addEventListener("change", function () { picked = (v.model && device.value === v.device) ? v.model : ""; drawModel(); refresh(); });
   drawModel();
@@ -101,7 +101,7 @@ function row(v) {
   var fixedBtn = el("button", { type: "button", class: "btn", text: v.fixed ? "Not fixed" : "Mark fixed", onclick: function () {
     if (v.fixed) {
       if (!confirmWrite("Count this vote as it was, not fixed: " + g.name + ", " + v.device + ", " + VERDICTS[v.verdict] + ".")) return;
-      call("/console/api/change", { appId: g.appid, voter: v.voter, fixed: false }).then(function () { toast("Back to the answer given"); loadVotes(); loadCounts().then(drawGames); }).catch(function (e) { toast(e.message, true); });
+      call("/console/api/change", { appId: g.appid, voter: v.voter, fixed: false }).then(function () { toast("Back to the answer given"); loadVotes(); loadCounts().then(drawGames); }).catch(function (e?: any) { toast(e.message, true); });
       return;
     }
     var where = window.prompt("Fixed in which version? (optional, for example 0.9.0)", "");
@@ -109,13 +109,13 @@ function row(v) {
     where = where.trim();
     if (where && !/^[0-9A-Za-z._ -]{1,32}$/.test(where)) { toast("Letters, digits, dots, dashes and spaces only", true); return; }
     if (!confirmWrite("Mark as fixed, counted as works: " + g.name + ", " + v.device + ", " + VERDICTS[v.verdict] + ".")) return;
-    var message = { appId: g.appid, voter: v.voter, fixed: true };
+    var message: any = { appId: g.appid, voter: v.voter, fixed: true };
     if (where) message.fixedIn = where;
-    call("/console/api/change", message).then(function () { toast("Marked fixed"); loadVotes(); loadCounts().then(drawGames); }).catch(function (e) { toast(e.message, true); });
+    call("/console/api/change", message).then(function () { toast("Marked fixed"); loadVotes(); loadCounts().then(drawGames); }).catch(function (e?: any) { toast(e.message, true); });
   } });
   var del = el("button", { type: "button", class: "btn danger", text: "Delete", onclick: function () {
     if (!window.confirm((state.env === "prod" ? "PRODUCTION\n\n" : "") + "Delete this vote?\n" + g.name + ", " + v.device + ", " + VERDICTS[v.verdict] + ", " + v.updated)) return;
-    call("/console/api/remove", { appId: g.appid, voter: v.voter }).then(function () { toast("Deleted"); loadVotes(); loadCounts().then(drawGames); }).catch(function (e) { toast(e.message, true); });
+    call("/console/api/remove", { appId: g.appid, voter: v.voter }).then(function () { toast("Deleted"); loadVotes(); loadCounts().then(drawGames); }).catch(function (e?: any) { toast(e.message, true); });
   } });
 
   // The rare, destructive action goes behind a menu: "Mark fixed" is the one that is used.
@@ -145,7 +145,7 @@ function row(v) {
       v.launch ? el("div", { class: "report-state" }, [launchPill(v.launch)]) : document.createTextNode(""),
       (v.perfSeconds || v.run) ? el("div", { class: "report-state" }, [perfPill(v)]) : document.createTextNode(""),
       trailLine(v),
-      el("div", { class: "vote-meta" }, details.map(function (piece, i) {
+      el("div", { class: "vote-meta" }, details.map(function (piece?: any, i?: any) {
         var part = piece === v.voter ? el("span", {}, [playerLink(v.voter, v.label), document.createTextNode(v.app === "admin" ? " (admin)" : "")]) : document.createTextNode(piece);
         return i ? el("span", {}, [document.createTextNode(" · "), part]) : part;
       })),
@@ -162,17 +162,17 @@ var MARKS = { works: "✓", offline_only: "≈", fails: "✗" };
  * joined by arrows (✗ 0.9.1 → ✓ 0.9.4-alpha.13). [steps] are objects with a verdict and an app, oldest first; one step is just the answer and its version. The colour comes from a class:
  * the page's policy allows no style attribute. Used wherever an answer or a change of answer is shown.
  */
-function transitionMarks(steps) {
+function transitionMarks(steps?: any) {
   var box = el("span", { class: "marks" });
   // The answers in a row of one release are one step, with the last of them: test builds count with the release that follows them, and the underlined version lists them.
   var groups = [];
-  steps.forEach(function (t) {
+  steps.forEach(function (t?: any) {
     var release = releaseOf(t.app);
     var last = groups[groups.length - 1];
     if (last && last.release === release) last.steps.push(t);
     else groups.push({ release: release, steps: [t] });
   });
-  groups.forEach(function (g, i) {
+  groups.forEach(function (g?: any, i?: any) {
     var t = g.steps[g.steps.length - 1];
     if (i) box.appendChild(document.createTextNode(" → "));
     box.appendChild(el("span", { class: "mk mk-" + t.verdict, text: MARKS[t.verdict] || "?" }));
@@ -183,10 +183,10 @@ function transitionMarks(steps) {
 }
 
 /** The release of a step of a trail, underlined when test builds are counted in it: its tooltip is the trail of those builds, and of the release itself when it was answered on. */
-function testedLabel(group) {
-  if (group.steps.every(function (t) { return t.app === group.release; })) return el("span", { text: group.release });
+function testedLabel(group?: any) {
+  if (group.steps.every(function (t?: any) { return t.app === group.release; })) return el("span", { text: group.release });
   return testedVersion(group.release, function () {
-    return group.steps.map(function (t) { return [markedVersion(t.verdict, t.app === group.release ? group.release : t.app.slice(group.release.length + 1))]; });
+    return group.steps.map(function (t?: any) { return [markedVersion(t.verdict, t.app === group.release ? group.release : t.app.slice(group.release.length + 1))]; });
   });
 }
 
@@ -194,12 +194,12 @@ function testedLabel(group) {
  * The list of the answers of a player for a game, each one with its day and what was ticked, to open. With [withMarks] the closed line is the transition itself (in a table, where
  * it has no place of its own); without, it only says "History", the transition being next to the name of the device. Nothing for an answer given once.
  */
-function trailLine(v, withMarks) {
+function trailLine(v?: any, withMarks?: any) {
   if (!v.trail) return document.createTextNode("");
   var box = el("details", { class: "trail" });
   box.appendChild(el("summary", { title: "Every answer of this player for the game" }, [withMarks ? transitionMarks(v.trail) : document.createTextNode("History")]));
-  v.trail.forEach(function (t) {
-    var ticked = t.issues ? " · " + t.issues.split(",").map(function (c) { return ISSUE_LABELS[c] || c; }).join(", ") : "";
+  v.trail.forEach(function (t?: any) {
+    var ticked = t.issues ? " · " + t.issues.split(",").map(function (c?: any) { return ISSUE_LABELS[c] || c; }).join(", ") : "";
     // Only the mark and the answer are in the colour of the answer; the day, the version and what was ticked keep the colour of the text.
     box.appendChild(el("div", { class: "trail-line" }, [
       document.createTextNode(whenText(t) + " · "),
@@ -216,7 +216,7 @@ function synthLine() {
   if (!s) return document.createTextNode("");
   var parts = [];
   if (s.moved) parts.push(s.moved + (s.moved === 1 ? " player moved" : " players moved") + " from not working to working");
-  Object.keys(s.turns || {}).forEach(function (d) {
+  Object.keys(s.turns || {}).forEach(function (d?: any) {
     if (state.device !== "all" && d !== state.device) return;
     var t = s.turns[d];
     var bits = [];

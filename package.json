@@ -5,11 +5,12 @@
   "scripts": {
     "build": "node scripts/build_console.mjs",
     "pretest": "node scripts/build_console.mjs",
-    "typecheck": "tsc",
+    "typecheck": "tsc && tsc -p tsconfig.console.json",
     "test": "node --experimental-sqlite --no-warnings --test worker.test.js console.test.js turns.test.js device_names.test.js changes.test.js stats.test.js"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4",
+    "ts-blank-space": "^0.10.1",
     "typescript": "^5.9"
   }
 }

@@ -24,7 +24,7 @@ var FR = {
   "Declared by the app, unless the player chose otherwise": "Déclaré par l'app, sauf si le joueur a choisi autrement",
   "What the app is told about each game. It reads this again within about 10 minutes, when GamePort or a game page opens, and applies it where the player left the choice on automatic. A game is added from its own page.": "Ce que l'app sait de chaque jeu. Elle le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu, et l'applique là où le joueur a laissé le choix sur automatique. Un jeu s'ajoute depuis sa propre page.",
   "No game has a setting.": "Aucun jeu n'a de réglage.", "Passthrough declared": "Passthrough déclaré", "Compatibility": "Compatibilité",
-  "Settings sent to the app:": "Réglages envoyés à l'app :", "Workarounds": "Contournements", "Change": "Modifier", "workarounds": "contournements", "On Quest": "Sur Quest", "On Pico": "Sur Pico", "No workaround is described.": "Aucun contournement n'est décrit.", "Add or change a workaround": "Ajouter ou modifier un contournement", "Identifier (the one the app knows)": "Identifiant (celui que l'app connaît)", "Name in English": "Nom en anglais", "Name in French": "Nom en français", "Text in English": "Texte en anglais", "Text in French": "Texte en français", "Save": "Enregistrer", "none": "aucun", "passthrough declared": "passthrough déclaré", "launch arguments": "arguments de lancement",
+  "Settings sent to the app:": "Réglages envoyés à l'app :", "Workarounds": "Contournements", "Change": "Modifier", "workarounds": "contournements", "On Quest": "Sur Quest", "On Pico": "Sur Pico", "No workaround is described.": "Aucun contournement n'est décrit.", "Add or change a workaround": "Ajouter ou modifier un contournement", "Identifier (the one the app knows)": "Identifiant (celui que l'app connaît)", "Name in English": "Nom en anglais", "Name in French": "Nom en français", "Text in English": "Texte en anglais", "Text in French": "Texte en français", "none": "aucun", "passthrough declared": "passthrough déclaré", "launch arguments": "arguments de lancement",
   "Controls": "Contrôles", "controls": "contrôles", "Automatic": "Automatique", "Given by the app, unless the player chose otherwise": "Donnés par l'app, sauf choix contraire du joueur",
   "Launch arguments": "Arguments de lancement", "Arguments": "Arguments", "no argument": "aucun argument", "custom arguments": "arguments personnalisés", "unknown": "inconnu",
   "No argument": "Aucun argument", "Only for VR games on headsets, unless the player chose otherwise": "Seulement pour les jeux VR sur les casques, sauf si le joueur a choisi autrement",
@@ -38,16 +38,16 @@ var FR = {
   "New reason, or change one by its identifier": "Nouvelle raison, ou en modifier une par son identifiant", "English": "Anglais", "Français": "Français", "No reason yet.": "Aucune raison pour l'instant.",
   "Games still name this reason": "Des jeux citent encore cette raison", "The first 200 are listed": "Les 200 premiers sont listés", "not in the catalog": "pas dans le catalogue", "Not in the catalog": "Pas dans le catalogue",
   "Messages: none": "Messages : aucun", "New message": "Nouveau message", "Default mapping on Quest": "Mapping par défaut sur Quest", "Default mapping on Pico": "Mapping par défaut sur Pico", "A mapping of the players": "Un mapping des joueurs", "Default": "Par défaut", "Copy the production data": "Copier les données de production", "Smoothness": "Fluidité", "Without changing the resolution: the games that reach at least 95 % of the frame rate asked for": "Sans changer la résolution : les jeux qui atteignent au moins 95 % de la fréquence demandée", "Least smooth": "Les moins fluides", "All performances": "Toutes les performances", "No measure yet.": "Aucune mesure pour l'instant.", "Filter the games by name": "Filtrer les jeux par nom", "The same mapping counts as one whatever the device, the most used first. Hover one to see it drawn.": "Un même mapping compte pour un quel que soit l'appareil, le plus utilisé d'abord. En survoler un le dessine.", "Left controller": "Manette gauche", "Right controller": "Manette droite", "Reaches no button:": "Sans bouton :", "In colour: a button given something else than its own control.": "En couleur : un bouton qui reçoit autre chose que sa propre commande.",   "Expand all": "Tout déplier", "Collapse all": "Tout replier", "Filter the list by game name or app id": "Filtrer la liste par nom de jeu ou identifiant",
-  "Filter the messages by game, identifier or title": "Filtrer les messages par jeu, identifiant ou titre", "All devices": "Tous les appareils", "Information": "Information", "Warning": "Avertissement",
+  "Filter the messages by game, identifier or title": "Filtrer les messages par jeu, identifiant ou titre", "Information": "Information", "Warning": "Avertissement",
   "Messages on a game": "Messages sur un jeu", "Add the message": "Ajouter le message", "Also give this message to these games": "Donner aussi ce message à ces jeux", "Add to both sets": "Ajouter aux deux environnements",
   "Identifier (lowercase letters, digits, hyphens)": "Identifiant (minuscules, chiffres, tirets)", "Tone": "Ton", "Title (français)": "Titre (français)", "Title (English)": "Titre (anglais)",
   "Text (français), starts with a lowercase letter": "Texte (français), commence par une minuscule", "Text (English), starts with a lowercase letter": "Texte (anglais), commence par une minuscule",
   "Warning: in orange, something to do or to know first": "Avertissement : en orange, quelque chose à faire ou à savoir d'abord", "Information: said without alarm": "Information : dite sans alarme",
-  "No message yet.": "Aucun message pour l'instant.", "Remove": "Retirer", "Removed": "Retiré", "Choose a game first.": "Choisir d'abord un jeu.",
+  "No message yet.": "Aucun message pour l'instant.", "Choose a game first.": "Choisir d'abord un jeu.",
   "A message is shown on the page of the game and when it is started, until the player presses Understood. It never marks the game as incompatible. Changing the identifier shows the message again to everyone, changing only its words does not.": "Un message s'affiche sur la page du jeu et quand il est lancé, jusqu'à ce que le joueur appuie sur Compris. Il ne marque jamais le jeu comme incompatible. Changer l'identifiant remontre le message à tout le monde, changer seulement ses mots ne le remontre pas.",
   "The database has no table for these messages yet: run migration 0030_game_notices.sql.": "La base n'a pas encore la table de ces messages : jouer la migration 0030_game_notices.sql.",
   "Incompatible games": "Jeux incompatibles", "Add a game to a reason": "Ajouter un jeu à une raison", "Search a game by name or app id": "Rechercher un jeu par nom ou identifiant",
-  "No game found.": "Aucun jeu trouvé.", "No game is marked as incompatible.": "Aucun jeu n'est marqué comme incompatible.", "No game": "Aucun jeu", "Choose a game first.": "Choisir d'abord un jeu.",
+  "No game found.": "Aucun jeu trouvé.", "No game is marked as incompatible.": "Aucun jeu n'est marqué comme incompatible.", "No game": "Aucun jeu", 
   "Limited to these devices": "Limité à ces appareils", "Add another reason": "Ajouter une autre raison", "Add a brand or a model": "Ajouter une marque ou un modèle", "No match: Enter adds what is typed.": "Aucun résultat : Entrée ajoute ce qui est saisi.", "Nothing to suggest.": "Rien à proposer.",
   "Quest (all)": "Quest (tous)", "Pico (all)": "Pico (tous)", "Phone (all)": "Téléphones (tous)", "Tablet (all)": "Tablettes (toutes)", "Other (all)": "Autres (tous)", "Limited to these devices (none chosen: every device)": "Limité à ces appareils (aucun choisi : tous les appareils)", "Nothing chosen: incompatible on every device.": "Rien de choisi : incompatible sur tous les appareils.",
   "Phone": "Téléphone", "Tablet": "Tablette",
@@ -97,54 +97,54 @@ var FR = {
   "For each version: among the players who answered in the days after it first appeared, the share already on it (or a newer one). Only players who answer are seen.": "Pour chaque version : parmi les joueurs qui ont répondu dans les jours après son apparition, la part déjà dessus (ou sur une plus récente). Seuls les joueurs qui répondent sont vus.",
   "No version yet.": "Aucune version pour l'instant.", "No release version yet.": "Aucune version publiée pour l'instant.", "Out since": "Sortie le", "Within 3 days": "En 3 jours", "Within 7 days": "En 7 jours", "Within 14 days": "En 14 jours", "in progress": "en cours", "Nobody answered in this window": "Personne n'a répondu sur cette fenêtre",
   "Reading: among the players who answered during the first 7 days of a version, this share was already on it. Only players who answer are seen.": "Lecture : parmi les joueurs qui ont répondu pendant les 7 premiers jours d'une version, cette part était déjà dessus. Seuls les joueurs qui répondent sont vus.",
-  "Players": "Joueurs", "All Quest": "Tous les Quest", "All Pico": "Tous les Pico", "All phones": "Tous les téléphones", "All tablets": "Toutes les tablettes", "All other devices": "Tous les autres appareils", "Verdict": "Verdict", "No game here.": "Aucun jeu ici.", "Phones": "Téléphones", "Tablets": "Tablettes", "Other": "Autres", "now": "en ce moment", "last 31 days": "31 derniers jours", "month": "mois", "Users of earlier versions": "Utilisateurs des versions précédentes", "Updated": "Mis à jour", "Usual wait": "Délai habituel", "the same day": "le même jour", "Do not work": "Ne marchent pas",
+  "Players": "Joueurs", "All Quest": "Tous les Quest", "All Pico": "Tous les Pico", "All phones": "Tous les téléphones", "All tablets": "Toutes les tablettes", "All other devices": "Tous les autres appareils", "Verdict": "Verdict", "No game here.": "Aucun jeu ici.", "Phones": "Téléphones", "Tablets": "Tablettes", "Other": "Autres", "now": "en ce moment", "last 31 days": "31 derniers jours", "month": "mois", "Users of earlier versions": "Utilisateurs des versions précédentes", "Usual wait": "Délai habituel", "the same day": "le même jour", 
   "For each version: the players active in this period who were already using an earlier one before it came out, and the share of them who have moved to it (or to a newer one).": "Pour chaque version : les joueurs actifs sur cette période qui utilisaient déjà une version précédente avant sa sortie, et la part d'entre eux qui est passée dessus (ou sur une plus récente).",
   "No player seen in this period was there before this version": "Aucun joueur vu sur cette période n'était là avant cette version", "Sort": "Trier",
-  "Players": "Joueurs", "The players with a name: the one you gave them, or the Discord name they typed. A name opens everything the player sent.": "Les joueurs qui ont un nom : celui que tu leur as donné, ou le pseudo Discord qu'ils ont saisi. Un nom ouvre tout ce que le joueur a envoyé.",
+  "The players with a name: the one you gave them, or the Discord name they typed. A name opens everything the player sent.": "Les joueurs qui ont un nom : celui que tu leur as donné, ou le pseudo Discord qu'ils ont saisi. Un nom ouvre tout ce que le joueur a envoyé.",
   "Filter by name": "Filtrer par nom", "History": "Historique", "No player matches.": "Aucun joueur ne correspond.", "No player with a name yet.": "Aucun joueur avec un nom pour l'instant."
 };
 
 // Sentences made of a number and a word, or of fixed words around a name. Each rule is tried on every text, in this order.
-function plFr(n, one, many) { return n + " " + (Number(n) === 1 ? one : many); }
+function plFr(n?: any, one?: any, many?: any) { return n + " " + (Number(n) === 1 ? one : many); }
 var FR_RULES = [
   [/^Automatic mapping (\d+) · chosen (\d+)$/, "Mapping automatique $1 · choisi $2"],
-  [/^(players?) on (\d+) games?$/, function (m, a, b) { return (a === "player" ? "joueur" : "joueurs") + " sur " + b + (b === "1" ? " jeu" : " jeux"); }],
+  [/^(players?) on (\d+) games?$/, function (m?: any, a?: any, b?: any) { return (a === "player" ? "joueur" : "joueurs") + " sur " + b + (b === "1" ? " jeu" : " jeux"); }],
   [/^Partly (\d+)$/, "En partie $1"],
   [/\bSend to (test|production)/g, "Envoyer vers $1"], [/\bMessages: (.+)/g, "Messages : $1"], [/\bSent to (test|production)/g, "Envoyé vers $1"],
   [/\bMark (\d+) games as incompatible/g, "Marquer $1 jeux comme incompatibles"],
-  [/^New games \((\d+) in (?:the month|(\d+) days)\)$/, function (m, n, d) { return "Nouveaux jeux (" + n + " en " + (d ? d + " jours" : "1 mois") + ")"; }],
+  [/^New games \((\d+) in (?:the month|(\d+) days)\)$/, function (m?: any, n?: any, d?: any) { return "Nouveaux jeux (" + n + " en " + (d ? d + " jours" : "1 mois") + ")"; }],
   [/^(\d+) of (\d+) players$/, "$1 joueurs sur $2"],
-  [/^Updates: players seen in (the last month|the last (\d+) days)$/, function (m, w, d) { return "Mises à jour : joueurs vus " + (d ? "ces " + d + " derniers jours" : "le dernier mois"); }],
+  [/^Updates: players seen in (the last month|the last (\d+) days)$/, function (m?: any, w?: any, d?: any) { return "Mises à jour : joueurs vus " + (d ? "ces " + d + " derniers jours" : "le dernier mois"); }],
   [/^of those players already updated to (\S+) \(out (.+)\)$/, "de ces joueurs ont déjà mis à jour vers $1 (sortie le $2)"],
-  [/^(\d+) (day|days)$/, function (m, n) { return plFr(n, "jour", "jours"); }],
-  [/^Sort by (version|players)$/, function (m, w) { return "Trier par " + (w === "version" ? "version" : "nombre de joueurs"); }],
-  [/^(Version|Players) ([\u25bc\u25b2])$/, function (m, w, a) { return (w === "Version" ? "Version" : "Joueurs") + " " + a; }],
+  [/^(\d+) (day|days)$/, function (m?: any, n?: any) { return plFr(n, "jour", "jours"); }],
+  [/^Sort by (version|players)$/, function (m?: any, w?: any) { return "Trier par " + (w === "version" ? "version" : "nombre de joueurs"); }],
+  [/^(Version|Players) ([\u25bc\u25b2])$/, function (m?: any, w?: any, a?: any) { return (w === "Version" ? "Version" : "Joueurs") + " " + a; }],
   [/^(\d+) of (\d+) players who answered in these (\d+) days were on it$/, "$1 joueurs sur $2 ayant répondu pendant ces $3 jours étaient déjà dessus"],
   [/^(\d+) % typically move to a new version within 7 days$/, "$1 % passent en général à une nouvelle version en 7 jours"],
   [/^of the players are on the newest version seen \((.+)\)$/, "des joueurs sont sur la version la plus récente vue ($1)"],
   [/^typically move to a new version within 7 days$/, "passent en général à une nouvelle version en 7 jours"],
   [/^([A-Za-z]+) \(all models\)$/, "$1 (tous modèles)"],
-  [/(\d+) games? do not work/g, function (m, n) { return plFr(n, "jeu ne marche pas", "jeux ne marchent pas"); }],
-  [/(\d+) games? work offline only/g, function (m, n) { return plFr(n, "jeu marche hors ligne seulement", "jeux marchent hors ligne seulement"); }],
-  [/(\d+) games? work\b/g, function (m, n) { return plFr(n, "jeu marche", "jeux marchent"); }],
-  [/^(Answers|New players|New games|Reports received|Reports to handle) · /, function (m, w) { return trText(w) + " \u00b7 "; }],
-  [/^(Work offline only|Work|Do not work|Works|Offline only|Does not work) (\d+)$/, function (m, w, n) { return trText(w) + " " + n; }],
+  [/(\d+) games? do not work/g, function (m?: any, n?: any) { return plFr(n, "jeu ne marche pas", "jeux ne marchent pas"); }],
+  [/(\d+) games? work offline only/g, function (m?: any, n?: any) { return plFr(n, "jeu marche hors ligne seulement", "jeux marchent hors ligne seulement"); }],
+  [/(\d+) games? work\b/g, function (m?: any, n?: any) { return plFr(n, "jeu marche", "jeux marchent"); }],
+  [/^(Answers|New players|New games|Reports received|Reports to handle) · /, function (m?: any, w?: any) { return trText(w) + " \u00b7 "; }],
+  [/^(Work offline only|Work|Do not work|Works|Offline only|Does not work) (\d+)$/, function (m?: any, w?: any, n?: any) { return trText(w) + " " + n; }],
   [/from not working to working/g, "de « ne marche pas » à « marche »"],
-  [/^(Works|Offline only|Does not work) \u2192 (Works|Offline only|Does not work) \((.+)\)$/, function (m, a, b, c) { return trText(a) + " \u2192 " + trText(b) + " (" + trText(c) + ")"; }],
-  [/^Show only: (.+)$/, function (m, what) { return "Afficher seulement : " + trText(what); }],
-  [/(\d+) answers? from (\d+) players?/g, function (m, n, p) { return plFr(n, "réponse", "réponses") + " de " + plFr(p, "joueur", "joueurs"); }],
+  [/^(Works|Offline only|Does not work) \u2192 (Works|Offline only|Does not work) \((.+)\)$/, function (m?: any, a?: any, b?: any, c?: any) { return trText(a) + " \u2192 " + trText(b) + " (" + trText(c) + ")"; }],
+  [/^Show only: (.+)$/, function (m?: any, what?: any) { return "Afficher seulement : " + trText(what); }],
+  [/(\d+) answers? from (\d+) players?/g, function (m?: any, n?: any, p?: any) { return plFr(n, "réponse", "réponses") + " de " + plFr(p, "joueur", "joueurs"); }],
   [/(\d+) of (\d+) players on (\S+)/g, "$1 joueurs sur $2 sont sur $3"],
   [/(\d+) work \u00b7 (\d+) offline only \u00b7 (\d+) do not work/g, "$1 marchent \u00b7 $2 hors ligne seulement \u00b7 $3 ne marchent pas"],
   [/(\d+) games work, (\d+) offline only, (\d+) do not work/g, "$1 jeux marchent, $2 hors ligne seulement, $3 ne marchent pas"],
-  [/(\d+) different games?/g, function (m, n) { return plFr(n, "jeu différent", "jeux différents"); }],
-  [/(\d+) answers?/g, function (m, n) { return plFr(n, "réponse", "réponses"); }],
-  [/(\d+) players? moved/g, function (m, n) { return plFr(n, "joueur est passé", "joueurs sont passés"); }],
-  [/(\d+) players?/g, function (m, n) { return plFr(n, "joueur", "joueurs"); }],
-  [/(\d+) games?/g, function (m, n) { return plFr(n, "jeu", "jeux"); }],
-  [/(\d+) votes?/g, function (m, n) { return plFr(n, "vote", "votes"); }],
+  [/(\d+) different games?/g, function (m?: any, n?: any) { return plFr(n, "jeu différent", "jeux différents"); }],
+  [/(\d+) answers?/g, function (m?: any, n?: any) { return plFr(n, "réponse", "réponses"); }],
+  [/(\d+) players? moved/g, function (m?: any, n?: any) { return plFr(n, "joueur est passé", "joueurs sont passés"); }],
+  [/(\d+) players?/g, function (m?: any, n?: any) { return plFr(n, "joueur", "joueurs"); }],
+  [/(\d+) games?/g, function (m?: any, n?: any) { return plFr(n, "jeu", "jeux"); }],
+  [/(\d+) votes?/g, function (m?: any, n?: any) { return plFr(n, "vote", "votes"); }],
   [/^Showing (\d+) of (\d+)$/, "$1 sur $2 affichés"],
   [/^Deleted (\d+)$/, "$1 supprimés"],
-  [/(\d+) reports?\b/g, function (m, n) { return plFr(n, "rapport", "rapports"); }],
+  [/(\d+) reports?\b/g, function (m?: any, n?: any) { return plFr(n, "rapport", "rapports"); }],
   [/(\d+) do not work/g, "$1 ne marchent pas"], [/(\d+) does not work/g, "$1 ne marche pas"],
   [/(\d+) work offline only/g, "$1 marchent hors ligne seulement"], [/(\d+) work\b/g, "$1 marchent"],
   [/(\d+) offline only/g, "$1 hors ligne seulement"],
@@ -154,8 +154,8 @@ var FR_RULES = [
   [/\bNew games \((\d+) in 31 days\)/g, "Nouveaux jeux ($1 en 31 jours)"], [/\bChanges between versions of GamePort \((\d+)\)/g, "Changements entre versions de GamePort ($1)"],
   [/\bChanges this week between versions \((\d+)\)/g, "Changements de la semaine entre versions ($1)"],
   [/^History \((\d+)\)$/, "Historique ($1)"], [/\bArrived on (\S+) from an older version \((\d+)\)/g, "Arrivés sur $1 depuis une version plus ancienne ($2)"], [/\bWent on from (\S+) to a newer version \((\d+)\)/g, "Partis de $1 vers une version plus récente ($2)"],
-  [/\bOnly the games that (work offline only|work|do not work)/g, function (m, w) { return "Seulement les jeux qui " + ({ "work": "marchent", "work offline only": "marchent hors ligne seulement", "do not work": "ne marchent pas" })[w]; }],
-  [/\bOnly the answers that (work offline only|work|do not work)/g, function (m, w) { return "Seulement les réponses qui " + ({ "work": "marchent", "work offline only": "marchent hors ligne seulement", "do not work": "ne marchent pas" })[w]; }],
+  [/\bOnly the games that (work offline only|work|do not work)/g, function (m?: any, w?: any) { return "Seulement les jeux qui " + ({ "work": "marchent", "work offline only": "marchent hors ligne seulement", "do not work": "ne marchent pas" })[w]; }],
+  [/\bOnly the answers that (work offline only|work|do not work)/g, function (m?: any, w?: any) { return "Seulement les réponses qui " + ({ "work": "marchent", "work offline only": "marchent hors ligne seulement", "do not work": "ne marchent pas" })[w]; }],
   [/\bShow only: /g, "Afficher seulement : "], [/\bAgainst the version before that has enough answers: /g, "Par rapport à la version d'avant qui a assez de réponses : "],
   [/(\d+) % do not work/g, "$1 % ne marchent pas"], [/(\d+) % work\b/g, "$1 % marchent"], [/(\d+) % of players/g, "$1 % des joueurs"], [/(\d+) on the newest version seen/g, "$1 sur la version la plus récente vue"],
   [/(\d+) a little behind \(same line or the one before\)/g, "$1 un peu en retard (même ligne ou la précédente)"], [/(\d+) on an old version/g, "$1 sur une version ancienne"],
@@ -171,7 +171,7 @@ var FR_RULES = [
   [/\bHandled (\S+)/g, "Traité $1"], [/(\d+) report\(s\) to handle/g, "$1 rapport(s) à traiter"],
   [/\bNot in the catalog\b/g, "Pas dans le catalogue"], [/ · App (\d+)/g, " · App $1"], [/ · not published yet/g, " · pas encore publié"], [/ · name unknown: /g, " · nom inconnu : "], [/ · soon/g, " · bientôt"],
   [/\bDemo: /g, "Démo : "], [/\bSteamDB: /g, "SteamDB : "], [/ tried offline/g, " essayé hors ligne"], [/\bfixed in /g, "corrigé dans "], [/, still works in /g, ", marche encore dans "], [/\bbroke in /g, "cassé dans "],
-  [/ · build /g, " · build "], [/ · GamePort /g, " · GamePort "], [/ · game ([0-9A-Za-z._-]+)/g, " · jeu $1"], [/^game ([0-9A-Za-z._-]+)$/g, "jeu $1"], [/([✓≈✗]) (Works offline only|Works|Offline only|Does not work)/g, function (m, mark, what) { return mark + " " + trText(what); }],
+  [/ · build /g, " · build "], [/ · GamePort /g, " · GamePort "], [/ · game ([0-9A-Za-z._-]+)/g, " · jeu $1"], [/^game ([0-9A-Za-z._-]+)$/g, "jeu $1"], [/([✓≈✗]) (Works offline only|Works|Offline only|Does not work)/g, function (m?: any, mark?: any, what?: any) { return mark + " " + trText(what); }],
   [/ fixed (.+), was (.+)/g, " corrigé $1, était $2"], [/\bFixed (.+), was (.+)/g, "Corrigé $1, était $2"],
   [/\bDelete this vote\?/g, "Supprimer ce vote ?"], [/\bThis changes the real votes at once\./g, "Cela change les vrais votes immédiatement."],
   [/\bChange a vote of (.+): (.+) becomes (.+)\. The problems ticked by the player are removed\./g, "Modifier un vote de $1 : $2 devient $3. Les problèmes cochés par le joueur sont retirés."],
@@ -193,14 +193,14 @@ var FR_RULES = [
   [/\bGames \(([0-9]+)\)/g, "Jeux ($1)"], [/\bEvery answer and report of ([^\n]+)/g, "Toutes les réponses et tous les rapports de $1"]
 ];
 
-function trText(text) {
+function trText(text?: any) {
   var lead = /^\s*/.exec(text)[0];
   var tail = /\s*$/.exec(text)[0];
   var core = text.slice(lead.length, text.length - tail.length);
   if (!core) return text;
   if (Object.prototype.hasOwnProperty.call(FR, core)) return lead + FR[core] + tail;
   var out = core;
-  FR_RULES.forEach(function (rule) { out = out.replace(rule[0], rule[1]); });
+  FR_RULES.forEach(function (rule?: any) { out = out.replace(rule[0], rule[1]); });
   return lead + out + tail;
 }
 
@@ -209,7 +209,7 @@ var EN_ATTR = typeof WeakMap === "function" ? new WeakMap() : null;
 var TRANSLATED_ATTRS = ["title", "placeholder", "aria-label", "label"];
 
 /** Draws [node] and what is under it in the language picked: a text keeps its English original, so the language can be switched back and forth. */
-function localize(node) {
+function localize(node?: any) {
   if (!node) return;
   if (node.nodeType === 3) {
     var parent = node.parentNode;
@@ -221,7 +221,7 @@ function localize(node) {
   }
   if (node.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(node.nodeName)) return;
   var saved = EN_ATTR.get(node) || {};
-  TRANSLATED_ATTRS.forEach(function (name) {
+  TRANSLATED_ATTRS.forEach(function (name?: any) {
     if (!node.hasAttribute(name)) return;
     if (saved[name] === undefined) saved[name] = node.getAttribute(name);
     var value = LANG === "fr" ? trText(saved[name]) : saved[name];
@@ -232,11 +232,11 @@ function localize(node) {
 }
 
 /** Switches the language: the whole page is drawn again in it, and the choice is kept for next time. */
-function setLang(lang) {
+function setLang(lang?: any) {
   LANG = lang === "fr" ? "fr" : "en";
   try { localStorage.setItem("gp-console-lang", LANG); } catch (e) { /* not kept */ }
   document.documentElement.setAttribute("lang", LANG);
-  Array.prototype.forEach.call(document.querySelectorAll("#lang button"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === LANG)); });
+  Array.prototype.forEach.call(document.querySelectorAll("#lang button"), function (b?: any) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === LANG)); });
   localize(document.body);
   // What is drawn from the data (the titles of the reasons) is drawn again in the language chosen.
   if (typeof state !== "undefined" && state.ready) {
@@ -246,16 +246,16 @@ function setLang(lang) {
 }
 
 if (EN_TEXT && typeof MutationObserver === "function") {
-  new MutationObserver(function (records) {
+  new MutationObserver(function (records?: any) {
     if (LANG !== "fr") return;
-    records.forEach(function (record) { Array.prototype.forEach.call(record.addedNodes, localize); });
+    records.forEach(function (record?: any) { Array.prototype.forEach.call(record.addedNodes, localize); });
   }).observe(document.body, { childList: true, subtree: true });
 }
 var nativeConfirm = window.confirm;
-window.confirm = function (text) { return nativeConfirm.call(window, LANG === "fr" ? trText(String(text)) : text); };
+window.confirm = function (text?: any) { return nativeConfirm.call(window, LANG === "fr" ? trText(String(text)) : text); };
 
 var CATALOG = "https://raw.githubusercontent.com/gameport-project/gameport-catalog/main/v1/catalog.json";
 var DEVICES = ["quest", "pico", "phone", "tablet", "other"];
 var VERDICTS = { works: "Works", offline_only: "Offline only", fails: "Does not work" };
-var state = { env: "test", games: [], current: null, votes: [], counts: {}, onlyVoted: false, mine: false, incompat: {}, reasons: [], view: "", playerId: null, statuses: {}, defaults: {}, defaultRows: [], workarounds: [], workaroundGames: [], extra: {}, unhandled: 0, waiting: {}, device: "all", ready: false };
+var state: any = { env: "test", games: [], current: null, votes: [], counts: {}, onlyVoted: false, mine: false, incompat: {}, reasons: [], view: "", playerId: null, statuses: {}, defaults: {}, defaultRows: [], workarounds: [], workaroundGames: [], extra: {}, unhandled: 0, waiting: {}, device: "all", ready: false };
 

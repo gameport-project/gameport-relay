@@ -1,27 +1,27 @@
 function loadVotes() {
-  call("/console/api/votes?env=" + state.env + "&appId=" + state.current.appid).then(function (data) {
+  call("/console/api/votes?env=" + state.env + "&appId=" + state.current.appid).then(function (data?: any) {
     state.votes = data.votes;
     state.synth = data.synth;
     state.launches = data.launches || [];
     state.deviceChoices = data.deviceChoices || [];
     drawDetail();
-  }).catch(function (e) { toast(e.message, true); });
+  }).catch(function (e?: any) { toast(e.message, true); });
 }
 
-function select(options, value, labels) {
+function select(options?: any, value?: any, labels?: any) {
   var node = el("select");
-  options.forEach(function (o) { node.appendChild(el("option", { value: o, text: labels ? labels[o] : o })); });
+  options.forEach(function (o?: any) { node.appendChild(el("option", { value: o, text: labels ? labels[o] : o })); });
   node.value = value;
   return node;
 }
 
-function size(bytes) { return bytes < 1024 ? bytes + " B" : Math.round(bytes / 1024) + " KB"; }
+function size(bytes?: any) { return bytes < 1024 ? bytes + " B" : Math.round(bytes / 1024) + " KB"; }
 
 var ANSWERS = { works: "Works", offline_only: "Works offline only", fails: "Does not work" };
 
 /** What became of the report the app sent just before an answer, in the colour of what it means: nothing for an answer that has no state (it worked, or an older app). */
 var REPORT_STATES = { sent: ["Report sent", "v-works", "The relay has the report"], waiting: ["Report waiting", "v-offline_only", "Kept on the device: no network, or the relay was busy"], refused: ["Report refused", "v-fails", "The relay would not take the report"], none: ["No report", "v-none", "None was made: the game is not installed, or the report is too large"] };
-function reportPill(state) {
+function reportPill(state?: any) {
   var info = REPORT_STATES[state];
   return info ? el("span", { class: "pill " + info[1], text: info[0], title: info[2] }) : document.createTextNode("");
 }

@@ -1,28 +1,28 @@
-function el(tag, attrs, children) {
+function el(tag?: any, attrs?: any, children?: any) {
   var node = document.createElement(tag);
-  Object.keys(attrs || {}).forEach(function (k) {
+  Object.keys(attrs || {}).forEach(function (k?: any) {
     if (k === "text") node.textContent = attrs[k];
     else if (k === "class") node.className = attrs[k];
     else if (k.slice(0, 2) === "on") node.addEventListener(k.slice(2), attrs[k]);
     else node.setAttribute(k, attrs[k]);
   });
-  (children || []).forEach(function (c) { if (c) node.appendChild(c); });
+  (children || []).forEach(function (c?: any) { if (c) node.appendChild(c); });
   return node;
 }
 
-function toast(text, bad) {
+function toast(text?: any, bad?: any) {
   var t = document.getElementById("toast");
   t.textContent = text;
   t.className = "toast show" + (bad ? " bad" : "");
   setTimeout(function () { t.className = "toast"; }, 2600);
 }
 
-function call(path, message) {
-  var options = message === undefined
+function call(path?: any, message?: any) {
+  var options: any = message === undefined
     ? { credentials: "same-origin" }
     : { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", "x-gameport-console": "1" }, body: JSON.stringify(Object.assign({ env: state.env }, message)) };
-  return fetch(path, options).then(function (r) {
-    return r.json().then(function (data) {
+  return fetch(path, options).then(function (r?: any) {
+    return r.json().then(function (data?: any) {
       if (!r.ok) throw new Error(data.error || "error " + r.status);
       return data;
     });
@@ -30,31 +30,31 @@ function call(path, message) {
 }
 
 /** Every change in production asks first, with what it is about. */
-function confirmWrite(text) {
+function confirmWrite(text?: any) {
   return state.env !== "prod" || window.confirm("PRODUCTION\n\n" + text + "\n\nThis changes the real votes at once.");
 }
 
 /** Removing reports cannot be undone, in production or in the test set: it always asks first, with what it is about. */
-function confirmRemoval(text) {
+function confirmRemoval(text?: any) {
   return window.confirm((state.env === "prod" ? "PRODUCTION\n\n" : "") + text + "\n\nThis cannot be undone.");
 }
 
 var NAV_PATHS = { latest: "/reports", players: "/players", incompatible: "/incompatible", notices: "/notices", defaults: "/defaults" };
 
 /** A click on a link of the bar opens the page here; with a key held or the middle button, the browser opens the link as it does for any link. */
-function navClick(show) {
-  return function (event) {
+function navClick(show?: any) {
+  return function (event?: any) {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     show();
   };
 }
 
-function setEnv(env) {
+function setEnv(env?: any) {
   state.env = env;
   document.getElementById("brand").setAttribute("href", "/console/" + env);
   // The links of the bar open their page in a new tab from the context menu, so they point to the page of the set that is shown.
-  Object.keys(NAV_PATHS).forEach(function (id) { document.getElementById(id).setAttribute("href", "/console/" + env + NAV_PATHS[id]); });
+  Object.keys(NAV_PATHS).forEach(function (id?: any) { document.getElementById(id).setAttribute("href", "/console/" + env + NAV_PATHS[id]); });
   syncUrl();
   document.body.className = env;
   document.getElementById("b-test").setAttribute("aria-pressed", String(env === "test"));
