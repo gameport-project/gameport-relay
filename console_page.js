@@ -247,6 +247,8 @@ button.bar-row[aria-pressed="true"] { background:rgba(255,255,255,.06); border-c
 .chips { display:flex; flex-wrap:wrap; margin:8px 0 0; }
 .chg-chip { display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:999px; border:1px solid var(--line); margin:4px 8px 0 0; font-size:13.5px; }
 tr.replaced td { opacity:.5; }
+td.answer-cell { width:56px; white-space:nowrap; } .answer-mark { position:relative; display:inline-flex; }
+.fixed-mark { position:absolute; right:-14px; bottom:-6px; font-size:13px; line-height:1; cursor:help; }
 button.privacy { appearance:none; box-sizing:border-box; width:34px; height:34px; padding:0; border:1px solid rgba(255,255,255,.14); border-radius:50%; background:rgba(255,255,255,.06); color:inherit; box-shadow:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex:none; }
 button.privacy:hover { background:rgba(255,255,255,.12); } button.privacy[aria-pressed="true"] { background:rgba(140,150,255,.22); border-color:rgba(140,150,255,.55); }
 button.privacy .eye-off, button.privacy[aria-pressed="true"] .eye-open { display:none; } button.privacy[aria-pressed="true"] .eye-off { display:block; }
@@ -2969,6 +2971,13 @@ function reportIcon(state) {
   return el("span", { class: "ico-tip", tabindex: "0", "data-tip": info[0] + "\\n" + info[2], "aria-label": info[0] }, [iconSvg(ICON_REPORT, 30, "ico-report-" + state)]);
 }
 
+/** The mark of an answer set as fixed by the developer: a wrench on the answer, what it was and since when in its tooltip, so that no sentence widens the column. */
+function fixedMark(v) {
+  var was = { works: ["it worked", "ça marchait"], offline_only: ["offline only", "hors ligne seulement"], fails: ["it did not work", "ça ne marchait pas"] }[v.verdict] || [v.verdict, v.verdict];
+  var text = L("Fixed on " + formatDay(v.fixed) + ", before: " + was[0], "Corrigé le " + formatDay(v.fixed) + ", avant : " + was[1]);
+  return el("span", { class: "fixed-mark", tabindex: "0", "data-tip": text, "aria-label": text, text: "\\ud83d\\udd27" });
+}
+
 /** The answers as a table, for the page of a player (the version of each), of a version (the player and the device of each) and of a device (the player and the version of each): the rest is the same. */
 function answersTable(votes, kind, replaced) {
   // The answers a player then gave again for the same game, by player and game: they unfold under the answer that counts, from an arrow at the end of its line.
@@ -2987,7 +2996,7 @@ function answersTable(votes, kind, replaced) {
     var codes = (v.issues || "").split(",").filter(Boolean);
     var shown = v.fixed ? { verdict: "works", offline: false } : v;
     return el("tr", v.replaced ? { class: "replaced" } : {}, [
-      el("td", { class: "icon-cell" }, [answerPill(shown), v.fixed ? el("small", { class: "muted", text: " fixed " + formatDay(v.fixed) + ", was " + ANSWERS[v.verdict] }) : null]),
+      el("td", { class: "icon-cell answer-cell" }, [el("span", { class: "answer-mark" }, [answerPill(shown), v.fixed ? fixedMark(v) : null])]),
       el("td", {}, [gameLink(v.appId), kind === "version" && v.game ? el("div", {}, [el("small", { class: "muted", text: v.game })]) : null, v.replaced ? el("div", {}, [el("small", { class: "muted", text: "replaced by a later answer" })]) : null, v.launch ? el("div", {}, [launchPill(v.launch)]) : null]),
       kind === "player" ? null : el("td", {}, [playerLink(v.voter, v.label, true)]),
       kind === "device" ? null : el("td", {}, [document.createTextNode(v.device), modelLine(v)]),
