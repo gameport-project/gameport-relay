@@ -195,8 +195,13 @@ function drawGames() {
     if (state.mine && !mineSet[g.appid]) return false;
     if (state.notMine && mineSet[g.appid]) return false;
     if (state.onlyDemos && g.type !== "demo") return false;
+    if (state.hideDemos && g.type === "demo") return false;
     if (state.hideAdult && g.adult) return false;
+    if (state.onlyAdult && !g.adult) return false;
+    if (state.noVotes && deviceCounts(state.counts[g.appid])) return false;
     // A game that is not in the catalog (only its votes are known) cannot be told VR or flat.
+    if (state.avail !== "all" && !g.extra && (state.avail === "now" ? !g.installable : state.avail === "gone" ? !g.delisted : (g.installable || g.delisted))) return false;
+    if (state.avail !== "all" && g.extra) return false;
     if (state.deal !== "all") { var pr = state.prices[g.appid]; if (!pr || !(pr[1] > pr[0]) || (state.deal === "best" && !state.lowest[g.appid])) return false; }
     if (state.kind !== "all" && (g.extra || g.vr !== (state.kind === "vr"))) return false;
     // The status a game shows (the colour of its badge, for the chosen device): only the games whose status is ticked, none that has no vote. Only the last answer of each player counts, since a
@@ -217,7 +222,7 @@ function drawGames() {
     var thumb = g.cover ? el("img", { src: g.cover, alt: "", loading: "lazy" }) : el("span");
     box.appendChild(el("button", { type: "button", class: "game", "aria-pressed": String(state.current && state.current.appid === g.appid), onclick: function () { state.current = g; state.view = "game"; drawGames(); loadVotes(); } }, [
       el("span", { class: "cover" }, [thumb, !state.mine && mineSet[g.appid] ? el("span", { class: "owned", title: L("In my games", "Dans mes jeux") }, [iconSvg(ICON_HANDLED, 11, "")]) : null]),
-      el("span", { class: "t" }, [el("b", { text: g.name }), el("small", {}, [document.createTextNode(g.extra ? (g.type || "not in the catalog") : (g.vr ? "VR" : "Flat") + (g.installable ? "" : L(" · soon", " · bientôt"))), saleTag(g.appid)])]),
+      el("span", { class: "t" }, [el("b", { text: g.name }), el("small", {}, [document.createTextNode(g.extra ? (g.type || "not in the catalog") : (g.vr ? "VR" : "Flat") + (g.installable ? "" : g.delisted ? L(" · removed", " · retiré") : L(" · soon", " · bientôt"))), saleTag(g.appid)])]),
       state.incompat[g.appid] ? el("span", { class: "n n-fails", text: "✕", title: "Incompatible" }) : null,
       state.waiting[g.appid] ? el("span", { class: "wait", title: state.waiting[g.appid] + L(" report(s) to handle", " rapport(s) à traiter") }) : null,
       n ? el("span", { class: "n n-" + majority(n), text: String(n.total) }) : null,
@@ -263,11 +268,15 @@ function drawActiveFilters() {
   var active: any[] = [];
   if (state.device !== "all") active.push([state.device.charAt(0).toUpperCase() + state.device.slice(1), function () { state.device = "all"; }]);
   if (state.notMine) active.push([L("Not mine", "Pas à moi"), function () { state.notMine = false; }]);
+  if (state.avail !== "all") active.push([state.avail === "now" ? L("Available", "Disponibles") : state.avail === "soon" ? L("Soon", "À venir") : L("Removed", "Retirés"), function () { state.avail = "all"; }]);
   if (state.deal !== "all") active.push([state.deal === "best" ? L("Best deal", "Super promo") : L("Sale", "Promo"), function () { state.deal = "all"; }]);
   if (state.kind !== "all") active.push([state.kind === "vr" ? "VR" : L("Flat", "Plat"), function () { state.kind = "all"; }]);
   STATUS_CHOICES.forEach(function (c?: any) { if (state.statuses[c[0]]) active.push([L(c[1], STATUS_FR[c[0]]), function () { state.statuses[c[0]] = false; }, c[0]]); });
   if (state.onlyVoted) active.push([L("With votes", "Avec votes"), function () { state.onlyVoted = false; }]);
   if (state.onlyDemos) active.push([L("Demos", "Démos"), function () { state.onlyDemos = false; }]);
+  if (state.hideDemos) active.push([L("No demos", "Sans démos"), function () { state.hideDemos = false; }]);
+  if (state.noVotes) active.push([L("No votes", "Sans votes"), function () { state.noVotes = false; }]);
+  if (state.onlyAdult) active.push([L("Adult only", "Adultes"), function () { state.onlyAdult = false; }]);
   if (state.hideAdult) active.push([L("No adult", "Sans adultes"), function () { state.hideAdult = false; }]);
   var row = document.getElementById("active-filters");
   row.textContent = "";
@@ -282,10 +291,20 @@ function drawActiveFilters() {
   count.hidden = !active.length;
   document.getElementById("filters").classList.toggle("on", active.length > 0);
   document.getElementById("device").value = state.device;
-  document.getElementById("only").setAttribute("aria-pressed", String(state.onlyVoted));
-  document.getElementById("demos").setAttribute("aria-pressed", String(state.onlyDemos));
-  document.getElementById("adult").setAttribute("aria-pressed", String(state.hideAdult));
+  var votes = document.getElementById("only");
+  votes.setAttribute("aria-pressed", String(state.onlyVoted || state.noVotes));
+  votes.classList.toggle("mine-not", !!state.noVotes);
+  votes.textContent = state.noVotes ? L("No votes", "Sans votes") : L("With votes", "Avec votes");
+  var demos = document.getElementById("demos");
+  demos.setAttribute("aria-pressed", String(state.onlyDemos || state.hideDemos));
+  demos.classList.toggle("mine-not", !!state.hideDemos);
+  demos.textContent = state.hideDemos ? L("No demos", "Sans démos") : L("Demos", "Démos");
+  var adult = document.getElementById("adult");
+  adult.setAttribute("aria-pressed", String(state.hideAdult || state.onlyAdult));
+  adult.classList.toggle("mine-not", !!state.hideAdult);
+  adult.textContent = state.onlyAdult ? L("Adult only", "Adultes") : L("No adult", "Sans adultes");
   Array.prototype.forEach.call(document.querySelectorAll("#kind button"), function (b?: any) { b.setAttribute("aria-pressed", String(b.getAttribute("data-kind") === state.kind)); });
+  Array.prototype.forEach.call(document.querySelectorAll("#avail button"), function (b?: any) { b.setAttribute("aria-pressed", String(b.getAttribute("data-avail") === state.avail)); });
   Array.prototype.forEach.call(document.querySelectorAll("#deal button"), function (b?: any) { b.setAttribute("aria-pressed", String(b.getAttribute("data-deal") === state.deal)); });
   Array.prototype.forEach.call(document.querySelectorAll("#status-chips button"), function (b?: any) { b.setAttribute("aria-pressed", String(!!state.statuses[b.getAttribute("data-status")])); });
 }

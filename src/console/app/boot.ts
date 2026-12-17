@@ -74,12 +74,27 @@ Array.prototype.forEach.call(document.querySelectorAll("#kind button"), function
     drawGames();
   });
 });
+Array.prototype.forEach.call(document.querySelectorAll("#avail button"), function (b?: any) {
+  b.addEventListener("click", function () { state.avail = b.getAttribute("data-avail"); drawGames(); });
+});
 Array.prototype.forEach.call(document.querySelectorAll("#deal button"), function (b?: any) {
   b.addEventListener("click", function () { state.deal = b.getAttribute("data-deal"); drawGames(); });
 });
-document.getElementById("adult").addEventListener("click", function () { state.hideAdult = !state.hideAdult; drawGames(); });
-document.getElementById("demos").addEventListener("click", function () { state.onlyDemos = !state.onlyDemos; drawGames(); });
-document.getElementById("only").addEventListener("click", function () { state.onlyVoted = !state.onlyVoted; drawGames(); });
+document.getElementById("adult").addEventListener("click", function () {
+  // Three states in a row: all the games, none of the adult ones, only the adult ones.
+  if (state.hideAdult) { state.hideAdult = false; state.onlyAdult = true; } else if (state.onlyAdult) state.onlyAdult = false; else state.hideAdult = true;
+  drawGames();
+});
+document.getElementById("demos").addEventListener("click", function () {
+  // Three states in a row: all the games, only the demos, no demo.
+  if (state.onlyDemos) { state.onlyDemos = false; state.hideDemos = true; } else if (state.hideDemos) state.hideDemos = false; else state.onlyDemos = true;
+  drawGames();
+});
+document.getElementById("only").addEventListener("click", function () {
+  // Three states in a row: all the games, only those with votes, only those without.
+  if (state.onlyVoted) { state.onlyVoted = false; state.noVotes = true; } else if (state.noVotes) state.noVotes = false; else state.onlyVoted = true;
+  drawGames();
+});
 
 // What each game costs now, in one small file of the catalog: a game on sale gets a tag on its row. Without it the list is just as it was.
 fetch(PRICES + "/now/fr.json").then(function (r?: any) { return r.json(); }).then(function (data?: any) { state.prices = data.prices || {}; state.priceCurrency = data.currency || "EUR"; if (state.ready) drawGames(); }).catch(function () {});
