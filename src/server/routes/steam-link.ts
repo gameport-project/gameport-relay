@@ -60,8 +60,8 @@ export async function steamLinkPoll(message, env) {
   let r;
   try {
     r = await steamPost("PollAuthSessionStatus", { client_id: message.clientId, request_id: message.requestId });
-  } catch {
-    return json(502, { error: "steam did not answer" });
+  } catch (error) {
+    return json(502, { error: `steam did not answer: ${String((error as any)?.message ?? error).slice(0, 120)}` });
   }
   if (typeof r.refresh_token !== "string" || !accountOf(r.refresh_token)) {
     return json(200, { linked: false, challengeUrl: typeof r.new_challenge_url === "string" ? r.new_challenge_url : undefined });
@@ -78,24 +78,26 @@ export async function steamLinkRemove(_message, env) {
 }
 
 /** The cookie of the store's sign-in for the linked account, made from the long-lived token the way the store's own page does it; null when Steam refuses the token. */
+/** Steam answers a request with no browser name more readily with a refusal. */
+const BROWSER = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
 async function storeSession(refreshToken) {
   const session = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
   const page = { origin: "https://store.steampowered.com", referer: "https://store.steampowered.com/" };
   const finished = await fetch("https://login.steampowered.com/jwt/finalizelogin", {
     method: "POST",
-    headers: { cookie: `sessionid=${session}`, ...page },
+    headers: { cookie: `sessionid=${session}`, "user-agent": BROWSER, accept: "application/json, text/plain, */*", ...page },
     body: new URLSearchParams({ nonce: refreshToken, sessionid: session, redir: "https://store.steampowered.com/login/?redir=&redir_ssl=1" }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   // A Steam that fails on its side is not a refusal of the token: the caller must not ask for a new scan.
-  if (finished.status >= 500) throw new Error(`steam answered ${finished.status}`);
-  if (!finished.ok) return null;
+  if (!finished.ok) throw new Error(`steam answered ${finished.status} to the sign-in`);
   const login = (await finished.json()) as any;
   const step = (login.transfer_info ?? []).find((t) => t.url === "https://store.steampowered.com/login/settoken");
-  if (!step || !login.steamID) return null;
-  const set = await fetch(step.url, { method: "POST", headers: { cookie: `sessionid=${session}` }, body: new URLSearchParams({ ...step.params, steamID: login.steamID }), signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!step || !login.steamID) throw new Error(login.error ? `steam said ${login.error} to the sign-in` : "steam gave no sign-in step");
+  const set = await fetch(step.url, { method: "POST", headers: { cookie: `sessionid=${session}`, "user-agent": BROWSER, ...page }, body: new URLSearchParams({ ...step.params, steamID: login.steamID }), signal: AbortSignal.timeout(TIMEOUT_MS) });
   const cookie = set.headers.getSetCookie().find((c) => c.startsWith("steamLoginSecure="));
-  return cookie ? { cookie: cookie.split(";")[0], steamId: String(login.steamID) } : null;
+  if (!cookie) throw new Error(`steam answered ${set.status} and set no cookie`);
+  return { cookie: cookie.split(";")[0], steamId: String(login.steamID) };
 }
 
 /**
@@ -112,7 +114,6 @@ export async function steamOwned(_message, env) {
   if (!token || !accountOf(token)) return json(409, { error: "not linked", relink: true });
   try {
     const signed = await storeSession(token);
-    if (!signed) return json(409, { error: "steam refused the sign-in", relink: true });
     const headers = { cookie: signed.cookie, "user-agent": "gameport-relay", accept: "application/json" };
     const store = await fetch(STORE, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (!store.ok) return json(502, { error: `steam answered ${store.status}` });
@@ -147,7 +148,7 @@ export async function steamOwned(_message, env) {
     ];
     await Promise.all(more.map((get) => get().catch(() => {})));
     return json(200, { ids: [...ids].filter((n) => Number.isInteger(n) && n > 0).sort((a, b) => a - b) });
-  } catch {
-    return json(502, { error: "steam did not answer" });
+  } catch (error) {
+    return json(502, { error: `steam did not answer: ${String((error as any)?.message ?? error).slice(0, 120)}` });
   }
 }

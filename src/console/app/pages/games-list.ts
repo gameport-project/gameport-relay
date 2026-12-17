@@ -144,7 +144,7 @@ function steamSync() {
   }).catch(function (e?: any) {
     steamBusy = false;
     if (/not linked|refused|no game/.test(e.message)) steamLinkStart();
-    else steamSyncNote(L("Steam did not answer, try again.", "Steam n'a pas répondu, réessayer."), true);
+    else steamSyncNote(L("Steam did not answer, try again.", "Steam n'a pas répondu, réessayer.") + " (" + e.message + ")", true);
   });
 }
 
