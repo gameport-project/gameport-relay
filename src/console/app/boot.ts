@@ -66,6 +66,8 @@ document.getElementById("mine").addEventListener("click", function () {
 });
 (function () {
   setMine(readMine());
+  loadFilters();
+  if (!Object.keys(mineSet).length) { state.mine = false; state.notMine = false; }
   document.getElementById("steam-sync").addEventListener("click", steamSync);
 })();
 Array.prototype.forEach.call(document.querySelectorAll("#kind button"), function (b?: any) {

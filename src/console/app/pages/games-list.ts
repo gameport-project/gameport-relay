@@ -77,6 +77,20 @@ function majority(c?: any) {
 }
 
 /** The address says the set and what is open (/console/prod/1125240, /console/test/reports): a refresh, a copied link or a bookmark comes back to the same place. */
+/** The filters of the list, kept in this browser: a refresh finds them as they were left. */
+var FILTER_KEY = "gp-console-filters";
+var FILTER_FIELDS = ["device", "kind", "deal", "avail", "statuses", "onlyVoted", "noVotes", "onlyDemos", "hideDemos", "hideAdult", "onlyAdult", "mine", "notMine"];
+function saveFilters() {
+  var kept: any = {};
+  FILTER_FIELDS.forEach(function (k?: any) { kept[k] = state[k]; });
+  try { localStorage.setItem(FILTER_KEY, JSON.stringify(kept)); } catch (e) { /* not kept */ }
+}
+function loadFilters() {
+  try {
+    var kept = JSON.parse(localStorage.getItem(FILTER_KEY) || "null");
+    if (kept) FILTER_FIELDS.forEach(function (k?: any) { if (kept[k] !== undefined && typeof kept[k] === typeof state[k]) state[k] = kept[k]; });
+  } catch (e) { /* a broken copy is ignored */ }
+}
 function syncUrl() {
   document.body.setAttribute("data-view", state.view || "");
   if (!state.ready) return;
@@ -180,6 +194,7 @@ function drawMineButton() {
   document.getElementById("mine-icon").setAttribute("d", state.notMine ? "M6 6l12 12M18 6L6 18" : "M4 12.5l5 5L20 6.5");
 }
 function drawGames() {
+  saveFilters();
   drawMineButton();
   syncUrl();
   drawActiveFilters();
@@ -202,7 +217,7 @@ function drawGames() {
     // A game that is not in the catalog (only its votes are known) cannot be told VR or flat.
     if (state.avail !== "all" && !g.extra && (state.avail === "now" ? !g.installable : state.avail === "gone" ? !g.delisted : (g.installable || g.delisted))) return false;
     if (state.avail !== "all" && g.extra) return false;
-    if (state.deal !== "all") { var pr = state.prices[g.appid]; if (!pr || !(pr[1] > pr[0]) || (state.deal === "best" && !state.lowest[g.appid])) return false; }
+    if (state.deal === "free") { var fr = state.prices[g.appid]; if (!fr || fr[0] !== 0) return false; } else if (state.deal !== "all") { var pr = state.prices[g.appid]; if (!pr || !(pr[1] > pr[0]) || (state.deal === "best" && !state.lowest[g.appid])) return false; }
     if (state.kind !== "all" && (g.extra || g.vr !== (state.kind === "vr"))) return false;
     // The status a game shows (the colour of its badge, for the chosen device): only the games whose status is ticked, none that has no vote. Only the last answer of each player counts, since a
     // player's earlier answers are no longer in the totals. "Controls" is not a status of the game as a whole: it picks the games where at least one player's last answer is "works, but not the controls".
@@ -269,7 +284,7 @@ function drawActiveFilters() {
   if (state.device !== "all") active.push([state.device.charAt(0).toUpperCase() + state.device.slice(1), function () { state.device = "all"; }]);
   if (state.notMine) active.push([L("Not mine", "Pas à moi"), function () { state.notMine = false; }]);
   if (state.avail !== "all") active.push([state.avail === "now" ? L("Available", "Disponibles") : state.avail === "soon" ? L("Soon", "À venir") : L("Removed", "Retirés"), function () { state.avail = "all"; }]);
-  if (state.deal !== "all") active.push([state.deal === "best" ? L("Best deal", "Super promo") : L("Sale", "Promo"), function () { state.deal = "all"; }]);
+  if (state.deal !== "all") active.push([state.deal === "best" ? L("Best deal", "Super promo") : state.deal === "free" ? L("Free", "Gratuit") : L("Sale", "Promo"), function () { state.deal = "all"; }]);
   if (state.kind !== "all") active.push([state.kind === "vr" ? "VR" : L("Flat", "Plat"), function () { state.kind = "all"; }]);
   STATUS_CHOICES.forEach(function (c?: any) { if (state.statuses[c[0]]) active.push([L(c[1], STATUS_FR[c[0]]), function () { state.statuses[c[0]] = false; }, c[0]]); });
   if (state.onlyVoted) active.push([L("With votes", "Avec votes"), function () { state.onlyVoted = false; }]);
