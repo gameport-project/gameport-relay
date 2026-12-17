@@ -1,0 +1,93 @@
+// The answers as they are read from the database, with what each was cast with.
+import { deviceName as nameOf } from "../device_names.ts";
+import { CONTEXTS, LAUNCHES, UNKNOWN_LAUNCH, deviceName } from "../worker.ts";
+import { CONTACT_TABLES, LABEL_TABLES, MAX_GROUP_VOTES, MAX_HISTORY_LINES, SELECT, TABLES } from "../console/common.ts";
+import { player } from "../routes/players.ts";
+import { version } from "../routes/versions-and-devices.ts";
+
+/**
+ * The arguments of the answers that match [where] (about the alias v of the votes), one line per answer that said them, oldest first. Only the lines of a player who still has an answer
+ * for the game. A database that has not had migration 0033 has none.
+ */
+export async function launchLines(env, table, where, binds) {
+  try {
+    const rows = (await env.DB.prepare(
+      `SELECT l.app_id AS appId, l.voter, l.voted_at AS votedAt, l.app, l.device, l.verdict, l.args, l.source FROM ${LAUNCHES[table]} l JOIN ${table} v ON v.app_id = l.app_id AND v.voter = l.voter ` +
+      `WHERE ${where} ORDER BY l.id DESC LIMIT ${MAX_HISTORY_LINES}`,
+    ).bind(...binds).all()).results;
+    return rows.reverse();
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * What the device and the game were like at the answers that match [where] (about the alias v of the votes): the line of each player and game. A database that has not had migration 0037 has none.
+ */
+export async function contextLines(env, table, where, binds) {
+  try {
+    return (await env.DB.prepare(
+      `SELECT c.app_id AS appId, c.voter, c.os, c.sdk, c.os_build AS osBuild, c.patch, c.up_to_date AS upToDate, c.free_mb AS freeMb, c.ram_mb AS ramMb, c.hz, c.cpu, c.gpu, c.run_s AS runSeconds, c.updated AS savedAt ` +
+      `FROM ${CONTEXTS[table]} c JOIN ${table} v ON v.app_id = c.app_id AND v.voter = c.voter WHERE ${where}`,
+    ).bind(...binds).all()).results;
+  } catch {
+    return [];
+  }
+}
+
+/** Gives each vote the context it was cast with, as `context`: the line of its player and game, when it was saved on the day of the answer or after, never one from before it. */
+export function withContext(votes, lines) {
+  const by = new Map<string, any>(lines.map(({ appId, voter, savedAt, ...line }) => [`${appId} ${voter}`, { savedAt, line }]));
+  return votes.map((vote) => {
+    const found = by.get(`${vote.appId} ${vote.voter}`);
+    if (!found || found.savedAt.slice(0, 10) < vote.updated) return vote;
+    const context = Object.fromEntries(Object.entries(found.line).filter(([, value]) => value !== null));
+    if (context.upToDate !== undefined) context.upToDate = context.upToDate === 1;
+    return Object.keys(context).length ? { ...vote, context } : vote;
+  });
+}
+
+/**
+ * Gives each vote the arguments it was cast with, as `launch`: the last line of its player and game, when it is of the same version of GamePort and not older than the answer. Else
+ * nothing: the answer that counts came without them (an older app, or added by hand), and what an earlier one said is not told as its own.
+ */
+export function withLaunch(votes, lines) {
+  const last = new Map<string, any>(lines.map((line) => [`${line.appId} ${line.voter}`, line]));
+  return votes.map((vote) => {
+    const line = last.get(`${vote.appId} ${vote.voter}`);
+    return line && line.source !== UNKNOWN_LAUNCH && line.app === vote.app && line.votedAt.slice(0, 10) >= vote.updated ? { ...vote, launch: { args: line.args, source: line.source } } : vote;
+  });
+}
+
+/**
+ * What the table of the arguments of one game counts: one entry for each player and arguments, with the last answer they gave with them, so a player who failed without an argument and
+ * works with it shows on both lines. The answer that counts is told as it is now (the console may have changed it, and one marked as fixed counts as works); without arguments of its
+ * own it goes under null, as the lines of the answers that said none do. Empty when no answer of the game ever said any. No player is named.
+ */
+export function launchAnswers(votes, lines) {
+  if (!lines.length) return [];
+  const entries = new Map();
+  const put = (voter, args, device, verdict) => entries.set(JSON.stringify([voter, args]), { args, device, verdict });
+  for (const line of lines) put(line.voter, line.source === UNKNOWN_LAUNCH ? null : line.args, line.device, line.verdict);
+  for (const vote of votes) put(vote.voter, vote.launch?.args ?? null, vote.device, vote.fixed ? "works" : vote.verdict);
+  return [...entries.values()];
+}
+
+/** The answers that match [where] (about the alias v), newest first, each with the name of its player: the developer's, else the Discord name the player typed. */
+export async function votesWhere(environment, where, binds, env) {
+  const table = TABLES[environment];
+  const labels = LABEL_TABLES[environment];
+  const contacts = CONTACT_TABLES[environment];
+  const read = (withContact) => env.DB.prepare(
+    `SELECT v.app_id AS appId, v.voter, v.verdict, v.app, v.game, v.device, v.offline, v.updated, v.fixed, v.fixed_in AS fixedIn, v.issues, v.model, v.codename, v.report_state AS reportState, ` +
+    `${withContact ? "COALESCE(l.label, c.discord)" : "l.label"} AS label FROM ${table} v LEFT JOIN ${labels} l ON l.voter = v.voter ${withContact ? `LEFT JOIN ${contacts} c ON c.voter = v.voter ` : ""}` +
+    `WHERE ${where} ORDER BY v.updated DESC, v.app_id, v.voter LIMIT ${MAX_GROUP_VOTES}`,
+  ).bind(...binds).all();
+  let rows;
+  try {
+    rows = (await read(true)).results;
+  } catch {
+    rows = (await read(false)).results;
+  }
+  return withContext(withLaunch(rows, await launchLines(env, table, where, binds)), await contextLines(env, table, where, binds)).map((row) => ({ ...row, label: row.label ?? null, offline: row.offline === 1, deviceName: nameOf(row.model, row.codename, row.device) }));
+}
