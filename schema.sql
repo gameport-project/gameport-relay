@@ -63,6 +63,8 @@ CREATE TABLE IF NOT EXISTS reports (
   data    TEXT    NOT NULL,  -- the zip, base64; empty for a large one, whose parts are in report_parts
   updated TEXT    NOT NULL,  -- the moment it came, YYYY-MM-DDTHH:MM:00Z (UTC); a line from before holds the day alone
   handled TEXT,              -- the day the developer dealt with it (the day its zip was first taken, or marked by hand); empty while it waits. A new report from the same player starts again as not handled
+  finding TEXT,              -- the code of the main finding of the analysis made when the report arrived (migration 0041)
+  fingerprint TEXT,          -- a short signature that groups the same bug across players
   UNIQUE (app_id, voter)
 );
 
@@ -77,6 +79,8 @@ CREATE TABLE IF NOT EXISTS reports_test (
   data    TEXT    NOT NULL,
   updated TEXT    NOT NULL,
   handled TEXT,
+  finding TEXT,
+  fingerprint TEXT,
   UNIQUE (app_id, voter)
 );
 
@@ -482,3 +486,29 @@ CREATE TABLE IF NOT EXISTS steam_link (
   refresh_token TEXT NOT NULL,
   updated       TEXT NOT NULL
 );
+
+-- A short message from the developer to one player about one game (migration 0042): read and declined by the app, closed as answered by the player's next vote or report, written by the console only.
+CREATE TABLE IF NOT EXISTS player_requests (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  voter       TEXT    NOT NULL,
+  app_id      INTEGER NOT NULL,
+  text        TEXT    NOT NULL,
+  created     TEXT    NOT NULL,
+  expires     TEXT    NOT NULL,
+  state       TEXT    NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'answered', 'declined', 'expired')),
+  answered_at TEXT
+);
+CREATE INDEX IF NOT EXISTS player_requests_state ON player_requests (state, expires);
+CREATE INDEX IF NOT EXISTS player_requests_voter ON player_requests (voter, app_id);
+CREATE TABLE IF NOT EXISTS player_requests_test (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  voter       TEXT    NOT NULL,
+  app_id      INTEGER NOT NULL,
+  text        TEXT    NOT NULL,
+  created     TEXT    NOT NULL,
+  expires     TEXT    NOT NULL,
+  state       TEXT    NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'answered', 'declined', 'expired')),
+  answered_at TEXT
+);
+CREATE INDEX IF NOT EXISTS player_requests_test_state ON player_requests_test (state, expires);
+CREATE INDEX IF NOT EXISTS player_requests_test_voter ON player_requests_test (voter, app_id);

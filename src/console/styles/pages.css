@@ -216,3 +216,15 @@ a.btn { display:inline-flex; align-items:center; text-decoration:none; }
 .toast.show { opacity:1; }
 .toast.bad { border-color:#d93a3a; }
 .gcard.home-alert { margin-bottom:16px; border-color:color-mix(in srgb,var(--warn),transparent 50%); background:color-mix(in srgb,var(--warn),transparent 91%); } .gcard.home-alert h2 { display:flex; align-items:center; gap:8px; }
+
+.analysis-row td { background:rgba(255,255,255,.03); padding:12px 18px 18px; } .analysis { display:flex; flex-direction:column; gap:12px; } .analysis h4 { margin:6px 0 0; } .analysis-item { border-left:3px solid rgba(255,255,255,.2); padding:2px 0 2px 12px; } .analysis-item.cause { border-left-color:var(--warn); } .analysis-item.mismatch { border-left-color:#a78bfa; } .analysis-head { display:flex; align-items:center; gap:10px; margin-bottom:4px; } .analysis-level { font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; padding:2px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.25); } .analysis-level.high { color:var(--answer-fails); border-color:var(--answer-fails); } .analysis-level.medium { color:var(--answer-offline); border-color:var(--answer-offline); } .analysis-proof { margin:4px 0; padding-left:18px; font-size:13px; word-break:break-word; } .analysis-proof li { margin:2px 0; }
+.analysis-known { font-size:12.5px; padding:2px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.25); } .analysis-known.fixed { color:var(--answer-works); border-color:var(--answer-works); } .analysis-known.open { color:var(--answer-offline); border-color:var(--answer-offline); } .analysis-warning { color:var(--answer-offline); margin:0; }
+
+.analysis-known.not-ours { color:#9aa4b2; border-color:#9aa4b2; }
+.cause-chip { display:inline-block; font-size:12px; padding:2px 10px; white-space:normal; word-break:break-word; }
+.chip.req-pending { color:var(--warn); } .chip.req-answered { color:var(--answer-works); } .chip.req-declined, .chip.req-expired { color:#9aa4b2; }
+.req-text { max-width:360px; word-break:break-word; }
+.req-dialog { width:min(460px, 92vw); box-sizing:border-box; padding:20px; border:1px solid var(--line); border-radius:20px; background:#171c26; color:inherit; }
+.req-dialog::backdrop { background:rgba(0,0,0,.55); }
+.req-dialog h3 { margin:0 0 6px; } .req-dialog .notice-field { display:block; margin:12px 0 0; } .req-dialog .notice-field span { display:block; margin-bottom:4px; font-size:13px; } .req-dialog .req-game { margin:0; font-weight:600; }
+.req-actions { display:flex; gap:10px; margin:16px 0 0; justify-content:flex-end; }

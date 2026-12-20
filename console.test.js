@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { before, beforeEach, describe, it } from "node:test";
 import vm from "node:vm";
-import worker from "./src/server/worker.ts";
+import worker, { voterHash } from "./src/server/worker.ts";
+import { readZip } from "./src/server/services/report-analysis.ts";
+import { zip as makeZip } from "./zip_support.js";
 
 const ORIGIN = "https://relay.example.invalid";
 const TEAM = "team";
@@ -2134,5 +2136,140 @@ describe("the messages shown on the page of a game", () => {
     assert.equal(answer.notices[0].id, "post-processing");
     assert.equal((await ask("/console/api/notices?env=nope")).status, 400);
     assert.equal((await ask("/console/prod/notices")).status, 200);
+  });
+});
+
+describe("the findings of the reports in the console", () => {
+  const RUN = "hook of GamePort ran in the game: yes\nOpenXR session reached focus: yes\nframe rate: median 71 of 72, lowest tenth 20, over 41 s\n";
+  const crashZip = () => makeZip({
+    "diagnosis.txt": { text: `${RUN}native crash seen in the log of the game: signal 11 (SIGSEGV), fault address 0x1c, thread Thread-4\n`, deflate: true },
+    "crash-forensics.txt": { text: "call stack printed in game: signal 11 (SIGSEGV), code 1, fault address 0x1c, thread Thread-4\n  #00 pc 0x16da00 libunity.so (sym+12) BuildId: abcdef0123456789\n" },
+  });
+  const insert = (table, appId, voter, data, extra = {}) => {
+    db.prepare(`INSERT INTO ${table} (app_id, voter, app, device, size, data, updated) VALUES (?, ?, '0.9.5', 'pico', ?, ?, '2026-12-01')`).run(appId, voter, data.length, Buffer.from(data).toString("base64"));
+    if (table === "reports") db.prepare("UPDATE reports SET finding = ?, fingerprint = ? WHERE app_id = ? AND voter = ?").run(extra.finding ?? null, extra.fingerprint ?? null, appId, voter);
+  };
+
+  it("lists the finding and the fingerprint of each report, and none for the libraries", async () => {
+    insert("reports", 5, "aaaaaaaaaaaa", crashZip(), { finding: "NATIVE_CRASH_LOCATED", fingerprint: "crash:libunity.so+16da00:abcdef01" });
+    insert("reports", 6, "bbbbbbbbbbbb", crashZip(), { finding: "PICO_VULKAN_DRIVER_CRASH", fingerprint: "crash:vulkan.so+10" });
+    insert("libraries", 5, "aaaaaaaaaaaa", crashZip());
+    const { reports } = await (await ask("/console/api/reports?env=prod")).json();
+    const by = (kind, appId) => reports.find((r) => r.kind === kind && r.appId === appId);
+    assert.deepEqual([by("report", 5).finding, by("report", 5).fingerprint], ["NATIVE_CRASH_LOCATED", "crash:libunity.so+16da00:abcdef01"]);
+    assert.deepEqual([by("report", 5).known, by("report", 6).known], [null, "not ours"]);
+    assert.deepEqual([by("libraries", 5).finding, by("libraries", 5).known], [null, null]);
+  });
+
+  it("still lists the reports of a database that has not had migration 0041", async () => {
+    insert("reports", 5, "aaaaaaaaaaaa", crashZip());
+    db.exec("ALTER TABLE reports DROP COLUMN finding; ALTER TABLE reports DROP COLUMN fingerprint;");
+    const { reports } = await (await ask("/console/api/reports?env=prod")).json();
+    assert.deepEqual(reports.map((r) => [r.appId, r.finding, r.fingerprint]), [[5, null, null]]);
+  });
+
+  it("gives the zip with the analysis inside, computed now, and never stores the changed zip", async () => {
+    const original = crashZip();
+    insert("reports", 5, "aaaaaaaaaaaa", original);
+    const answer = await ask("/console/api/report?env=prod&id=1");
+    assert.equal(answer.headers.get("content-type"), "application/zip");
+    const bytes = new Uint8Array(await answer.arrayBuffer());
+    const { files, warnings } = await readZip(bytes, ["diagnosis.txt", "crash-forensics.txt", "analyse.txt"]);
+    assert.deepEqual(warnings, []);
+    assert.match(files["diagnosis.txt"], /native crash seen/);
+    assert.match(files["analyse.txt"], /\[high\] NATIVE_CRASH_LOCATED/);
+    assert.match(files["analyse.txt"], /to do: /);
+    assert.equal(db.prepare("SELECT data FROM reports WHERE id = 1").get().data, Buffer.from(original).toString("base64"));
+  });
+
+  it("gives the libraries zip untouched", async () => {
+    const original = crashZip();
+    insert("libraries", 5, "aaaaaaaaaaaa", original);
+    const answer = await ask("/console/api/report?env=prod&kind=libraries&id=1");
+    assert.deepEqual(Buffer.from(await answer.arrayBuffer()), Buffer.from(original));
+  });
+});
+
+describe("the messages to a player in the console", () => {
+  const HASH = "aaaaaaaaaaaa";
+  const post = (path, body, options = {}) => ask(`/console/api/${path}`, { method: "POST", body, ...options });
+  const create = (extra = {}) => post("request-create", { env: "prod", voter: HASH, appId: 2981220, text: "Please test version alpha 25", days: 7, ...extra });
+  const lines = (table = "player_requests") => db.prepare(`SELECT * FROM ${table} ORDER BY id`).all().map((r) => ({ ...r }));
+
+  it("writes a message, lists it with its state, and takes it back", async () => {
+    assert.equal((await create()).status, 200);
+    const [row] = lines();
+    assert.deepEqual([row.voter, row.app_id, row.text, row.state], [HASH, 2981220, "Please test version alpha 25", "pending"]);
+    assert.equal(Date.parse(row.expires) - Date.parse(row.created), 7 * 86_400_000);
+    assert.match(row.created, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+    const shown = await (await ask(`/console/api/requests?env=prod&voter=${HASH}`)).json();
+    assert.deepEqual(shown.requests.map((r) => [r.id, r.appId, r.text, r.state]), [[row.id, 2981220, "Please test version alpha 25", "pending"]]);
+    assert.equal((await post("request-cancel", { env: "prod", id: row.id })).status, 200);
+    assert.deepEqual((await (await ask(`/console/api/requests?env=prod&voter=${HASH}`)).json()).requests.map((r) => r.state), ["expired"]);
+    assert.equal((await post("request-cancel", { env: "prod", id: row.id })).status, 404);
+  });
+
+  it("keeps the real set and the test set apart", async () => {
+    await create({ env: "test" });
+    assert.equal(lines().length, 0);
+    assert.equal(lines("player_requests_test").length, 1);
+    assert.deepEqual((await (await ask(`/console/api/requests?env=prod&voter=${HASH}`)).json()).requests, []);
+  });
+
+  it("shows a message whose time ran out as expired", async () => {
+    await create();
+    db.prepare("UPDATE player_requests SET expires = '2020-01-01T00:00:00Z'").run();
+    assert.deepEqual((await (await ask(`/console/api/requests?env=prod&voter=${HASH}`)).json()).requests.map((r) => r.state), ["expired"]);
+  });
+
+  it("checks every field, and cleans the text without interpreting it", async () => {
+    for (const bad of [{ voter: "short" }, { voter: "AAAAAAAAAAAA" }, { voter: "aaaaaaaaaaaa'; --" }, { appId: 0 }, { appId: "5" }, { appId: 3_000_000_000 }, { days: 5 }, { days: "7" }, { days: undefined },
+      { text: "" }, { text: "   " }, { text: "\u0000\n\t" }, { text: "x".repeat(201) }, { text: 5 }, { text: null }, { env: "staging" }]) {
+      assert.equal((await create(bad)).status, 400, JSON.stringify(bad));
+    }
+    assert.equal(lines().length, 0);
+    assert.equal((await create({ text: "  a\u0000b\nc\u007fd  <b>x</b> [y](z) " })).status, 200);
+    assert.equal(lines()[0].text, "a b c d <b>x</b> [y](z)");
+    assert.equal((await create({ text: "x".repeat(200) })).status, 200);
+  });
+
+  it("refuses a fourth message waiting for the same player and game", async () => {
+    for (let i = 0; i < 3; i++) assert.equal((await create({ text: `m${i}` })).status, 200);
+    assert.equal((await create()).status, 409);
+    assert.equal((await create({ appId: 1 })).status, 200);
+    assert.equal(lines().length, 4);
+  });
+
+  it("cancels only what waits, and checks the id", async () => {
+    await create();
+    await create();
+    const [first] = lines();
+    db.prepare("UPDATE player_requests SET state = 'answered' WHERE id = ?").run(first.id);
+    assert.equal((await post("request-cancel", { env: "prod", id: first.id })).status, 404);
+    for (const id of [0, -1, 1.5, "1", null, undefined]) assert.equal((await post("request-cancel", { env: "prod", id })).status, 400, String(id));
+    assert.deepEqual(lines().map((r) => r.state), ["answered", "pending"]);
+  });
+
+  it("needs the console's token and the console's own page for every write and every read", async () => {
+    for (const [path, body] of [["request-create", { env: "prod", voter: HASH, appId: 5, text: "x", days: 3 }], ["request-cancel", { env: "prod", id: 1 }]]) {
+      assert.equal((await post(path, body, { jwt: null })).status, 404, path);
+      assert.equal((await post(path, body, { page: false })).status, 403, path);
+      assert.equal((await post(path, body, { signer: otherKeys })).status, 404, path);
+      assert.equal((await ask(`/console/api/${path}`)).status, 405, path);
+    }
+    assert.equal((await ask(`/console/api/requests?env=prod&voter=${HASH}`, { jwt: null })).status, 404);
+    assert.equal((await ask(`/console/api/requests?env=prod&voter=bad`)).status, 400);
+    assert.equal((await ask(`/console/api/requests?env=nope&voter=${HASH}`)).status, 400);
+    assert.equal(lines().length, 0);
+  });
+
+  it("is what the app then reads, and what its answer closes", async () => {
+    const hashed = await voterHash(VOTER, "salt");
+    await create({ voter: hashed });
+    const app = async () => (await (await worker.fetch(new Request(`${ORIGIN}/requests?voter=${VOTER}`), env)).json()).requests;
+    assert.deepEqual((await app()).map((r) => r.text), ["Please test version alpha 25"]);
+    await worker.fetch(new Request(`${ORIGIN}/vote`, { method: "POST", body: JSON.stringify({ v: 1, appId: 2981220, verdict: "works", app: "0.9.5", device: "quest", voter: VOTER }) }), env);
+    assert.deepEqual(await app(), []);
+    assert.deepEqual((await (await ask(`/console/api/requests?env=prod&voter=${hashed}`)).json()).requests.map((r) => r.state), ["answered"]);
   });
 });

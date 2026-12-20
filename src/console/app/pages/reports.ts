@@ -108,7 +108,7 @@ function showLatestReports() {
   panel.textContent = "";
   panel.appendChild(el("h2", { text: L("Reports", "Rapports") + " (" + (state.env === "prod" ? "production" : "test") + ")" }));
   var all = [];
-  var filter = { game: "", player: "", device: "", age: "", kind: "" };
+  var filter = { game: "", player: "", device: "", age: "", kind: "", cause: "" };
   var selected = {};
   var keyOf = function (r?: any) { return r.kind + ":" + r.id; };
   var gameOf = function (r?: any) {
@@ -123,7 +123,8 @@ function showLatestReports() {
     var cutoff = filter.age ? new Date(Date.now() - Number(filter.age) * 86400000).toISOString().slice(0, 10) : "";
     return all.filter(function (r?: any) {
       return has(gameOf(r).name, filter.game) && has(playerOf(r) + " " + r.voter, filter.player)
-        && has([r.deviceName, r.model, r.codename, r.device].join(" "), filter.device) && (!cutoff || r.updated < cutoff) && (!filter.kind || r.kind === filter.kind);
+        && has([r.deviceName, r.model, r.codename, r.device].join(" "), filter.device) && (!cutoff || r.updated < cutoff) && (!filter.kind || r.kind === filter.kind)
+        && (!filter.cause || (filter.cause === "-" ? !r.finding : r.finding === filter.cause));
     });
   };
   var picked = function () { return all.filter(function (r?: any) { return selected[keyOf(r)]; }); };
@@ -158,10 +159,24 @@ function showLatestReports() {
   var kind = el("select", { class: "field", "aria-label": "Type", onchange: function (event?: any) { filter.kind = event.target.value; selected = {}; drawTable(); } }, [
     el("option", { value: "", text: "All types" }), el("option", { value: "report", text: "Reports only" }), el("option", { value: "libraries", text: "Libraries only" }),
   ]);
+  // The causes found when the reports arrived: the list is filled once the reports are loaded.
+  var cause: any = el("select", { class: "field", "aria-label": L("Cause", "Cause"), onchange: function (event?: any) { filter.cause = event.target.value; selected = {}; drawTable(); } });
+  var fillCauses = function () {
+    var codes = {};
+    all.forEach(function (r?: any) { if (r.finding) codes[r.finding] = (codes[r.finding] || 0) + 1; });
+    cause.textContent = "";
+    cause.appendChild(el("option", { value: "", text: L("All causes", "Toutes les causes") }));
+    cause.appendChild(el("option", { value: "-", text: L("No cause found", "Aucune cause trouvée") }));
+    Object.keys(codes).sort(function (x?: any, y?: any) { return codes[y] - codes[x] || x.localeCompare(y); }).forEach(function (code?: any) {
+      cause.appendChild(el("option", { value: code, text: code.replace(/_/g, " ").toLowerCase() + " (" + codes[code] + ")" }));
+    });
+    if (filter.cause && !codes[filter.cause] && filter.cause !== "-") filter.cause = "";
+    cause.value = filter.cause;
+  };
   var count = el("span", { class: "count" });
   var filters = el("div", { class: "filters" }, [
     completer("Search a game", gameOptions, pick("game")), completer("Search a player", playerOptions, pick("player")), completer("Search a device", deviceOptions, pick("device")),
-    kind, age, count,
+    kind, cause, age, count,
   ]);
   var selbar = el("div", { class: "selbar" });
   var holder = el("div");
@@ -227,7 +242,7 @@ function showLatestReports() {
         drawBar();
       },
     };
-    holder.appendChild(rows.length ? reportsTable(rows, true, fetchAll, false, selection) : el("p", { class: "muted", text: "No report." }));
+    holder.appendChild(rows.length ? reportsTable(rows, true, fetchAll, false, selection, all) : el("p", { class: "muted", text: "No report." }));
     drawBar();
   };
   var fetchAll = function () {
@@ -242,6 +257,7 @@ function showLatestReports() {
       // Only the last request draws: a switch of environment, or a second click, must not add a second table.
       if (mine !== reportsAsked || state.view !== "reports") return;
       all = list;
+      fillCauses();
       drawTable();
     }).catch(function (e?: any) { toast(e.message, true); });
   };

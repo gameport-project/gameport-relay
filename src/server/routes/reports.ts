@@ -5,6 +5,8 @@ import { CONTACT_TABLES, KINDS, LABEL_TABLES, LIBRARY_TABLES, MAX_REPORTS_LISTED
 import { list, remove } from "./votes.ts";
 import { latestOf } from "../db/answers.ts";
 import { player } from "./players.ts";
+import { KNOWN_CAUSES } from "../services/known-causes.ts";
+import { analysisText, analyzeReport, appendToZip, crossReport, readZip } from "../services/report-analysis.ts";
 
 /**
  * The reports of a game, or the latest ones of every game when no game is given, the ones not handled first, a page at a time (`limit` and `offset`): the libraries a player sent come in the same
@@ -48,9 +50,9 @@ export async function listReports(url, env) {
 }
 
 /** What every line of the list is read from: the reports, and the libraries when the database has them, each marked with its kind. */
-const zipLines = (environment, withLibraries) =>
-  `(SELECT id, app_id, voter, app, device, size, updated, handled, 'report' AS kind FROM ${REPORT_TABLES[environment]}` +
-  (withLibraries ? ` UNION ALL SELECT id, app_id, voter, app, device, size, updated, handled, 'libraries' AS kind FROM ${LIBRARY_TABLES[environment]}` : "") + ")";
+const zipLines = (environment, withLibraries, withFinding = false) =>
+  `(SELECT id, app_id, voter, app, device, size, updated, handled, ${withFinding ? "finding, fingerprint, " : ""}'report' AS kind FROM ${REPORT_TABLES[environment]}` +
+  (withLibraries ? ` UNION ALL SELECT id, app_id, voter, app, device, size, updated, handled, ${withFinding ? "NULL AS finding, NULL AS fingerprint, " : ""}'libraries' AS kind FROM ${LIBRARY_TABLES[environment]}` : "") + ")";
 
 /** The reports that match [where], newest first, the ones not handled before the others: each with the answer and the device of the same player for the same game, the player and the name given to them. */
 export async function reportRows(environment, where, binds, env) {
@@ -65,16 +67,21 @@ async function reportPage(environment, where, binds, env, limit, offset) {
   const labels = LABEL_TABLES[environment];
   const contacts = CONTACT_TABLES[environment];
   // The name is the one the developer gave, else the Discord name the player typed.
-  const statementFor = (withContact, withLibraries) => env.DB.prepare(
-    `SELECT r.id, r.kind, r.app_id AS appId, r.voter, ${withContact ? "COALESCE(l.label, c.discord)" : "l.label"} AS label, r.app, r.device, v.model, v.codename, r.size, r.updated, r.handled, v.verdict, v.offline, v.issues FROM ${zipLines(environment, withLibraries)} r ` +
+  const statementFor = (withContact, withLibraries, withFinding) => env.DB.prepare(
+    `SELECT r.id, r.kind, r.app_id AS appId, r.voter, ${withContact ? "COALESCE(l.label, c.discord)" : "l.label"} AS label, r.app, r.device, v.model, v.codename, r.size, r.updated, r.handled, ${withFinding ? "r.finding, r.fingerprint, " : ""}v.verdict, v.offline, v.issues FROM ${zipLines(environment, withLibraries, withFinding)} r ` +
     `LEFT JOIN ${latestOf(votes, "r")} LEFT JOIN ${labels} l ON l.voter = r.voter ${withContact ? `LEFT JOIN ${contacts} c ON c.voter = r.voter` : ""}${where} ` +
     `ORDER BY r.handled IS NOT NULL, r.updated DESC, r.id DESC LIMIT ${limit} OFFSET ${offset}`,
   );
-  const readRows = async (withContact, withLibraries) => (await (binds.length ? statementFor(withContact, withLibraries).bind(...binds) : statementFor(withContact, withLibraries)).all()).results;
+  const readRows = async (withContact, withLibraries, withFinding = false) => (await (binds.length ? statementFor(withContact, withLibraries, withFinding).bind(...binds) : statementFor(withContact, withLibraries, withFinding)).all()).results;
   let rows;
   let withLibraries = true;
   try {
-    rows = await readRows(true, true);
+    // A database that has not had migration 0041 has no finding to list: the same list comes without it.
+    try {
+      rows = await readRows(true, true, true);
+    } catch {
+      rows = await readRows(true, true);
+    }
   } catch {
     withLibraries = false;
     try {
@@ -83,7 +90,7 @@ async function reportPage(environment, where, binds, env, limit, offset) {
       rows = await readRows(false, false);
     }
   }
-  return { withLibraries, rows: rows.map((row) => ({ ...row, label: row.label ?? null, deviceName: nameOf(row.model, row.codename, row.device), verdict: row.verdict ?? null, offline: row.verdict === null || row.verdict === undefined ? null : row.offline === 1 })) };
+  return { withLibraries, rows: rows.map((row) => ({ ...row, label: row.label ?? null, finding: row.finding ?? null, fingerprint: row.fingerprint ?? null, known: KNOWN_CAUSES[row.finding]?.status ?? null, deviceName: nameOf(row.model, row.codename, row.device), verdict: row.verdict ?? null, offline: row.verdict === null || row.verdict === undefined ? null : row.offline === 1 })) };
 }
 
 /** Marks a report (or the libraries a player sent) as handled (the day), or as waiting again. */
@@ -167,7 +174,58 @@ export async function downloadReport(url, env) {
     log("report-handled-failed", { env: url.searchParams.get("env"), kind, id, error: String(error) });
   }
   const name = `gameport-${kind === "libraries" ? "libraries" : "report"}-${found.appId}-${id}.zip`;
-  return new Response(found.bytes, {
+  // A report travels with its analysis, made now (so a better rule reads the old reports too). The stored zip is never changed, and any doubt gives the zip as it is.
+  let bytes = found.bytes;
+  if (kind === "report") {
+    try {
+      const made = await analysisOf(env, url.searchParams.get("env"), table, id, found);
+      if (made) bytes = appendToZip(found.bytes, "analyse.txt", analysisText(made.findings, made.cross, made.warnings));
+    } catch (error) {
+      log("report-analysis-attach-failed", { env: url.searchParams.get("env"), id, error: String(error) });
+    }
+  }
+  return new Response(bytes, {
     headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="${name}"`, "cache-control": "no-store", "x-content-type-options": "nosniff" },
   });
+}
+
+/**
+ * What a report says by itself, and what the other answers for the same game add: the findings of the rules (each with the lines that prove it), and the notes of the comparison with the other
+ * players (same version of the game, other versions, other devices, other versions of GamePort). Made when the report is opened, nothing is stored. A database or a zip that cannot be read gives
+ * what could be read, never an error for the part that failed.
+ */
+export async function analyseReport(url, env) {
+  const environment = url.searchParams.get("env");
+  const table = REPORT_TABLES[environment];
+  const id = Number(url.searchParams.get("id"));
+  if (!table) return json(400, { error: "bad env" });
+  if (!Number.isInteger(id) || id < 1) return json(400, { error: "bad id" });
+  const made = await analysisOf(env, environment, table, id, await readReport(env, table, id));
+  if (!made) return json(404, { error: "no such report" });
+  return json(200, { findings: made.findings, cross: made.cross ? { counts: made.cross.counts, notes: made.cross.notes } : null, filesRead: made.read, warnings: made.warnings });
+}
+
+/** The analysis of one report: the findings of its zip and the comparison with the other players. Null when the line does not exist. [found] is the zip as [readReport] gave it, or null. */
+async function analysisOf(env, environment, table, id, found) {
+  const [row] = (await env.DB.prepare(`SELECT app_id AS appId, voter FROM ${table} WHERE id = ?`).bind(id).all()).results;
+  if (!row) return null;
+  let cross = null;
+  try {
+    cross = await crossReport(env, environment === "test" ? "vote_history_test" : "vote_history", row.appId, row.voter);
+  } catch (error) {
+    log("report-cross-failed", { env: environment, id, error: String(error) });
+  }
+  let findings = [];
+  let warnings: string[] = [];
+  let read = 0;
+  if (found) {
+    const zip = await readZip(found.bytes);
+    read = Object.keys(zip.files).length;
+    warnings = zip.warnings;
+    findings = analyzeReport(zip.files, { verdict: cross?.last?.verdict ?? null });
+  } else {
+    warnings = ["the report could not be read from the database"];
+  }
+  if (found && !read && !warnings.length) warnings = ["no known file in this zip"];
+  return { findings, cross, read, warnings };
 }

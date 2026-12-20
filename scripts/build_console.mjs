@@ -20,6 +20,7 @@ const scripts = [
   "pages/game-controllers.ts",
   "pages/game-votes.ts",
   "pages/performance.ts",
+  "pages/requests.ts",
   "components/links-and-tables.ts",
   "components/charts.ts",
   "pages/version-and-device.ts",

@@ -30,6 +30,19 @@ function showPlayer(hash?: any) {
     panel.appendChild(el("h2", { text: L("Answers (", "Réponses (") + data.votes.length + ")" }));
     panel.appendChild(data.votes.length ? answersTable(data.votes, "player") : el("p", { class: "muted", text: "No answer from this player." }));
 
+    // The games this player has answered or reported: a message is always about one of them.
+    var seen = {};
+    var gamesOfPlayer = [];
+    data.votes.concat(data.reports).forEach(function (row?: any) { if (!seen[row.appId]) { seen[row.appId] = true; gamesOfPlayer.push(row.appId); } });
+    var requestsBox = el("div");
+    panel.appendChild(el("h2", { text: L("Messages to this player", "Messages à ce joueur") }));
+    panel.appendChild(el("div", { class: "player-edit" }, [textButton(ICON_MESSAGE, L("Message to the player", "Message au joueur"), "", function () {
+      if (!gamesOfPlayer.length) { toast(L("This player has no game yet", "Ce joueur n'a pas encore de jeu"), true); return; }
+      requestDialog({ voter: hash, label: data.label || hash, games: gamesOfPlayer, onSent: function () { showRequests(requestsBox, hash); } });
+    })]));
+    panel.appendChild(requestsBox);
+    showRequests(requestsBox, hash);
+
     panel.appendChild(el("h2", { text: L("Reports (", "Rapports (") + data.reports.length + ")" }));
     panel.appendChild(data.reports.length ? reportsTable(data.reports, true, function () { showPlayer(hash); }, true) : el("p", { class: "muted", text: "No report from this player." }));
   }).catch(function (e?: any) { toast(e.message, true); });

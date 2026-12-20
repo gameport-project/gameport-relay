@@ -36,6 +36,8 @@ export const INCOMPATIBLE_TABLES = { prod: { games: "incompatible", reasons: "in
 // The messages shown on the page of a game, apart from its compatibility (see migration 0030), for the same two sets.
 export const NOTICE_TABLES = { prod: "game_notices", test: "game_notices_test" };
 export const NOTICE_TONES = new Set(["warning", "info"]);
+// The messages of the developer to a player (see migration 0042), for the same two sets.
+export const REQUEST_SET_TABLES = { prod: "player_requests", test: "player_requests_test" };
 // The feedback of players on the controllers (see migration 0029), for the same two sets.
 export const CONTROLLER_TABLES = { prod: "controller_feedback", test: "controller_feedback_test" };
 // The console groups the same mapping across the families of device and ranks them, so it reads far more of them than the app is given.

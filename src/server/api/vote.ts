@@ -4,6 +4,7 @@ import { notifyVote } from "../services/notify.ts";
 import { MAX_BODY_BYTES, validate, voterHash } from "./input.ts";
 import { alignDevice, previousAnswer, recordVote, saveContact, saveContext, saveFeatures, saveLaunch, saveRunFigures, thisHour, upsert } from "../db/answers-write.ts";
 import { reply } from "./reply.ts";
+import { answerRequests } from "../db/requests.ts";
 
 export async function vote(request, env, table, ctx) {
   // One player cannot flood the database: the limit is per address, and the address is used for nothing else.
@@ -44,6 +45,8 @@ export async function vote(request, env, table, ctx) {
   }
   // What the database said stays here: the player only learns that it did not work.
   if (!saved) return reply(500, { error: "not saved" });
+  // The developer's message to this player for this game, if there is one, is answered by this vote.
+  if (table === "votes" || table === "votes_test") await answerRequests(env, table, voter, checked.appId);
   if (checked.discord !== undefined) await saveContact(env, table, voter, checked.discord);
   await saveRunFigures(env, table, voter, checked);
   await saveFeatures(env, table, voter, checked);

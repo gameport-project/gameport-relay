@@ -7,6 +7,7 @@ import { report } from "./api/report.ts";
 import { controllers, gameControllers } from "./api/controllers.ts";
 import { admin, adminRunFigures } from "./api/admin.ts";
 import { gameReports } from "./api/game-reports.ts";
+import { declineRequest, requestsOf } from "./api/requests.ts";
 import { gameDefaults, incompatibleList, noticesList } from "./api/game-lists.ts";
 export { CONTACTS } from "./db/answers-write.ts";
 export { CONTEXTS } from "./db/answers-write.ts";
@@ -65,6 +66,10 @@ const ROUTES = {
   "/test/incompatible": { table: "incompatible_test", reasons: "incompatible_reasons_test", list: true },
   "/notices": { table: "game_notices", notices: true },
   "/test/notices": { table: "game_notices_test", notices: true },
+  "/requests": { table: "player_requests", requests: "list" },
+  "/test/requests": { table: "player_requests_test", requests: "list" },
+  "/requests/decline": { table: "player_requests", requests: "decline" },
+  "/test/requests/decline": { table: "player_requests_test", requests: "decline" },
 };
 // The reports of one game, listed for its details: the route says which table (the real votes or the test ones).
 const GAME_REPORTS = { "/reports": "votes", "/test/reports": "votes_test" };
@@ -135,6 +140,8 @@ export default {
     if (!route) return reply(404, { error: "not found" });
     if (!env.DB) return reply(500, { error: "relay not configured" });
     if (route.defaults) return request.method === "GET" ? gameDefaults(env, route.table, route.table.endsWith("_test") ? "test" : "prod") : reply(405, { error: "use GET" });
+    if (route.requests === "list") return request.method === "GET" ? requestsOf(request, env, route.table, ctx) : reply(405, { error: "use GET" });
+    if (route.requests === "decline") return request.method === "POST" ? declineRequest(request, env, route.table) : reply(405, { error: "use POST" });
     if (route.notices) return request.method === "GET" ? noticesList(env, route.table) : reply(405, { error: "use GET" });
     if (route.list) return request.method === "GET" ? incompatibleList(env, route.table, route.reasons, new URL(request.url).searchParams.get("v") === "2") : reply(405, { error: "use GET" });
     if (route.controllers) return request.method === "POST" ? controllers(request, env, route.table) : reply(405, { error: "use POST" });

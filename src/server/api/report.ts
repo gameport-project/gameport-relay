@@ -4,6 +4,20 @@ import { CHUNK_BYTES, LIBRARIES, MAX_LIBRARY_BYTES, MAX_REPORT_BYTES, PARTS, REP
 import { saveContact } from "../db/answers-write.ts";
 import { reply } from "./reply.ts";
 import { vote } from "./vote.ts";
+import { analyzeReport, readZip, summaryOf } from "../services/report-analysis.ts";
+import { answerRequests } from "../db/requests.ts";
+
+/** Reads the report that was just saved and keeps what it found (the code of the main finding and the fingerprint) on its line. Never throws: a report without it is still a report. */
+async function keepFinding(env, table, appId, voter, bytes, verdict) {
+  try {
+    const zip = await readZip(bytes);
+    const { finding, fingerprint } = summaryOf(analyzeReport(zip.files, { verdict }));
+    await env.DB.prepare(`UPDATE ${table} SET finding = ?, fingerprint = ? WHERE app_id = ? AND voter = ?`).bind(finding, fingerprint, appId, voter).run();
+  } catch (error) {
+    // A database without migration 0041, or a zip that cannot be read: the report stays as it is.
+    console.log(JSON.stringify({ report: "finding-failed", error: String(error) }));
+  }
+}
 
 export async function report(request, env, table, ctx) {
   if (env.LIMITER) {
@@ -96,6 +110,10 @@ export async function report(request, env, table, ctx) {
     } catch {
       // No model to tell.
     }
+    // The developer's message to this player for this game is answered by this report.
+    await answerRequests(env, table === "reports" ? "votes" : "votes_test", voter, meta.appId);
+    const analysis = keepFinding(env, table, meta.appId, voter, bytes, answer);
+    if (ctx?.waitUntil) ctx.waitUntil(analysis); else await analysis;
     notifyReport(env, ctx, new URL(request.url).origin, { id, appId: meta.appId, app: meta.app, device: meta.device, model, codename, size: bytes.length, noControls: meta.noControls === true }, answer, environment, voter);
   }
   return reply(204);

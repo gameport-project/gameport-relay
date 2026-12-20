@@ -30,8 +30,11 @@ function answerPill(r?: any) {
 }
 
 /** The reports as a table. Each has what the player answered, whether it waits or was handled, a link that saves the zip and a button to mark it. A game name is shown when the reports are of several games. */
-function reportsTable(reports?: any, withGame?: any, refresh?: any, hidePlayer?: any, selection?: any) {
-  var head = ["Answer"].concat(withGame ? ["Game"] : [], hidePlayer ? [] : ["Player"], ["Device", "GamePort", "Date", "State", "Size", ""]);
+function reportsTable(reports?: any, withGame?: any, refresh?: any, hidePlayer?: any, selection?: any, population?: any) {
+  var head = ["Answer"].concat(withGame ? ["Game"] : [], hidePlayer ? [] : ["Player"], ["Device", "GamePort", "Date", "Cause", "State", "Size", ""]);
+  // How many of the loaded reports share each fingerprint: the same bug seen from several players.
+  var sharing = {};
+  (population || reports).forEach(function (r?: any) { if (r.fingerprint) sharing[r.fingerprint] = (sharing[r.fingerprint] || 0) + 1; });
   var headCells = head.map(function (h?: any) { return el("th", h === "Answer" ? { text: h, class: "icon-cell" } : { text: h }); });
   // With a [selection] (the page of all reports) a first column of check boxes, with no title, picks the lines the action bar acts on; the one in the head picks them all.
   if (selection) headCells.unshift(el("th", { class: "check-cell" }, [el("input", { type: "checkbox", "aria-label": "Select all", onchange: function (event?: any) { selection.toggleAll(event.target.checked); } })]));
@@ -66,11 +69,24 @@ function reportsTable(reports?: any, withGame?: any, refresh?: any, hidePlayer?:
       call("/console/api/report-remove", { id: r.id, kind: r.kind })
         .then(function () { toast("Deleted"); loadWaiting(); refresh(); }).catch(function (e?: any) { toast(e.message, true); });
     });
+    // The analysis of a report: what its files say by themselves, and what the other answers of the game add. It opens under the line.
+    var detail = el("tr", { class: "analysis-row", hidden: "" }, [el("td", { colspan: String(head.length + (selection ? 1 : 0)), class: "analysis-cell" })]);
+    var analyse = r.kind === "libraries" ? null : iconButton(ICON_ANALYSE, L("Analysis", "Analyse"), "", function () {
+      if (!detail.hidden) { detail.hidden = true; return; }
+      detail.hidden = false;
+      var cell = detail.firstChild;
+      cell.textContent = L("Reading the report…", "Lecture du rapport…");
+      call("/console/api/report-analysis?env=" + state.env + "&id=" + r.id).then(function (data?: any) { cell.textContent = ""; cell.appendChild(analysisCard(data)); })
+        .catch(function (e?: any) { cell.textContent = e.message; });
+    });
+    var message = iconButton(ICON_MESSAGE, L("Message to the player", "Message au joueur"), "", function () {
+      requestDialog({ voter: r.voter, label: r.label || r.voter, games: [r.appId], appId: r.appId });
+    });
     var cells = [el("td", { class: "icon-cell" }, [answerPill(r)])].concat(withGame ? [nameCell] : [], hidePlayer ? [] : [el("td", {}, [playerLink(r.voter, r.label, true)])], [
       el("td", {}, [document.createTextNode(r.device), modelLine(r)]), el("td", { text: r.app }), el("td", { text: formatDay(r.updated) }),
       el("td", {}, [r.handled ? el("span", { class: "muted", text: L("Handled ", "Traité ") + r.handled }) : el("span", { class: "todo", text: "To handle" })]),
       el("td", {}, [document.createTextNode(size(r.size)), r.kind === "libraries" ? el("div", {}, [el("span", { class: "chip", text: "Libraries" })]) : null]),
-      el("td", {}, [el("div", { class: "actions" }, [download, toggle, remove])]),
+      el("td", {}, [el("div", { class: "actions" }, [analyse, message, download, toggle, remove].filter(Boolean))]),
     ]);
     if (selection) {
       var key = r.kind + ":" + r.id;
@@ -79,12 +95,22 @@ function reportsTable(reports?: any, withGame?: any, refresh?: any, hidePlayer?:
       cells.unshift(el("td", { class: "check-cell" }, [box]));
     }
     body.appendChild(el("tr", { class: r.handled ? "" : "waiting" }, cells));
+    body.appendChild(detail);
   });
   table.appendChild(body);
   return el("div", { class: "scroll" }, [table]);
 }
 
 var reportsAsked = 0;
+
+/** The cause the analysis found when the report arrived, as a chip (in the colour of its known-cause status when the cause is known), and how many loaded reports share its fingerprint in the tooltip. */
+function causeChip(r?: any, sharing?: any) {
+  if (!r.finding) return el("span", { class: "muted", text: r.kind === "libraries" ? "" : "-" });
+  var known = r.known || null;
+  var count = r.fingerprint ? sharing[r.fingerprint] || 1 : 1;
+  var tip = (r.fingerprint ? r.fingerprint + "\n" : "") + L(count + " loaded report(s) with the same signature", count + " rapport(s) chargé(s) avec la même signature");
+  return el("span", { class: "chip cause-chip" + (known ? " analysis-known " + known.replace(" ", "-") : ""), title: tip, text: r.finding.replace(/_/g, " ").toLowerCase() });
+}
 
 /** The small Discord mark, drawn from attributes only (the page's policy allows no style attribute). It stands before a name that is a Discord name. */
 var DISCORD_PATH = "M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z";
@@ -249,6 +275,7 @@ var ICON_REPORT = ["M6 3h9l4 4v14H6z", "M15 3v4h4", "M9 12h6", "M9 16h4"];
 var ICON_DOWNLOAD = ["M12 4v11", "M7 11l5 5 5-5", "M5 20h14"];
 var ICON_TRASH = ["M4 7h16", "M9 7V4h6v3", "M6 7l1 13h10l1-13", "M10 11v6", "M14 11v6"];
 var ICON_HANDLED = ["M4 12.5l5 5L20 6.5"];
+var ICON_ANALYSE = ["M11 4a7 7 0 100 14 7 7 0 000-14z", "M21 21l-4.7-4.7", "M8.5 11h5", "M11 8.5v5"];
 var ICON_REOPEN = ["M3 12a9 9 0 109-9", "M3 4v5h5"];
 /** The GamePort "G", the same mark as the console header, small enough for a pill. */
 function gameportMark(size?: any) {
@@ -378,3 +405,25 @@ function answerBars(count?: any, picked?: any, onPick?: any) {
   return box;
 }
 
+
+
+/** The findings of a report, most certain first, each with the lines that prove it, then what the other answers of the same game say. */
+function analysisCard(data?: any) {
+  var box = el("div", { class: "analysis" });
+  var levels = { high: L("certain", "certain"), medium: L("likely", "probable"), low: L("possible", "possible"), info: L("limit", "limite") };
+  (data.warnings || []).forEach(function (w?: any) { box.appendChild(el("p", { class: "analysis-warning", text: L("Reading problem: ", "Problème de lecture : ") + w })); });
+  if (!data.findings.length) box.appendChild(el("p", { class: "muted", text: L("Nothing found by the rules: the files hold no known signature.", "Rien trouvé par les règles : les fichiers ne contiennent aucune signature connue.") }));
+  data.findings.forEach(function (f?: any) {
+    var head = el("div", { class: "analysis-head" }, [el("span", { class: "analysis-level " + f.confidence, text: levels[f.confidence] || f.confidence }), el("strong", { text: f.code.replace(/_/g, " ").toLowerCase() })]);
+    if (f.known) head.appendChild(el("span", { class: "analysis-known " + f.known.status.replace(" ", "-"), title: f.known.note, text: L("known", "connu") + ": " + f.known.title + " (" + f.known.status + ")" }));
+    var proof = el("ul", { class: "analysis-proof" }, f.evidence.map(function (line?: any) { return el("li", { text: line }); }));
+    box.appendChild(el("div", { class: "analysis-item " + f.kind }, [head, proof, el("p", { class: "muted", text: f.todo })]));
+  });
+  if (data.cross && data.cross.notes.length) {
+    box.appendChild(el("h4", { text: L("Other answers for this game", "Autres réponses pour ce jeu") + " (" + data.cross.counts.players + ", " + data.cross.counts.works + L(" work, ", " fonctionnent, ") + data.cross.counts.fails + L(" fail", " échouent") + ")" }));
+    box.appendChild(el("ul", { class: "analysis-proof" }, data.cross.notes.map(function (n?: any) { return el("li", { text: n.text }); })));
+  } else if (data.cross) {
+    box.appendChild(el("p", { class: "muted", text: L("Not enough other answers for this game to compare (" + data.cross.counts.players + ").", "Pas assez d'autres réponses pour ce jeu pour comparer (" + data.cross.counts.players + ").") }));
+  }
+  return box;
+}
