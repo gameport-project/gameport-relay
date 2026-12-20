@@ -7,6 +7,7 @@ import { report } from "./api/report.ts";
 import { controllers, gameControllers } from "./api/controllers.ts";
 import { admin, adminRunFigures } from "./api/admin.ts";
 import { gameReports } from "./api/game-reports.ts";
+import { gamePerformance } from "./api/game-performance.ts";
 import { declineRequest, requestsOf } from "./api/requests.ts";
 import { gameDefaults, incompatibleList, noticesList } from "./api/game-lists.ts";
 export { CONTACTS } from "./db/answers-write.ts";
@@ -72,6 +73,7 @@ const ROUTES = {
   "/test/requests/decline": { table: "player_requests_test", requests: "decline" },
 };
 // The reports of one game, listed for its details: the route says which table (the real votes or the test ones).
+const GAME_PERFORMANCE = { "/performance": "votes", "/test/performance": "votes_test" };
 const GAME_REPORTS = { "/reports": "votes", "/test/reports": "votes_test" };
 // The feedback on the controllers of one game, read on a public route: /controllers/<appId>?device=<family> (the real set) or /test/controllers/<appId> (the test one).
 const GAME_CONTROLLERS = { "/controllers": "controller_feedback", "/test/controllers": "controller_feedback_test" };
@@ -115,6 +117,14 @@ export default {
       if (!/^\d{1,9}$/.test(appId)) return reply(404, { error: "not found" });
       if (!env.DB) return reply(500, { error: "relay not configured" });
       return request.method === "GET" ? gameReports(env, GAME_REPORTS[reportsRoute], Number(appId)) : reply(405, { error: "use GET" });
+    }
+    // How one game ran on each device, for its page on the site: /performance/<appId>, or /performance for every game (the real runs), and /test/performance[/<appId>] (the test ones).
+    const performanceRoute = Object.keys(GAME_PERFORMANCE).find((base) => path === base || path.startsWith(`${base}/`));
+    if (performanceRoute) {
+      const appId = path.slice(performanceRoute.length + 1);
+      if (appId !== "" && !/^\d{1,9}$/.test(appId)) return reply(404, { error: "not found" });
+      if (!env.DB) return reply(500, { error: "relay not configured" });
+      return request.method === "GET" ? gamePerformance(env, GAME_PERFORMANCE[performanceRoute], appId === "" ? null : Number(appId)) : reply(405, { error: "use GET" });
     }
     // The feedback on the controllers of one game, read by the app: /controllers/<appId>?device=<family> (the real set) or /test/controllers/<appId> (the test one).
     const controllersRoute = Object.keys(GAME_CONTROLLERS).find((base) => path.startsWith(`${base}/`));
