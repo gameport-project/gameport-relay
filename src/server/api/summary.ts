@@ -6,6 +6,7 @@ import { modelCodenames } from "../db/answers-write.ts";
 import { reply } from "./reply.ts";
 import { vote } from "./vote.ts";
 import { readTurns } from "./game-reports.ts";
+import { recentFrom, trendOf } from "../services/trend.ts";
 
 /** How many lines of reports (model, answer, version of GamePort) the summary gives for one game. */
 export const REPORT_LINES = 24;
@@ -117,6 +118,24 @@ export async function summary(env, table) {
     }
   } catch {
     // No history yet.
+  }
+  // Whether a game works better or worse lately, for each kind of device: the answers given on the newest releases of GamePort against the older ones. Said only with enough answers on each side.
+  try {
+    const answers = (await env.DB.prepare(`SELECT app_id AS appId, device, CASE WHEN fixed IS NULL THEN verdict ELSE 'works' END AS verdict, app AS version FROM ${table}`).all()).results;
+    const since = recentFrom(answers.map((row) => row.version));
+    const byKind = new Map();
+    for (const row of answers) {
+      const key = `${row.appId}\u0000${row.device}`;
+      byKind.set(key, [...(byKind.get(key) ?? []), row]);
+    }
+    for (const [key, list] of byKind) {
+      const [appId, device] = key.split("\u0000");
+      const trend = trendOf(list, since);
+      const kind = byGame.get(Number(appId))?.devices[device];
+      if (trend && kind) kind.trend = trend;
+    }
+  } catch {
+    // No such column yet.
   }
   // The day a problem was solved, and in which version when it is known: shown on the site, and counted as "works" above.
   for (const fix of fixes) {
