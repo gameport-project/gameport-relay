@@ -45,4 +45,17 @@
   .pad-main { flex:1 1 140px; }
   .pad-tile > .counts { flex:1 0 100%; width:auto; justify-content:flex-start; }
   .pad-share { width:auto; }
+  /* Performance: a combination is a small block of two columns (the headset and its rate, the image and the frame rate, the bar and the players), its badge under them. */
+  .perf-lines { padding-left:8px; }
+  .perf-line { grid-template-columns:repeat(2, minmax(0,1fr)); gap:4px 10px; padding:6px 0; }
+  .perf-line > * { min-width:0; }
+  .perf-line > .perf-badge { grid-column:1 / -1; justify-self:start; }
+  .perf-line > .perf-steady { grid-column:1 / 2; }
+  .perf-steady .pad-track, .perf-line .pad-track { width:100%; flex:1 1 auto; }
+  .perf-mid { min-width:0; white-space:normal; }
+  .perf-players { width:auto; text-align:left; }
+  .perf-sum { flex-wrap:wrap; gap:4px 10px; }
+  .perf-sum .spacer { display:none; }
+  .perf-group-count { min-width:0; text-align:left; white-space:normal; }
+  .smooth-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; }
 }
