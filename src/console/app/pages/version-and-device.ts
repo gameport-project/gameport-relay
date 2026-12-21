@@ -59,17 +59,16 @@ function showGroup(kind?: any, value?: any) {
     var paint = function () {
       body.textContent = "";
       // What each answer is, and what each game is (the answer most of its answers give): the two ways to count. An answer "it works, but not the controls" is its own kind of answer
-      // (works_controls, `works` leaves it out), but not a kind of game: it counts as working for the answer most answers give, and the games that have one are told under the bars.
+      // (works_controls, `works` leaves it out); a game is works_controls when it works and at least half of the answers that say so have the controls wrong.
       var perGame = {};
       data.votes.forEach(function (v?: any) { var c = perGame[v.appId] || (perGame[v.appId] = { works: 0, works_controls: 0, offline_only: 0, fails: 0 }); var k = answerKind(v); if (c[k] !== undefined) c[k]++; });
       var classOfGame = {};
-      Object.keys(perGame).forEach(function (id?: any) { var c = perGame[id]; classOfGame[id] = majority({ works: c.works + c.works_controls, offline_only: c.offline_only, fails: c.fails }); });
+      Object.keys(perGame).forEach(function (id?: any) { var c = perGame[id]; classOfGame[id] = majority({ works: c.works + c.works_controls, works_controls: c.works_controls, offline_only: c.offline_only, fails: c.fails }); });
       var classOf = function (v?: any) { return mode === "games" ? classOfGame[v.appId] : answerKind(v); };
-      var count: any = mode === "games" ? { works: 0, offline_only: 0, fails: 0 } : { works: 0, works_controls: 0, offline_only: 0, fails: 0 };
+      var count: any = { works: 0, works_controls: 0, offline_only: 0, fails: 0 };
       var players = {};
       if (mode === "games") Object.keys(classOfGame).forEach(function (id?: any) { count[classOfGame[id]]++; });
       data.votes.forEach(function (v?: any) { if (mode === "answers" && count[classOf(v)] !== undefined) count[classOf(v)]++; players[v.voter] = true; });
-      var gamesWithControls = Object.keys(perGame).filter(function (id?: any) { return perGame[id].works_controls > 0; }).length;
       var many = Object.keys(players).length;
       var gamesCount = Object.keys(perGame).length;
       var seg = el("div", { class: "seg", role: "group", "aria-label": "What is counted" }, [
@@ -81,7 +80,6 @@ function showGroup(kind?: any, value?: any) {
         el("div", { class: "gcard-head" }, [el("h2", { text: "Does it work?" }), seg]),
         answerBars(count, picked, function (answer?: any) { picked = answer; paint(); }),
         el("p", { class: "muted bars-sum", text: sum }),
-        mode === "games" && gamesWithControls ? el("p", { class: "muted bars-sum t-works_controls", text: L(gamesWithControls + (gamesWithControls === 1 ? " of these games has" : " of these games have") + " at least one answer \"it works, but not the controls\", counted above as working.", gamesWithControls + (gamesWithControls === 1 ? " de ces jeux a" : " de ces jeux ont") + " au moins une réponse « marche, mais pas les contrôles », comptée plus haut comme qui marche.") }) : null,
       ]));
       // The answers that work bring nothing here, except "it works, but not the controls" and what it says of the controls.
       var ticked = issueTally(data.votes.filter(function (v?: any) { return answerKind(v) !== "works"; }));

@@ -4,14 +4,15 @@ import { changesOf } from "./changes.ts";
 import { answerKindOf } from "./issues.ts";
 
 /**
- * The answer most answers of a game give, the more careful one when two are equal: the same rule as the console's badge of a game. An answer "it works, but not the controls"
- * (`works_controls`, when the count has it) is an answer that works: a game is never made "works_controls" as a whole.
+ * The answer most answers of a game give, the more careful one when two are equal: the same rule as the console's badge of a game. The answers "it works, but not the controls"
+ * (`works_controls`) first count as working. A game that works is "works_controls", a status of its own, when at least half of the answers that say it works have the controls wrong.
  */
 export function majorityOf(c) {
-  const works = c.works + (c.works_controls ?? 0);
+  const controls = c.works_controls ?? 0;
+  const works = c.works + controls;
   if (c.fails >= works && c.fails >= c.offline_only) return "fails";
   if (c.offline_only >= works) return "offline_only";
-  return "works";
+  return controls * 2 >= works ? "works_controls" : "works";
 }
 
 /** A count of answers split the console's way: `works` leaves out the answers "it works, but not the controls", counted in `works_controls`. */
@@ -29,8 +30,7 @@ const classOf = answerKindOf;
 /**
  * How many games work, work offline only or do not work, at the end of each of [days]: every player counts once per game with the last answer they had given by then, and a
  * game counts as what most of its answers say. [lines] are the lines of the history (appId, voter, verdict, updated, fixed, issues), oldest first. A game nobody had answered yet is not counted.
- * `works_controls` is not a fourth kind of game: it is how many of the games counted as working that day have at least one player whose last answer is "it works, but not
- * the controls": always a part of `works`, never more.
+ * `works_controls` is a status of its own: the games that work where at least half of the answers that say so have the controls wrong. The four counts add up to the games counted.
  */
 export function evolutionOf(lines, days) {
   const ordered = [...lines].sort((a, b) => (a.updated < b.updated ? -1 : a.updated > b.updated ? 1 : 0));
@@ -53,9 +53,7 @@ export function evolutionOf(lines, days) {
     const total = { day, works: 0, offline_only: 0, fails: 0, works_controls: 0 };
     for (const game of games.values()) {
       if (splitTotal(game) === 0) continue;
-      const kind = majorityOf(game);
-      total[kind]++;
-      if (kind === "works" && game.works_controls > 0) total.works_controls++;
+      total[majorityOf(game)]++;
     }
     return total;
   });
@@ -143,7 +141,7 @@ export function topGamesOf(latest, n = 8) {
 
 /**
  * Per device (by [nameOf], which turns a row into the name the console shows): its kind, the number of different games that work, work offline only or do not work, and the answers.
- * Biggest first. `works_controls` is not a fourth kind of game: it is how many of the games working there have at least one last answer "it works, but not the controls" on the device.
+ * Biggest first. `works_controls` is a status of its own, as for the days: the four counts add up to the games with an answer on the device.
  */
 export function devicesOf(latest, nameOf) {
   const per = new Map();
@@ -162,9 +160,7 @@ export function devicesOf(latest, nameOf) {
     const count = { works: 0, offline_only: 0, fails: 0, works_controls: 0 };
     for (const game of device.games.values()) {
       if (splitTotal(game) === 0) continue;
-      const kind = majorityOf(game);
-      count[kind]++;
-      if (kind === "works" && game.works_controls > 0) count.works_controls++;
+      count[majorityOf(game)]++;
     }
     // The kind of device ("quest", "pico"...) the answers of this name mostly come from: what the console groups the devices by.
     const kind = [...device.kinds].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? null;

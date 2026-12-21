@@ -1539,8 +1539,7 @@ describe("the players", () => {
         const c = game.devices?.[kind];
         if (!c || c.works + c.offlineOnly + c.fails === 0) continue;
         const majority = c.fails >= c.works && c.fails >= c.offlineOnly ? "fails" : c.offlineOnly >= c.works ? "offline_only" : "works";
-        tally[majority]++;
-        if (majority === "works" && c.worksControls > 0) tally.works_controls++;
+        tally[majority === "works" && (c.worksControls ?? 0) * 2 >= c.works ? "works_controls" : majority]++;
       }
       return tally;
     };
@@ -1553,8 +1552,7 @@ describe("the players", () => {
     const everything = { works: 0, offline_only: 0, fails: 0, works_controls: 0 };
     for (const game of games) {
       const kind = game.fails >= game.works && game.fails >= game.offlineOnly ? "fails" : game.offlineOnly >= game.works ? "offline_only" : "works";
-      everything[kind]++;
-      if (kind === "works" && game.worksControls > 0) everything.works_controls++;
+      everything[kind === "works" && (game.worksControls ?? 0) * 2 >= game.works ? "works_controls" : kind]++;
     }
     assert.equal(everything.works_controls, 1);
     const { day: lastDay, ...all } = data.evolution.at(-1);

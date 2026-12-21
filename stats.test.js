@@ -114,7 +114,7 @@ describe("the numbers of the home", () => {
   describe("an answer \"it works, but not the controls\"", () => {
     const controls = { issues: "no_controls,controls_button" };
 
-    it("counts it apart in the evolution, without making a game of it", () => {
+    it("counts it as a status of its own in the evolution", () => {
       const found = evolutionOf([
         line(5, "a", "works", "2026-11-01", controls),
         line(5, "b", "works", "2026-11-01"),
@@ -124,13 +124,14 @@ describe("the numbers of the home", () => {
         line(5, "a", "works", "2026-11-02", { ...controls, fixed: "2026-11-03" }), // marked as fixed: it works
       ], ["2026-11-01", "2026-11-02"]);
       assert.deepEqual(found, [
-        { day: "2026-11-01", works: 2, offline_only: 0, fails: 1, works_controls: 2 },
+        { day: "2026-11-01", works: 0, offline_only: 0, fails: 1, works_controls: 2 },
         { day: "2026-11-02", works: 2, offline_only: 0, fails: 1, works_controls: 0 },
       ]);
-      // A game whose answers all say the controls do not work still counts as a game that works; a tie with "does not work" stays the careful answer, and the game is still told.
-      assert.deepEqual(evolutionOf([line(5, "a", "works", "2026-11-01", controls), line(5, "b", "works", "2026-11-01", controls)], ["2026-11-01"]), [{ day: "2026-11-01", works: 1, offline_only: 0, fails: 0, works_controls: 1 }]);
+      // A game whose answers all say the controls do not work counts as "works, controls problem"; a tie with "does not work" stays the careful answer, and the game is still told.
+      assert.deepEqual(evolutionOf([line(5, "a", "works", "2026-11-01", controls), line(5, "b", "works", "2026-11-01", controls)], ["2026-11-01"]), [{ day: "2026-11-01", works: 0, offline_only: 0, fails: 0, works_controls: 1 }]);
       assert.deepEqual(evolutionOf([line(5, "a", "works", "2026-11-01", controls), line(5, "b", "fails", "2026-11-01")], ["2026-11-01"]), [{ day: "2026-11-01", works: 0, offline_only: 0, fails: 1, works_controls: 0 }]);
-      assert.equal(majorityOf({ works: 0, works_controls: 2, offline_only: 1, fails: 1 }), "works");
+      assert.equal(majorityOf({ works: 0, works_controls: 2, offline_only: 1, fails: 1 }), "works_controls");
+      assert.equal(majorityOf({ works: 4, works_controls: 1, offline_only: 1, fails: 1 }), "works");
     });
 
     it("splits it from the games of a player and from the answers of a game", () => {
@@ -143,7 +144,7 @@ describe("the numbers of the home", () => {
 
     it("tells, per device, how many of its games have one", () => {
       const latest = [line(5, "a", "works", null, controls), line(5, "b", "works", null), line(6, "a", "fails", null), line(6, "b", "works", null, controls), line(6, "c", "fails", null)].map((row) => ({ ...row, device: "quest" }));
-      assert.deepEqual(devicesOf(latest, () => "Q"), [{ name: "Q", kind: "quest", answers: 5, works: 1, offline_only: 0, fails: 1, works_controls: 1 }]);
+      assert.deepEqual(devicesOf(latest, () => "Q"), [{ name: "Q", kind: "quest", answers: 5, works: 0, offline_only: 0, fails: 1, works_controls: 1 }]);
     });
 
     it("names it in the table of the launch arguments, for the answer that counts", () => {

@@ -74,7 +74,8 @@ function loadWaiting() {
 function majority(c?: any) {
   if (c.fails >= c.works && c.fails >= c.offline_only) return "fails";
   if (c.offline_only >= c.works) return "offline_only";
-  return "works";
+  // `works` here counts every answer that says it works: "controls" is a status of its own when at least half of them have the controls wrong.
+  return (c.works_controls || 0) * 2 >= c.works ? "works_controls" : "works";
 }
 
 /** The address says the set and what is open (/console/prod/1125240, /console/test/reports): a refresh, a copied link or a bookmark comes back to the same place. */
@@ -221,11 +222,11 @@ function drawGames() {
     if (state.deal === "free") { var fr = state.prices[g.appid]; if (!fr || fr[0] !== 0 || g.type === "demo") return false; } else if (state.deal !== "all") { var pr = state.prices[g.appid]; if (!pr || !(pr[1] > pr[0]) || (state.deal === "best" && !state.lowest[g.appid])) return false; }
     if (state.kind !== "all" && (g.extra || g.vr !== (state.kind === "vr"))) return false;
     // The status a game shows (the colour of its badge, for the chosen device): only the games whose status is ticked, none that has no vote. Only the last answer of each player counts, since a
-    // player's earlier answers are no longer in the totals. "Controls" is not a status of the game as a whole: it picks the games where at least one player's last answer is "works, but not the controls".
+    // player's earlier answers are no longer in the totals. "Works, controls problem" is a status of its own: the games that work where at least half of the answers have the controls wrong.
     var ticked = Object.keys(state.statuses).filter(function (k?: any) { return state.statuses[k]; });
     if (ticked.length) {
       var own = deviceCounts(state.counts[g.appid]);
-      if (!own || !ticked.some(function (k?: any) { return k === "works_controls" ? own.works_controls > 0 : k === majority(own); })) return false;
+      if (!own || !ticked.some(function (k?: any) { return k === majority(own); })) return false;
     }
     return !q || g.name.toLowerCase().indexOf(q) !== -1 || String(g.appid) === q;
   });
