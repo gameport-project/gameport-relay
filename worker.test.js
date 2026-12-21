@@ -1180,6 +1180,20 @@ describe("the model and the codename of a device", () => {
     assert.equal(db.prepare("SELECT codename FROM votes WHERE model = 'Quest 3'").get().codename, "eureka");
   });
 
+  it("counts, for each model, the players who say it works but not the controls (inside its works)", async () => {
+    const db = new DatabaseSync(":memory:");
+    db.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
+    const env = { DB: d1(db), VOTER_SALT: "salt" };
+    const vote = (voter, extra) => worker.fetch(post(goodMessage({ voter, ...extra })), env);
+    await vote(VOTER, { verdict: "works", device: "quest", model: "Quest 3", codename: "eureka", issues: ["no_controls"] });
+    await vote(OTHER, { verdict: "works", device: "quest", model: "Quest 3", codename: "eureka" });
+    await vote("1".repeat(32), { verdict: "works", device: "pico", model: "A8110", codename: "phoenix" });
+    const [game] = await summaryOf(env);
+    assert.equal(game.devices.quest.models["Quest 3"].works, 2);
+    assert.equal(game.devices.quest.models["Quest 3"].worksControls, 1);
+    assert.equal("worksControls" in game.devices.pico.models.A8110, false);
+  });
+
   it("lists the reports of a game, one line for each model, answer and version of GamePort, with how many players said it", async () => {
     const db = new DatabaseSync(":memory:");
     db.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));

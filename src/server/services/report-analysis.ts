@@ -215,7 +215,6 @@ export function analyzeReport(files, context: Context = {}) {
     const evidence = [];
     const used = lineOf(/controllers, used during the run.*/, dg);
     if (used && used.includes("no control was used")) evidence.push(used.slice(0, 140));
-    if (!dg.includes("no_table_of_this_device") && dg.includes("nothing to translate")) evidence.push("the game has no binding for this device and none to translate");
     if (/presented=auto, applied=not reported/.test(dg)) evidence.push("the layer did not report the profile it chose");
     if (evidence.length) out.push(finding("NO_CONTROLS_EVIDENCE", "medium", evidence, "controller-tables.txt and the mapping", "cause", false));
   }

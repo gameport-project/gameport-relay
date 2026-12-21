@@ -6,7 +6,7 @@ import { modelCodenames } from "../db/answers-write.ts";
 import { reply } from "./reply.ts";
 import { vote } from "./vote.ts";
 import { readTurns } from "./game-reports.ts";
-import { recentFrom, trendOf } from "../services/trend.ts";
+import { recentFrom, staleOf, trendOf } from "../services/trend.ts";
 
 /** How many lines of reports (model, answer, version of GamePort) the summary gives for one game. */
 export const REPORT_LINES = 24;
@@ -82,6 +82,16 @@ export async function summary(env, table) {
   } catch {
     // No model column yet.
   }
+  // How many of the players of each model said it works but not the controls (counted in "works" above, as for the kind of device). Nothing to count before the migrations of the issues and the models.
+  try {
+    const controlModels = (await env.DB.prepare(`SELECT appId, device, model, COUNT(*) AS n FROM (SELECT app_id AS appId, device, ${COUNTED_MODEL} AS model, verdict, fixed, issues FROM ${table} WHERE model IS NOT NULL AND model <> '') WHERE verdict = 'works' AND fixed IS NULL AND (',' || issues || ',') LIKE '%,no_controls,%' GROUP BY appId, device, model`).all()).results;
+    for (const row of controlModels) {
+      const counted = byGame.get(row.appId)?.devices?.[row.device]?.models?.[row.model];
+      if (counted) counted.worksControls = row.n;
+    }
+  } catch {
+    // No issues or model column yet.
+  }
   // How steadily each model ran the game, for the players who sent their numbers: for each frame rate the screens asked for, how many players and the middle player's share of the
   // seconds that held it. A frame rate shows only from MIN_PERF_PLAYERS of them. Nothing to read before migration 0020.
   try {
@@ -131,8 +141,10 @@ export async function summary(env, table) {
     for (const [key, list] of byKind) {
       const [appId, device] = key.split("\u0000");
       const trend = trendOf(list, since);
-      const kind = byGame.get(Number(appId))?.devices[device];
+      const kind = byGame.get(Number(appId))?.devices?.[device];
       if (trend && kind) kind.trend = trend;
+      const stale = staleOf(list, since);
+      if (stale && kind) kind.stale = stale;
     }
   } catch {
     // No such column yet.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { recentFrom, trendOf } from "./src/server/services/trend.ts";
+import { recentFrom, staleOf, trendOf } from "./src/server/services/trend.ts";
 
 const a = (verdict, version, n = 1) => Array.from({ length: n }, () => ({ verdict, version }));
 
@@ -30,5 +30,18 @@ describe("whether a game works better or worse lately", () => {
   it("leaves out an answer whose version is not one", () => {
     const answers = [...a("fails", "admin", 9), ...a("fails", "0.9.4", 3), ...a("works", "0.11.0", 3)];
     assert.deepEqual(trendOf(answers, "0.10.0"), { dir: "up", since: "0.10.0", recent: 3, older: 3 });
+  });
+});
+
+describe("whether the answers saying it does not work look out of date", () => {
+  it("says so when most of them come from older versions", () => {
+    const answers = [...a("fails", "0.9.4", 7), ...a("fails", "0.11.0", 2), ...a("works", "0.11.0", 3)];
+    assert.deepEqual(staleOf(answers, "0.10.0"), { old: 7, total: 9, since: "0.10.0" });
+  });
+
+  it("says nothing with few of them, mostly recent ones, or no known start", () => {
+    assert.equal(staleOf(a("fails", "0.9.4", 2), "0.10.0"), null);
+    assert.equal(staleOf([...a("fails", "0.9.4", 3), ...a("fails", "0.11.0", 5)], "0.10.0"), null);
+    assert.equal(staleOf(a("fails", "0.9.4", 5), null), null);
   });
 });

@@ -40,3 +40,20 @@ export function trendOf(answers, since) {
   if (Math.abs(shift) < MIN_TREND_SHIFT) return null;
   return { dir: shift > 0 ? "up" : "down", since, recent: recent.length, older: older.length };
 }
+
+/** How many "does not work" answers are needed before saying they may be out of date. */
+export const MIN_STALE_FAILS = 3;
+/** The share of "does not work" answers given on versions older than [since] from which they are said to look out of date. */
+export const STALE_SHARE = 0.6;
+
+/**
+ * Whether the "does not work" answers of one kind of device mostly come from versions older than [since] (7 of 9, for instance): then they look out of date. Returns
+ * `{old: n, total: n, since}` or null. Only answers whose version is one are counted.
+ */
+export function staleOf(answers, since) {
+  if (!since) return null;
+  const fails = answers.filter((a) => a.verdict === "fails" && parseVersion(a.version));
+  const old = fails.filter((a) => compareVersions(a.version, since) < 0).length;
+  if (fails.length < MIN_STALE_FAILS || old / fails.length < STALE_SHARE) return null;
+  return { old, total: fails.length, since };
+}
