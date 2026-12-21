@@ -13,11 +13,11 @@ html.private .pii { color:transparent !important; -webkit-text-fill-color:transp
 .home-grid > * { min-width:0; } .gcard { min-width:0; }
 .rank td.split { text-align:left; }
 .new-list { margin:8px 0 0; padding:0; list-style:none; font-size:14px; } .new-list li { margin:5px 0; }
-.bar-track { fill:rgba(255,255,255,.07); } .bar-fill.bar-accent { fill:url(#g-accent); } .dot-works { background:var(--answer-works); } .dot-offline_only { background:var(--answer-offline); } .dot-fails { background:var(--answer-fails); } .evo { width:100%; height:auto; display:block; } .ver-only { grid-template-columns:110px 1fr 44px 150px; }
+.bar-track { fill:rgba(255,255,255,.07); } .bar-fill.bar-accent { fill:url(#g-accent); } .dot-works { background:var(--answer-works); } .dot-works_controls { background:var(--answer-works-controls); } .dot-offline_only { background:var(--answer-offline); } .dot-fails { background:var(--answer-fails); } .evo { width:100%; height:auto; display:block; } .ver-only { grid-template-columns:110px 1fr 44px 150px; }
 #g-works stop:first-child { stop-color:color-mix(in srgb,var(--answer-works),white 20%); } #g-works stop:last-child { stop-color:color-mix(in srgb,var(--answer-works),black 15%); }
 #g-offline stop:first-child { stop-color:color-mix(in srgb,var(--answer-offline),white 20%); } #g-offline stop:last-child { stop-color:color-mix(in srgb,var(--answer-offline),black 15%); }
 #g-fails stop:first-child { stop-color:color-mix(in srgb,var(--answer-fails),white 20%); } #g-fails stop:last-child { stop-color:color-mix(in srgb,var(--answer-fails),black 15%); }
-.bar-fill.bar-works, .seg-works { fill:url(#g-works); } .bar-fill.bar-offline_only, .seg-offline_only { fill:url(#g-offline); } .bar-fill.bar-fails, .seg-fails { fill:url(#g-fails); }
+.bar-fill.bar-works, .seg-works { fill:url(#g-works); } .bar-fill.bar-works_controls, rect.seg-works_controls { fill:var(--answer-works-controls); } .bar-fill.bar-offline_only, .seg-offline_only { fill:url(#g-offline); } .bar-fill.bar-fails, .seg-fails { fill:url(#g-fails); }
 .bars-sum { margin:2px 0 14px; font-size:13px; }
 .vchart { margin:4px 0 4px; max-width:760px; }
 .vrow { display:grid; grid-template-columns:110px 1fr 60px 200px; gap:14px; align-items:center; margin:9px 0; font-size:14px; }

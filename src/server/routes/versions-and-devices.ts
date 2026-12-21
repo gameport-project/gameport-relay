@@ -13,7 +13,7 @@ import { player } from "./players.ts";
 /** The moves of the players between two versions of GamePort among the lines of the history that match [where]; none when the database has no history yet. */
 async function changesWhere(environment, where, binds, env) {
   try {
-    const lines = (await env.DB.prepare(`SELECT app_id AS appId, voter, verdict, app, game FROM ${HISTORY[TABLES[environment]]} WHERE ${where} ORDER BY app_id, voter, id LIMIT ${MAX_HISTORY_LINES}`).bind(...binds).all()).results;
+    const lines = (await env.DB.prepare(`SELECT app_id AS appId, voter, verdict, app, game, issues FROM ${HISTORY[TABLES[environment]]} WHERE ${where} ORDER BY app_id, voter, id LIMIT ${MAX_HISTORY_LINES}`).bind(...binds).all()).results;
     return changesOf(lines);
   } catch {
     return [];

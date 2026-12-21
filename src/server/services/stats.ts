@@ -1,13 +1,22 @@
 // The numbers of the console's home: pure functions on the lines of the history and on the last answers, so the rules are tried without a database. Days are written YYYY-MM-DD (UTC),
 // the way the relay stores them. Nothing here reads a name: a player is only a hash.
 import { changesOf } from "./changes.ts";
+import { answerKindOf } from "./issues.ts";
 
-/** The answer most answers of a game give, the more careful one when two are equal: the same rule as the console's badge of a game. */
+/**
+ * The answer most answers of a game give, the more careful one when two are equal: the same rule as the console's badge of a game. An answer "it works, but not the controls"
+ * (`works_controls`, when the count has it) is an answer that works: a game is never made "works_controls" as a whole.
+ */
 export function majorityOf(c) {
-  if (c.fails >= c.works && c.fails >= c.offline_only) return "fails";
-  if (c.offline_only >= c.works) return "offline_only";
+  const works = c.works + (c.works_controls ?? 0);
+  if (c.fails >= works && c.fails >= c.offline_only) return "fails";
+  if (c.offline_only >= works) return "offline_only";
   return "works";
 }
+
+/** A count of answers split the console's way: `works` leaves out the answers "it works, but not the controls", counted in `works_controls`. */
+const emptySplit = () => ({ works: 0, works_controls: 0, offline_only: 0, fails: 0 });
+const splitTotal = (c) => c.works + c.works_controls + c.offline_only + c.fails;
 
 /** The [count] days that end on [today], oldest first. */
 export function daysEndingOn(today, count) {
@@ -15,11 +24,13 @@ export function daysEndingOn(today, count) {
   return Array.from({ length: count }, (_, i) => new Date(end - (count - 1 - i) * 86_400_000).toISOString().slice(0, 10));
 }
 
-const classOf = (line) => (line.fixed ? "works" : line.verdict);
+const classOf = answerKindOf;
 
 /**
  * How many games work, work offline only or do not work, at the end of each of [days]: every player counts once per game with the last answer they had given by then, and a
- * game counts as what most of its answers say. [lines] are the lines of the history (appId, voter, verdict, updated, fixed), oldest first. A game nobody had answered yet is not counted.
+ * game counts as what most of its answers say. [lines] are the lines of the history (appId, voter, verdict, updated, fixed, issues), oldest first. A game nobody had answered yet is not counted.
+ * `works_controls` is not a fourth kind of game: it is how many of the games counted as working that day have at least one player whose last answer is "it works, but not
+ * the controls": always a part of `works`, never more.
  */
 export function evolutionOf(lines, days) {
   const ordered = [...lines].sort((a, b) => (a.updated < b.updated ? -1 : a.updated > b.updated ? 1 : 0));
@@ -30,7 +41,7 @@ export function evolutionOf(lines, days) {
     while (next < ordered.length && ordered[next].updated <= day) {
       const line = ordered[next++];
       const key = `${line.appId}\u0000${line.voter}`;
-      const game = games.get(line.appId) ?? { works: 0, offline_only: 0, fails: 0 };
+      const game = games.get(line.appId) ?? emptySplit();
       games.set(line.appId, game);
       const before = last.get(key);
       if (before) game[before]--;
@@ -39,8 +50,13 @@ export function evolutionOf(lines, days) {
       last.set(key, now);
       game[now]++;
     }
-    const total = { day, works: 0, offline_only: 0, fails: 0 };
-    for (const game of games.values()) if (game.works + game.offline_only + game.fails > 0) total[majorityOf(game)]++;
+    const total = { day, works: 0, offline_only: 0, fails: 0, works_controls: 0 };
+    for (const game of games.values()) {
+      if (splitTotal(game) === 0) continue;
+      const kind = majorityOf(game);
+      total[kind]++;
+      if (kind === "works" && game.works_controls > 0) total.works_controls++;
+    }
     return total;
   });
 }
@@ -61,8 +77,9 @@ export function dailyOf(lines, reports, days) {
 }
 
 /**
- * The players who answered the most different games, with how many answers and reports each, and how their games split: at most [n], the one with more answers first when games are
- * equal. [latest] are the last answers (appId, voter, verdict, fixed): each is one game of the player.
+ * The players who answered the most different games, with how many answers and reports each, and how their games split (`works` without the answers "it works, but not the
+ * controls", counted in `works_controls`): at most [n], the one with more answers first when games are equal. [latest] are the last answers (appId, voter, verdict, fixed, issues): each
+ * is one game of the player.
  */
 export function topPlayersOf(latest, lines, reportVoters, n = 8, nameOf: (row: any) => string | null = () => null) {
   // An answer given when the app did not yet say the model only knows the kind of device ("pico"): when the same player gave a named model of that kind on another game, and only one,
@@ -78,7 +95,7 @@ export function topPlayersOf(latest, lines, reportVoters, n = 8, nameOf: (row: a
   const split = new Map();
   const used = new Map();
   for (const row of latest) {
-    const mine = split.get(row.voter) ?? { works: 0, offline_only: 0, fails: 0 };
+    const mine = split.get(row.voter) ?? emptySplit();
     split.set(row.voter, mine);
     let name = nameOf(row);
     if (name && name === row.device) {
@@ -98,31 +115,36 @@ export function topPlayersOf(latest, lines, reportVoters, n = 8, nameOf: (row: a
   for (const line of lines) answers.set(line.voter, (answers.get(line.voter) ?? 0) + 1);
   const reports = new Map();
   for (const voter of reportVoters) reports.set(voter, (reports.get(voter) ?? 0) + 1);
-  return [...split].map(([voter, mine]) => ({ voter, games: mine.works + mine.offline_only + mine.fails, ...mine, devices: [...(used.get(voter) ?? [])].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([name]) => name), answers: answers.get(voter) ?? 0, reports: reports.get(voter) ?? 0 }))
+  return [...split].map(([voter, mine]) => ({ voter, games: splitTotal(mine), ...mine, devices: [...(used.get(voter) ?? [])].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([name]) => name), answers: answers.get(voter) ?? 0, reports: reports.get(voter) ?? 0 }))
     .sort((a, b) => b.games - a.games || b.answers - a.answers || (a.voter < b.voter ? -1 : 1)).slice(0, n);
 }
 
 /**
- * The games that work best (the most "it works" answers) and the games that fail the most (the most "does not work"; only those that have one): at most [n] each. [latest] are the
- * last answers (appId, verdict, fixed). Each game comes with its counts of answers that work, work offline only and do not work.
+ * The games that work best (the most answers that work, with or without the controls) and the games that fail the most (the most "does not work"; only those that have one): at
+ * most [n] each. [latest] are the last answers (appId, verdict, fixed, issues). Each game comes with its counts of answers that work (`works`, without the answers "it works, but not the
+ * controls", counted in `works_controls`), work offline only and do not work.
  */
 export function topGamesOf(latest, n = 8) {
   const per = new Map();
   for (const row of latest) {
-    const game = per.get(row.appId) ?? { appId: row.appId, answers: 0, works: 0, offline_only: 0, fails: 0 };
+    const game = per.get(row.appId) ?? { appId: row.appId, answers: 0, ...emptySplit() };
     per.set(row.appId, game);
     game.answers++;
     const kind = classOf(row);
     if (game[kind] !== undefined) game[kind]++;
   }
   const all = [...per.values()];
+  const working = (g) => g.works + g.works_controls;
   return {
-    working: all.filter((g) => g.works > 0).sort((a, b) => b.works - a.works || a.fails - b.fails || a.appId - b.appId).slice(0, n),
-    failing: all.filter((g) => g.fails > 0).sort((a, b) => b.fails - a.fails || a.works - b.works || a.appId - b.appId).slice(0, n),
+    working: all.filter((g) => working(g) > 0).sort((a, b) => working(b) - working(a) || a.fails - b.fails || a.appId - b.appId).slice(0, n),
+    failing: all.filter((g) => g.fails > 0).sort((a, b) => b.fails - a.fails || working(a) - working(b) || a.appId - b.appId).slice(0, n),
   };
 }
 
-/** Per device (by [nameOf], which turns a row into the name the console shows): its kind, the number of different games that work, work offline only or do not work, and the answers. Biggest first. */
+/**
+ * Per device (by [nameOf], which turns a row into the name the console shows): its kind, the number of different games that work, work offline only or do not work, and the answers.
+ * Biggest first. `works_controls` is not a fourth kind of game: it is how many of the games working there have at least one last answer "it works, but not the controls" on the device.
+ */
 export function devicesOf(latest, nameOf) {
   const per = new Map();
   for (const row of latest) {
@@ -131,13 +153,19 @@ export function devicesOf(latest, nameOf) {
     per.set(name, device);
     device.answers++;
     device.kinds.set(row.device, (device.kinds.get(row.device) ?? 0) + 1);
-    const game = device.games.get(row.appId) ?? { works: 0, offline_only: 0, fails: 0 };
+    const game = device.games.get(row.appId) ?? emptySplit();
     device.games.set(row.appId, game);
-    game[classOf(row)]++;
+    const kind = classOf(row);
+    if (game[kind] !== undefined) game[kind]++;
   }
   return [...per.values()].map((device) => {
-    const count = { works: 0, offline_only: 0, fails: 0 };
-    for (const game of device.games.values()) count[majorityOf(game)]++;
+    const count = { works: 0, offline_only: 0, fails: 0, works_controls: 0 };
+    for (const game of device.games.values()) {
+      if (splitTotal(game) === 0) continue;
+      const kind = majorityOf(game);
+      count[kind]++;
+      if (kind === "works" && game.works_controls > 0) count.works_controls++;
+    }
     // The kind of device ("quest", "pico"...) the answers of this name mostly come from: what the console groups the devices by.
     const kind = [...device.kinds].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? null;
     return { name: device.name, kind, answers: device.answers, ...count };

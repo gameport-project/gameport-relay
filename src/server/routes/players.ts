@@ -75,7 +75,7 @@ export async function playersList(url, env) {
       // No such table yet (migration 0022).
     }
   }
-  const latest = (await env.DB.prepare(`SELECT app_id AS appId, voter, verdict, device, model, codename, fixed FROM ${table}`).all()).results.filter((row) => names.has(row.voter));
+  const latest = (await env.DB.prepare(`SELECT app_id AS appId, voter, verdict, device, model, codename, fixed, issues FROM ${table}`).all()).results.filter((row) => names.has(row.voter));
   const countBy = async (query) => {
     const counts = new Map();
     try {

@@ -58,4 +58,13 @@ describe("the changes of the players between two versions", () => {
     assert.equal(stable(line(5, "a", "works", "0.9.6")), null);
     assert.equal("stable" in changesOf([line(5, "a", "fails", "0.9.4"), line(5, "a", "works", "0.9.5")])[0], false);
   });
+
+  it("names an answer \"it works, but not the controls\" without making a change of it", () => {
+    const controls = (appId, voter, app) => ({ ...line(appId, voter, "works", app), issues: "no_controls" });
+    assert.deepEqual(changesOf([line(5, "a", "works", "0.9.0"), controls(5, "a", "0.9.1")]), []);
+    const found = changesOf([controls(5, "a", "0.9.0"), line(5, "a", "fails", "0.9.1"), line(6, "b", "fails", "0.9.0"), controls(6, "b", "0.9.1-alpha.2"), controls(6, "b", "0.9.1")]);
+    assert.deepEqual(found.map((c) => [c.appId, c.was, c.now, c.kind, c.stable]), [[5, "works_controls", "fails", "regression", undefined], [6, "fails", "works_controls", "improvement", "works_controls"]]);
+    // A mark "fixed" put on a line later is not a move of the player.
+    assert.equal(changesOf([{ ...line(5, "a", "fails", "0.9.0"), fixed: "2026-11-02" }, line(5, "a", "works", "0.9.1")])[0].was, "fails");
+  });
 });

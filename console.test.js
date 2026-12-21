@@ -1487,7 +1487,7 @@ describe("the players", () => {
     assert.deepEqual(data.daily.at(-1), { day: today, answers: 4, newPlayers: 2, reports: 0 });
     assert.equal(data.evolution.length, 31);
     assert.equal(data.evolution.at(-1).works + data.evolution.at(-1).offline_only + data.evolution.at(-1).fails, 2);
-    assert.deepEqual(data.topPlayers[0], { voter: "aaaaaaaaaaaa", games: 2, works: 1, offline_only: 0, fails: 1, devices: ["Meta Quest 3"], answers: 3, reports: 0, label: "Mine" });
+    assert.deepEqual(data.topPlayers[0], { voter: "aaaaaaaaaaaa", games: 2, works: 1, works_controls: 0, offline_only: 0, fails: 1, devices: ["Meta Quest 3"], answers: 3, reports: 0, label: "Mine" });
     assert.deepEqual(Object.keys(data.evolutionByDevice).sort(), ["Meta Quest 3", "Pico Space Pro", "kind:quest"]);
     assert.equal(data.evolutionByDevice["Pico Space Pro"].length, 31);
     assert.deepEqual(data.adoption[14].map((v) => v.app), ["0.9.4", "0.9.0"]);
@@ -1519,23 +1519,28 @@ describe("the players", () => {
 
   it("counts the same games as the list on the left: the chart by kind of device ends on what the list's filters give", async () => {
     const today = new Date().toISOString().slice(0, 10);
-    const line = (appId, voter, verdict, device, extra = {}) => db.prepare("INSERT INTO vote_history (app_id, voter, verdict, app, device, offline, updated, fixed, model, codename) VALUES (?, ?, ?, '0.9.4', ?, ?, ?, ?, ?, ?)").run(appId, voter, verdict, device, extra.offline ? 1 : 0, today, extra.fixed ?? null, extra.model ?? null, extra.codename ?? null);
+    const line = (appId, voter, verdict, device, extra = {}) => db.prepare("INSERT INTO vote_history (app_id, voter, verdict, app, device, offline, updated, fixed, model, codename, issues) VALUES (?, ?, ?, '0.9.4', ?, ?, ?, ?, ?, ?, ?)").run(appId, voter, verdict, device, extra.offline ? 1 : 0, today, extra.fixed ?? null, extra.model ?? null, extra.codename ?? null, extra.issues ?? null);
     line(1, "aaaaaaaaaaaa", "works", "quest", { model: "Quest 3", codename: "eureka" });
     line(1, "bbbbbbbbbbbb", "works", "quest", { offline: true });
     line(2, "aaaaaaaaaaaa", "fails", "quest", { model: "Quest 3", codename: "eureka" });
-    line(2, "bbbbbbbbbbbb", "works", "quest");
+    line(2, "bbbbbbbbbbbb", "works", "quest", { issues: "no_controls" }); // it works, but not the controls
+    line(2, "dddddddddddd", "works", "quest");
     line(3, "aaaaaaaaaaaa", "fails", "quest", { fixed: today });
+    line(4, "bbbbbbbbbbbb", "works", "quest", { issues: "no_controls", fixed: today }); // marked as fixed: no longer a controls problem
     line(4, "aaaaaaaaaaaa", "offline_only", "quest");
     line(5, "aaaaaaaaaaaa", "fails", "pico");
     line(6, "cccccccccccc", "works", "pico");
-    // What the list on the left does: the counts of the public summary for the kind of device, then the answer most of them give (a tie goes to the more careful one).
+    // What the list on the left does: the counts of the public summary for the kind of device, then the answer most of them give (a tie goes to the more careful one). Its filter
+    // "Controls" picks the games where at least one answer is "it works, but not the controls": the chart's works_controls, among the games that work.
     const games = await summary("/summary");
     const left = (kind) => {
-      const tally = { works: 0, offline_only: 0, fails: 0 };
+      const tally = { works: 0, offline_only: 0, fails: 0, works_controls: 0 };
       for (const game of games) {
         const c = game.devices?.[kind];
         if (!c || c.works + c.offlineOnly + c.fails === 0) continue;
-        tally[c.fails >= c.works && c.fails >= c.offlineOnly ? "fails" : c.offlineOnly >= c.works ? "offline_only" : "works"]++;
+        const majority = c.fails >= c.works && c.fails >= c.offlineOnly ? "fails" : c.offlineOnly >= c.works ? "offline_only" : "works";
+        tally[majority]++;
+        if (majority === "works" && c.worksControls > 0) tally.works_controls++;
       }
       return tally;
     };
@@ -1545,8 +1550,13 @@ describe("the players", () => {
       assert.deepEqual(chart, left(kind), kind);
     }
     // All devices: the list's own counts for each game.
-    const everything = { works: 0, offline_only: 0, fails: 0 };
-    for (const game of games) everything[game.fails >= game.works && game.fails >= game.offlineOnly ? "fails" : game.offlineOnly >= game.works ? "offline_only" : "works"]++;
+    const everything = { works: 0, offline_only: 0, fails: 0, works_controls: 0 };
+    for (const game of games) {
+      const kind = game.fails >= game.works && game.fails >= game.offlineOnly ? "fails" : game.offlineOnly >= game.works ? "offline_only" : "works";
+      everything[kind]++;
+      if (kind === "works" && game.worksControls > 0) everything.works_controls++;
+    }
+    assert.equal(everything.works_controls, 1);
     const { day: lastDay, ...all } = data.evolution.at(-1);
     assert.deepEqual(all, everything, "all devices");
   });

@@ -39,23 +39,26 @@ function launchPill(launch?: any) {
   return launch ? el("span", { class: "pill launch", text: launchText(launch.args), title: LAUNCH_SOURCES[launch.source] || "" }) : document.createTextNode("");
 }
 
-/** The answers of the open game by the arguments they were given with, for the device picked: how many work, work offline only and do not work. Nothing when no answer ever said its arguments. */
+/**
+ * The answers of the open game by the arguments they were given with, for the device picked: how many work, work but not the controls (a player's current answer only: the older lines
+ * of the arguments do not say it), work offline only and do not work. Nothing when no answer ever said its arguments.
+ */
 function launchCard(entries?: any) {
   var rows = {};
   (entries || []).forEach(function (e?: any) {
     if (state.device !== "all" && e.device !== state.device) return;
     var key = JSON.stringify(e.args);
-    var row = rows[key] || (rows[key] = { args: e.args, works: 0, offline_only: 0, fails: 0 });
-    row[e.verdict]++;
+    var row = rows[key] || (rows[key] = { args: e.args, works: 0, works_controls: 0, offline_only: 0, fails: 0 });
+    if (row[e.verdict] !== undefined) row[e.verdict]++;
   });
-  var total = function (r?: any) { return r.works + r.offline_only + r.fails; };
+  var total = function (r?: any) { return r.works + r.works_controls + r.offline_only + r.fails; };
     // @ts-ignore two booleans are subtracted to put the line without arguments last
   var list = Object.keys(rows).map(function (k?: any) { return rows[k]; }).sort(function (a?: any, b?: any) { return (a.args === null) - (b.args === null) || total(b) - total(a); });
   if (!list.some(function (r?: any) { return r.args !== null; })) return document.createTextNode("");
-  var table = el("table", {}, [el("thead", {}, [el("tr", {}, ["Arguments", "Works", "Offline only", "Does not work"].map(function (h?: any) { return el("th", { text: h }); }))])]);
+  var table = el("table", {}, [el("thead", {}, [el("tr", {}, ["Arguments", "Works", L("Controls problem", "Souci de commandes"), "Offline only", "Does not work"].map(function (h?: any) { return el("th", { text: h }); }))])]);
   var body = el("tbody");
   list.forEach(function (r?: any) {
-    body.appendChild(el("tr", {}, [el("td", {}, [el("span", { class: "pill launch", text: launchText(r.args) })])].concat(["works", "offline_only", "fails"].map(function (verdict?: any) {
+    body.appendChild(el("tr", {}, [el("td", {}, [el("span", { class: "pill launch", text: launchText(r.args) })])].concat(["works", "works_controls", "offline_only", "fails"].map(function (verdict?: any) {
       return el("td", {}, [el("span", { class: "count" + (r[verdict] ? "" : " zero") }, [el("span", { class: "dot d-" + verdict }), document.createTextNode(String(r[verdict]))])]);
     }))));
   });

@@ -53,14 +53,14 @@ export async function home(url, env) {
   const today = new Date().toISOString().slice(0, 10);
   const days = daysEndingOn(today, 62);
   // The day a line began is `first_day`; a database that has not had migration 0023 has none, and `updated` (moved forward by a renewed answer) stands in.
-  const readLines = (day) => env.DB.prepare(`SELECT app_id AS appId, voter, verdict, app, game, device, model, codename, ${day} AS updated, fixed FROM ${history} ORDER BY id LIMIT ${MAX_HISTORY_LINES}`).all();
+  const readLines = (day) => env.DB.prepare(`SELECT app_id AS appId, voter, verdict, app, game, device, model, codename, ${day} AS updated, fixed, issues FROM ${history} ORDER BY id LIMIT ${MAX_HISTORY_LINES}`).all();
   let lines;
   try {
     lines = (await readLines("COALESCE(first_day, updated)")).results;
   } catch {
     lines = (await readLines("updated")).results;
   }
-  const latest = (await env.DB.prepare(`SELECT app_id AS appId, voter, verdict, device, model, codename, fixed FROM ${table}`).all()).results;
+  const latest = (await env.DB.prepare(`SELECT app_id AS appId, voter, verdict, device, model, codename, fixed, issues FROM ${table}`).all()).results;
   let reports = [];
   let waiting = 0;
   try {

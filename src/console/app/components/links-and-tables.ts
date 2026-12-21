@@ -318,7 +318,8 @@ function reportIcon(state?: any) {
 
 /** The mark of an answer set as fixed by the developer: a wrench on the answer, what it was and since when in its tooltip, so that no sentence widens the column. */
 function fixedMark(v?: any) {
-  var was = { works: ["it worked", "ça marchait"], offline_only: ["offline only", "hors ligne seulement"], fails: ["it did not work", "ça ne marchait pas"] }[v.verdict] || [v.verdict, v.verdict];
+  var before = answerKind({ verdict: v.verdict, issues: v.issues });
+  var was = { works: ["it worked", "ça marchait"], works_controls: ["it worked, but not the controls", "ça marchait, mais pas les contrôles"], offline_only: ["offline only", "hors ligne seulement"], fails: ["it did not work", "ça ne marchait pas"] }[before] || [v.verdict, v.verdict];
   var text = L("Fixed on " + formatDay(v.fixed) + ", before: " + was[0], "Corrigé le " + formatDay(v.fixed) + ", avant : " + was[1]);
   return el("span", { class: "fixed-mark", tabindex: "0", "data-tip": text, "aria-label": text, text: "\ud83d\udd27" });
 }
@@ -389,12 +390,17 @@ function svgNode(tag?: any, attrs?: any) {
   return node;
 }
 
-/** The three answers as three bars in the colours of the answers, each with its count and its share; each bar is a button: [onPick] is called with the answer it stands for (or null for the same one again). */
+/**
+ * The answers as bars in the colours of the answers, each with its count and its share; each bar is a button: [onPick] is called with the answer it stands for (or null for the same
+ * one again). "It works, but not the controls" has its purple bar when the count has the key `works_controls` (`works` then leaves those answers out).
+ */
 function answerBars(count?: any, picked?: any, onPick?: any) {
-  var total = count.works + count.offline_only + count.fails;
+  var total = count.works + (count.works_controls || 0) + count.offline_only + count.fails;
   var box = el("div", { class: "bars" });
-  [["works", "Works"], ["offline_only", "Works offline only"], ["fails", "Does not work"]].forEach(function (row?: any) {
-    var n = count[row[0]];
+  var rows = [["works", "Works"], ["offline_only", "Works offline only"], ["fails", "Does not work"]];
+  if (count.works_controls !== undefined) rows.splice(1, 0, ["works_controls", "Works, with a controls problem"]);
+  rows.forEach(function (row?: any) {
+    var n = count[row[0]] || 0;
     var share = total ? (n * 100) / total : 0;
     var svg = svgNode("svg", { class: "bar", viewBox: "0 0 100 12", preserveAspectRatio: "none", role: "img", "aria-hidden": "true" });
     svg.appendChild(svgNode("rect", { x: "0", y: "0", width: "100", height: "12", rx: "3", class: "bar-track" }));

@@ -13,23 +13,28 @@ function byVersion(a?: any, b?: any) {
 var THIN_VERSION = 5;
 var TREND_POINTS = 10;
 
-/** One line per version of GamePort, oldest first: the three answers as one bar, the number of answers, and whether the share that does not work went up or down since the version before. A version with few answers is dimmed and not compared. */
+/**
+ * One line per version of GamePort, oldest first: the answers as one bar ("it works, but not the controls" apart, in purple), the number of answers, and whether the share that does not
+ * work went up or down since the version before. A version with few answers is dimmed and not compared.
+ */
 function versionChart(votes?: any) {
   var rows = {};
   votes.forEach(function (v?: any) {
-    var row = rows[v.app] || (rows[v.app] = { app: v.app, works: 0, offline_only: 0, fails: 0 });
-    row[v.fixed ? "works" : v.verdict]++;
+    var row = rows[v.app] || (rows[v.app] = { app: v.app, works: 0, works_controls: 0, offline_only: 0, fails: 0 });
+    var kind = answerKind(v);
+    if (row[kind] !== undefined) row[kind]++;
   });
   var list = Object.keys(rows).map(function (k?: any) { return rows[k]; }).sort(function (a?: any, b?: any) { return byVersion(a.app, b.app); });
   var box = el("div", { class: "vchart" });
   var before = null;
   list.forEach(function (row?: any) {
-    var total = row.works + row.offline_only + row.fails;
+    var total = row.works + row.works_controls + row.offline_only + row.fails;
+    if (!total) return;
     var thin = total < THIN_VERSION;
     var share = (row.fails * 100) / total;
-    var svg = svgNode("svg", { class: "bar", viewBox: "0 0 100 12", preserveAspectRatio: "none", role: "img", "aria-label": row.app + L(": " + row.works + " work, " + row.offline_only + " offline only, " + row.fails + " do not work", ": " + row.works + " marchent, " + row.offline_only + " hors ligne seulement, " + row.fails + " ne marchent pas") });
+    var svg = svgNode("svg", { class: "bar", viewBox: "0 0 100 12", preserveAspectRatio: "none", role: "img", "aria-label": row.app + L(": " + row.works + " work, " + row.works_controls + " work with a controls problem, " + row.offline_only + " offline only, " + row.fails + " do not work", ": " + row.works + " marchent, " + row.works_controls + " marchent avec un souci de commandes, " + row.offline_only + " hors ligne seulement, " + row.fails + " ne marchent pas") });
     var x = 0;
-    ["works", "offline_only", "fails"].forEach(function (key?: any) {
+    ["works", "works_controls", "offline_only", "fails"].forEach(function (key?: any) {
       if (!row[key]) return;
       var width = (row[key] * 100) / total;
       svg.appendChild(svgNode("rect", { x: String(x), y: "0", width: String(width), height: "12", class: "seg-" + key }));
@@ -49,7 +54,7 @@ function versionChart(votes?: any) {
   return box;
 }
 
-var WAS_NOW = { works: "Works", offline_only: "Offline only", fails: "Does not work" };
+var WAS_NOW = { works: "Works", works_controls: "Works, with a controls problem", offline_only: "Offline only", fails: "Does not work" };
 var GAME_NOTE = { same: "same game build", changed: "the game was updated too", unknown: "game build unknown" };
 
 /** The moves of the players from a version of GamePort to a newer one, grouped by pair of versions: how many got worse, how many got better, and the games. */
@@ -134,7 +139,7 @@ function changesGroup(panel?: any, title?: any, list?: any) {
     if (better.length) tags.appendChild(el("span", { class: "chg-tag better", text: "▲ " + better.length + L(" better", " mieux") }));
     var chips = el("div", { class: "chips" });
     worse.concat(better).forEach(function (c?: any) {
-      chips.appendChild(el("span", { class: "chg-chip " + (c.kind === "regression" ? "worse" : "better"), title: WAS_NOW[c.was] + " → " + WAS_NOW[c.now] + " (" + GAME_NOTE[c.game] + "), " + c.from + " → " + c.to }, [
+      chips.appendChild(el("span", { class: "chg-chip " + (c.kind === "regression" ? "worse" : "better"), title: W(WAS_NOW[c.was]) + " → " + W(WAS_NOW[c.now]) + " (" + GAME_NOTE[c.game] + "), " + c.from + " → " + c.to }, [
         el("span", { class: c.kind === "regression" ? "arrow-worse" : "arrow-better", text: c.kind === "regression" ? "▼" : "▲" }), gameLink(c.appId),
         c.game === "changed" ? el("small", { class: "muted", text: "game updated" }) : null,
       ]));
@@ -144,16 +149,19 @@ function changesGroup(panel?: any, title?: any, list?: any) {
   panel.appendChild(card(title + " (" + list.length + ")", rows));
 }
 
-/** The games of a page of a version or of a device, one line each: the answer most of their answers give, and how those answers split. [ids] are the apps, in the order to show. */
+/**
+ * The games of a page of a version or of a device, one line each: the answer most of their answers give, and how those answers split (`works` without the answers "it works, but not
+ * the controls", in their own purple column). [ids] are the apps, in the order to show.
+ */
 function gamesTable(ids?: any, perGame?: any, classOfGame?: any) {
-  var table = el("table", {}, [el("thead", {}, [el("tr", {}, ["Verdict", "Game", "Work", "Work offline only", "Do not work", "Answers"].map(function (h?: any) { return el("th", h === "Verdict" ? { text: h, class: "icon-cell" } : { text: h }); }))])]);
+  var table = el("table", {}, [el("thead", {}, [el("tr", {}, ["Verdict", "Game", "Work", L("Controls problem", "Souci de commandes"), "Work offline only", "Do not work", "Answers"].map(function (h?: any) { return el("th", h === "Verdict" ? { text: h, class: "icon-cell" } : { text: h }); }))])]);
   var body = el("tbody");
   ids.forEach(function (id?: any) {
     var c = perGame[id];
     body.appendChild(el("tr", { class: "v-" + classOfGame[id] }, [
       el("td", { class: "icon-cell" }, [answerPill({ verdict: classOfGame[id], offline: false })]), el("td", {}, [gameLink(Number(id))]),
-      el("td", { class: c.works ? "up" : "muted", text: String(c.works) }), el("td", { class: c.offline_only ? "" : "muted", text: String(c.offline_only) }), el("td", { class: c.fails ? "down" : "muted", text: String(c.fails) }),
-      el("td", { text: String(c.works + c.offline_only + c.fails) }),
+      el("td", { class: c.works ? "up" : "muted", text: String(c.works) }), el("td", { class: c.works_controls ? "t-works_controls" : "muted", text: String(c.works_controls || 0) }), el("td", { class: c.offline_only ? "" : "muted", text: String(c.offline_only) }), el("td", { class: c.fails ? "down" : "muted", text: String(c.fails) }),
+      el("td", { text: String(c.works + (c.works_controls || 0) + c.offline_only + c.fails) }),
     ]));
   });
   table.appendChild(body);

@@ -178,7 +178,7 @@ function row(v?: any) {
 }
 
 /** The answers of a player for the game, oldest first, as marks and versions of GamePort (✗ 0.8.2 → ✓ 0.9.0 → ✓ 0.9.3); opened, each one with its day. */
-var MARKS = { works: "✓", offline_only: "≈", fails: "✗" };
+var MARKS = { works: "✓", works_controls: "✓", offline_only: "≈", fails: "✗" };
 /**
  * The component of a transition: the marks of the answers in their colours (green for works, orange for offline only, red for does not work), each followed by the version of GamePort,
  * joined by arrows (✗ 0.9.1 → ✓ 0.9.4-alpha.13). [steps] are objects with a verdict and an app, oldest first; one step is just the answer and its version. The colour comes from a class:
@@ -208,7 +208,7 @@ function transitionMarks(steps?: any) {
 function testedLabel(group?: any) {
   if (group.steps.every(function (t?: any) { return t.app === group.release; })) return el("span", { text: group.release });
   return testedVersion(group.release, function () {
-    return group.steps.map(function (t?: any) { return [markedVersion(t.verdict, t.app === group.release ? group.release : t.app.slice(group.release.length + 1))]; });
+    return group.steps.map(function (t?: any) { return [markedVersion(answerKind(t), t.app === group.release ? group.release : t.app.slice(group.release.length + 1))]; });
   });
 }
 

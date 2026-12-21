@@ -1,6 +1,7 @@
 // The answers as they are read from the database, with what each was cast with.
 import { answerColumns, playerName, withContacts } from "./named.ts";
 import { deviceName as nameOf } from "../services/device_names.ts";
+import { answerKindOf } from "../services/issues.ts";
 import { CONTEXTS, LAUNCHES, UNKNOWN_LAUNCH, deviceName } from "../worker.ts";
 import { CONTACT_TABLES, LABEL_TABLES, MAX_GROUP_VOTES, MAX_HISTORY_LINES, SELECT, TABLES } from "../console/common.ts";
 import { player } from "../routes/players.ts";
@@ -79,7 +80,8 @@ export function launchAnswers(votes, lines) {
   const entries = new Map();
   const put = (voter, args, device, verdict) => entries.set(JSON.stringify([voter, args]), { args, device, verdict });
   for (const line of lines) put(line.voter, line.source === UNKNOWN_LAUNCH ? null : line.args, line.device, line.verdict);
-  for (const vote of votes) put(vote.voter, vote.launch?.args ?? null, vote.device, vote.fixed ? "works" : vote.verdict);
+  // A player's current answer says "works_controls" for "it works, but not the controls"; an older line of the launches carries no issues and stays as its verdict.
+  for (const vote of votes) put(vote.voter, vote.launch?.args ?? null, vote.device, answerKindOf(vote));
   return [...entries.values()];
 }
 

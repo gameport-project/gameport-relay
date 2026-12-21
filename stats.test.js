@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { adoptionOf, dailyOf, daysEndingOn, devicesOf, evolutionOf, majorityOf, recentChanges, topGamesOf, topPlayersOf, versionsOf } from "./src/server/services/stats.ts";
 import { compareVersions } from "./src/server/services/turns.ts";
+import { launchAnswers } from "./src/server/db/answers.ts";
 
 const line = (appId, voter, verdict, updated, extra = {}) => ({ appId, voter, verdict, updated, ...extra });
 
@@ -24,12 +25,12 @@ describe("the numbers of the home", () => {
       line(5, "a", "works", "2026-11-03"), // the same player changes their mind: the game moves
     ], days);
     assert.deepEqual(found, [
-      { day: "2026-11-01", works: 0, offline_only: 0, fails: 1 },
-      { day: "2026-11-02", works: 1, offline_only: 0, fails: 1 },
-      { day: "2026-11-03", works: 2, offline_only: 0, fails: 0 },
+      { day: "2026-11-01", works: 0, offline_only: 0, fails: 1, works_controls: 0 },
+      { day: "2026-11-02", works: 1, offline_only: 0, fails: 1, works_controls: 0 },
+      { day: "2026-11-03", works: 2, offline_only: 0, fails: 0, works_controls: 0 },
     ]);
     // A line marked as fixed counts as "works".
-    assert.deepEqual(evolutionOf([line(5, "a", "fails", "2026-11-01", { fixed: "2026-11-02" })], ["2026-11-01"]), [{ day: "2026-11-01", works: 1, offline_only: 0, fails: 0 }]);
+    assert.deepEqual(evolutionOf([line(5, "a", "fails", "2026-11-01", { fixed: "2026-11-02" })], ["2026-11-01"]), [{ day: "2026-11-01", works: 1, offline_only: 0, fails: 0, works_controls: 0 }]);
   });
 
   it("counts the answers, the new players and the reports of each day", () => {
@@ -48,8 +49,8 @@ describe("the numbers of the home", () => {
     ];
     const lines = [line(5, "a", "w", "d"), line(6, "a", "w", "d"), line(5, "b", "w", "d"), line(5, "b", "w", "d"), line(6, "b", "w", "d"), line(7, "c", "w", "d")];
     assert.deepEqual(topPlayersOf(latest, lines, ["b", "b", "a"], 2), [
-      { voter: "b", games: 2, works: 1, offline_only: 1, fails: 0, devices: [], answers: 3, reports: 2 },
-      { voter: "a", games: 2, works: 1, offline_only: 0, fails: 1, devices: [], answers: 2, reports: 1 },
+      { voter: "b", games: 2, works: 1, works_controls: 0, offline_only: 1, fails: 0, devices: [], answers: 3, reports: 2 },
+      { voter: "a", games: 2, works: 1, works_controls: 0, offline_only: 0, fails: 1, devices: [], answers: 2, reports: 1 },
     ]);
     // The devices a player answered on, the one with the most games first.
     const withDevices = topPlayersOf([{ appId: 5, voter: "a", verdict: "works", d: "Q" }, { appId: 6, voter: "a", verdict: "works", d: "P" }, { appId: 7, voter: "a", verdict: "works", d: "P" }], [], [], 8, (row) => row.d);
@@ -75,7 +76,7 @@ describe("the numbers of the home", () => {
 
   it("counts, for each device, the different games that work or do not", () => {
     const latest = [line(5, "a", "works", null, { d: "Q" }), line(5, "b", "fails", null, { d: "Q" }), line(5, "c", "fails", null, { d: "Q" }), line(6, "a", "works", null, { d: "Q" }), line(5, "z", "fails", null, { d: "P" })];
-    assert.deepEqual(devicesOf(latest.map((row) => ({ ...row, device: row.d === "Q" ? "quest" : "pico" })), (row) => row.d), [{ name: "Q", kind: "quest", answers: 4, works: 1, offline_only: 0, fails: 1 }, { name: "P", kind: "pico", answers: 1, works: 0, offline_only: 0, fails: 1 }]);
+    assert.deepEqual(devicesOf(latest.map((row) => ({ ...row, device: row.d === "Q" ? "quest" : "pico" })), (row) => row.d), [{ name: "Q", kind: "quest", answers: 4, works: 1, offline_only: 0, fails: 1, works_controls: 0 }, { name: "P", kind: "pico", answers: 1, works: 0, offline_only: 0, fails: 1, works_controls: 0 }]);
   });
 
   it("counts the players still seen by the version of their last answer", () => {
@@ -108,5 +109,47 @@ describe("the numbers of the home", () => {
     assert.deepEqual([oldest.app, oldest.eligible, oldest.moved], ["0.9.0", 0, 0]);
     assert.equal(oldest.medianDays, null);
     assert.deepEqual(adoptionOf([line(5, "a", "works", "2026-10-01", { app: "admin" })], compareVersions, "2026-09-01"), []);
+  });
+
+  describe("an answer \"it works, but not the controls\"", () => {
+    const controls = { issues: "no_controls,controls_button" };
+
+    it("counts it apart in the evolution, without making a game of it", () => {
+      const found = evolutionOf([
+        line(5, "a", "works", "2026-11-01", controls),
+        line(5, "b", "works", "2026-11-01"),
+        line(6, "a", "works", "2026-11-01", controls),
+        line(7, "a", "fails", "2026-11-01", controls), // a "does not work" that ticked the controls is no such answer
+        line(6, "a", "works", "2026-11-02"), // the controls were put right
+        line(5, "a", "works", "2026-11-02", { ...controls, fixed: "2026-11-03" }), // marked as fixed: it works
+      ], ["2026-11-01", "2026-11-02"]);
+      assert.deepEqual(found, [
+        { day: "2026-11-01", works: 2, offline_only: 0, fails: 1, works_controls: 2 },
+        { day: "2026-11-02", works: 2, offline_only: 0, fails: 1, works_controls: 0 },
+      ]);
+      // A game whose answers all say the controls do not work still counts as a game that works; a tie with "does not work" stays the careful answer, and the game is still told.
+      assert.deepEqual(evolutionOf([line(5, "a", "works", "2026-11-01", controls), line(5, "b", "works", "2026-11-01", controls)], ["2026-11-01"]), [{ day: "2026-11-01", works: 1, offline_only: 0, fails: 0, works_controls: 1 }]);
+      assert.deepEqual(evolutionOf([line(5, "a", "works", "2026-11-01", controls), line(5, "b", "fails", "2026-11-01")], ["2026-11-01"]), [{ day: "2026-11-01", works: 0, offline_only: 0, fails: 1, works_controls: 0 }]);
+      assert.equal(majorityOf({ works: 0, works_controls: 2, offline_only: 1, fails: 1 }), "works");
+    });
+
+    it("splits it from the games of a player and from the answers of a game", () => {
+      const latest = [{ appId: 5, voter: "a", verdict: "works", ...controls }, { appId: 6, voter: "a", verdict: "works" }, { appId: 5, voter: "b", verdict: "works", issues: "no_controls" }, { appId: 5, voter: "c", verdict: "works", issues: "no_controls", fixed: "2026-11-02" }];
+      const [a] = topPlayersOf(latest, [], [], 1);
+      assert.deepEqual([a.voter, a.games, a.works, a.works_controls], ["a", 2, 1, 1]);
+      const games = topGamesOf(latest);
+      assert.deepEqual(games.working.map((g) => [g.appId, g.answers, g.works, g.works_controls]), [[5, 3, 1, 2], [6, 1, 1, 0]]);
+    });
+
+    it("tells, per device, how many of its games have one", () => {
+      const latest = [line(5, "a", "works", null, controls), line(5, "b", "works", null), line(6, "a", "fails", null), line(6, "b", "works", null, controls), line(6, "c", "fails", null)].map((row) => ({ ...row, device: "quest" }));
+      assert.deepEqual(devicesOf(latest, () => "Q"), [{ name: "Q", kind: "quest", answers: 5, works: 1, offline_only: 0, fails: 1, works_controls: 1 }]);
+    });
+
+    it("names it in the table of the launch arguments, for the answer that counts", () => {
+      const votes = [{ voter: "a", device: "quest", verdict: "works", issues: "no_controls", launch: { args: "-x" } }, { voter: "b", device: "quest", verdict: "works", issues: "no_controls", fixed: "2026-11-02" }];
+      const lines = [{ voter: "a", args: "-y", device: "quest", verdict: "works", source: "player" }];
+      assert.deepEqual(launchAnswers(votes, lines).map((e) => [e.args, e.verdict]), [["-y", "works"], ["-x", "works_controls"], [null, "works"]]);
+    });
   });
 });

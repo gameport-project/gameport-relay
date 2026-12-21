@@ -22,12 +22,16 @@ function newGamesBetween(from?: any, to?: any) {
   return state.games.filter(function (g?: any) { return g.androidSince && (!from || g.androidSince >= from) && (!to || g.androidSince < to); });
 }
 
-/** A line chart of the number of games that work, work offline only and do not work, day by day, drawn from attributes only. */
+/**
+ * A line chart of the number of games that work, work offline only and do not work, day by day, drawn from attributes only. A fourth line, dashed and purple, counts the games where at
+ * least one player's last answer is "it works, but not the controls": not a kind of game, those games are also counted in one of the three others.
+ */
+var EVOLUTION_KEYS = ["works", "offline_only", "fails", "works_controls"];
 function evolutionChart(series?: any) {
   var width = 640, height = 190, left = 30, right = 8, top = 8, bottom = 22;
   var max = 1;
-  series.forEach(function (d?: any) { max = Math.max(max, d.works, d.offline_only, d.fails); });
-  var svg = svgNode("svg", { viewBox: "0 0 " + width + " " + height, class: "evo", role: "img", "aria-label": "Games that work or not, day by day" });
+  series.forEach(function (d?: any) { max = Math.max(max, d.works, d.offline_only, d.fails, d.works_controls || 0); });
+  var svg = svgNode("svg", { viewBox: "0 0 " + width + " " + height, class: "evo", role: "img", "aria-label": L("Games that work or not, day by day, and those with a controls problem", "Jeux qui marchent ou non, jour par jour, et ceux avec un souci de commandes") });
   [0, 0.5, 1].forEach(function (f?: any) {
     var y = top + (1 - f) * (height - top - bottom);
     svg.appendChild(svgNode("line", { x1: String(left), x2: String(width - right), y1: String(y), y2: String(y), class: "axis" }));
@@ -35,27 +39,27 @@ function evolutionChart(series?: any) {
     label.textContent = String(Math.round(max * f));
     svg.appendChild(label);
   });
-  ["works", "offline_only", "fails"].forEach(function (key?: any) {
+  EVOLUTION_KEYS.forEach(function (key?: any) {
     var points = series.map(function (d?: any, i?: any) {
       var x = left + (series.length === 1 ? 0 : (i * (width - left - right)) / (series.length - 1));
-      var y = top + (1 - d[key] / max) * (height - top - bottom);
+      var y = top + (1 - (d[key] || 0) / max) * (height - top - bottom);
       return x.toFixed(1) + "," + y.toFixed(1);
     }).join(" ");
     svg.appendChild(svgNode("polyline", { points: points, class: "line-" + key, "stroke-linejoin": "round", "stroke-linecap": "round" }));
   });
   // One column per day, over the whole height: the pointer on it shows the day and the three counts in the popover, and a dot marks each line at that day.
   var step = series.length > 1 ? (width - left - right) / (series.length - 1) : width - left - right;
-  var names = LANG === "fr" ? { works: "Marchent", offline_only: "Marchent hors ligne seulement", fails: "Ne marchent pas" } : { works: "Work", offline_only: "Work offline only", fails: "Do not work" };
+  var names = LANG === "fr" ? { works: "Marchent", offline_only: "Marchent hors ligne seulement", fails: "Ne marchent pas", works_controls: "Dont avec un souci de commandes" } : { works: "Work", offline_only: "Work offline only", fails: "Do not work", works_controls: "Of them, with a controls problem" };
   series.forEach(function (d?: any, i?: any) {
     var x = left + (series.length === 1 ? 0 : i * step);
     // The share is of the games counted that day (the three counts together).
     var dayTotal = d.works + d.offline_only + d.fails;
     var countLine = function (name?: any, count?: any, total?: any) { return name + " : " + count + " (" + (total ? Math.round((count / total) * 100) : 0) + (LANG === "fr" ? " %)" : "%)"); };
-    var day = svgNode("g", { class: "evo-day", tabindex: "0", "data-tip-tones": ",works,offline_only,fails", "data-tip": formatDay(d.day) + "\n" + countLine(names.works, d.works, dayTotal) + "\n" + countLine(names.offline_only, d.offline_only, dayTotal) + "\n" + countLine(names.fails, d.fails, dayTotal) });
+    var day = svgNode("g", { class: "evo-day", tabindex: "0", "data-tip-tones": ",works,offline_only,fails,works_controls", "data-tip": formatDay(d.day) + "\n" + countLine(names.works, d.works, dayTotal) + "\n" + countLine(names.offline_only, d.offline_only, dayTotal) + "\n" + countLine(names.fails, d.fails, dayTotal) + "\n" + countLine(names.works_controls, d.works_controls || 0, d.works) });
     var from = Math.max(left, x - step / 2), to = Math.min(width - right, x + step / 2);
     day.appendChild(svgNode("rect", { x: from.toFixed(1), y: String(top), width: Math.max(1, to - from).toFixed(1), height: String(height - top - bottom), class: "evo-hit" }));
-    ["works", "offline_only", "fails"].forEach(function (key?: any) {
-      var y = top + (1 - d[key] / max) * (height - top - bottom);
+    EVOLUTION_KEYS.forEach(function (key?: any) {
+      var y = top + (1 - (d[key] || 0) / max) * (height - top - bottom);
       day.appendChild(svgNode("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: "3.5", class: "evo-dot dot-pt-" + key }));
     });
     svg.appendChild(day);
@@ -188,9 +192,9 @@ function showHome() {
       evoHost.textContent = "";
       evoHost.appendChild(evolutionChart(series));
       legendHost.textContent = "";
-      legendHost.appendChild(el("div", { class: "legend" }, [["works", "Work"], ["offline_only", "Work offline only"], ["fails", "Do not work"]].map(function (k?: any) {
+      legendHost.appendChild(el("div", { class: "legend" }, [["works", "Work"], ["offline_only", "Work offline only"], ["fails", "Do not work"], ["works_controls", L("With a controls problem", "Avec un souci de commandes")]].map(function (k?: any) {
         var dot = el("i"); dot.setAttribute("class", "dot-" + k[0]);
-        return el("span", {}, [dot, document.createTextNode(W(k[1]) + " " + last[k[0]] + " "), deltaNote(last[k[0]], first[k[0]], L("in 31 days", "en 31 jours"))]);
+        return el("span", {}, [dot, document.createTextNode(W(k[1]) + " " + (last[k[0]] || 0) + " "), deltaNote(last[k[0]] || 0, first[k[0]] || 0, L("in 31 days", "en 31 jours"))]);
       })));
     };
     var pickKeys = Object.keys(data.evolutionByDevice);
@@ -205,6 +209,7 @@ function showHome() {
       el("div", { class: "gcard-head" }, [el("h2", { text: "Games that work or not, day by day" }), deviceSelect]),
       evoHost, legendHost,
       el("p", { class: "muted bars-sum", text: "Each game counts once, as the answer most of its answers give (a tie counts as not working). Only games with at least one answer are counted." }),
+      el("p", { class: "muted bars-sum", text: L("Dashed purple line: the games where at least one player's last answer is \"it works, but not the controls\". Such an answer counts as working, so those games are also in one of the three other lines.", "Ligne violette en pointillés : les jeux où la dernière réponse d'au moins un joueur est « marche, mais pas les contrôles ». Une telle réponse compte comme qui marche, ces jeux sont donc aussi dans une des trois autres lignes.") }),
     ]));
     paintEvolution();
 
@@ -339,7 +344,10 @@ function showHome() {
         var total = d.works + d.offline_only + d.fails;
         var okShare = total ? Math.round((d.works * 100) / total) : 0;
         var parts = [["seg-works", d.works, L("games work", d.works === 1 ? "jeu marche" : "jeux marchent")], ["seg-offline_only", d.offline_only, L("games work offline only", d.offline_only === 1 ? "jeu marche hors ligne seulement" : "jeux marchent hors ligne seulement")], ["seg-fails", d.fails, L("games do not work", d.fails === 1 ? "jeu ne marche pas" : "jeux ne marchent pas")]];
-        section.appendChild(el("div", { class: "dev-row" }, [deviceLink({ deviceName: d.name }, deviceShown(d.name)), stackBar(parts, total), el("small", { class: "muted" }, [el("b", { class: okShare >= 80 ? "up" : okShare >= 60 ? "" : "down", text: okShare + L(" % work", " % marchent") }), document.createTextNode(" · " + answersText(d.answers))])]));
+        // The games with at least one answer "it works, but not the controls" on this device: told apart in purple, they are also counted in the bar as what most of their answers say.
+        var controls = d.works_controls || 0;
+        var controlsText = controls ? L(controls + (controls === 1 ? " game" : " games") + " with a controls problem", controls + (controls === 1 ? " jeu" : " jeux") + " avec un souci de commandes") : "";
+        section.appendChild(el("div", { class: "dev-row" }, [deviceLink({ deviceName: d.name }, deviceShown(d.name)), stackBar(parts, total), el("small", { class: "muted" }, [el("b", { class: okShare >= 80 ? "up" : okShare >= 60 ? "" : "down", text: okShare + L(" % work", " % marchent") }), controls ? el("span", { class: "t-works_controls", title: L("At least one player's last answer on this device is \"it works, but not the controls\". These games are also counted in the bar.", "La dernière réponse d'au moins un joueur sur cet appareil est « marche, mais pas les contrôles ». Ces jeux sont aussi comptés dans la barre."), text: " · " + controlsText }) : null, document.createTextNode(" · " + answersText(d.answers))])]));
       });
       devices.appendChild(section);
     });

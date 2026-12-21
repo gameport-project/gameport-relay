@@ -58,16 +58,18 @@ function showGroup(kind?: any, value?: any) {
     var picked = null;
     var paint = function () {
       body.textContent = "";
-      // What each answer is, and what each game is (the answer most of its answers give): the two ways to count.
+      // What each answer is, and what each game is (the answer most of its answers give): the two ways to count. An answer "it works, but not the controls" is its own kind of answer
+      // (works_controls, `works` leaves it out), but not a kind of game: it counts as working for the answer most answers give, and the games that have one are told under the bars.
       var perGame = {};
-      data.votes.forEach(function (v?: any) { var c = perGame[v.appId] || (perGame[v.appId] = { works: 0, offline_only: 0, fails: 0 }); c[v.fixed ? "works" : v.verdict]++; });
+      data.votes.forEach(function (v?: any) { var c = perGame[v.appId] || (perGame[v.appId] = { works: 0, works_controls: 0, offline_only: 0, fails: 0 }); var k = answerKind(v); if (c[k] !== undefined) c[k]++; });
       var classOfGame = {};
-      Object.keys(perGame).forEach(function (id?: any) { classOfGame[id] = majority(perGame[id]); });
-      var classOf = function (v?: any) { return mode === "games" ? classOfGame[v.appId] : (v.fixed ? "works" : v.verdict); };
-      var count = { works: 0, offline_only: 0, fails: 0 };
+      Object.keys(perGame).forEach(function (id?: any) { var c = perGame[id]; classOfGame[id] = majority({ works: c.works + c.works_controls, offline_only: c.offline_only, fails: c.fails }); });
+      var classOf = function (v?: any) { return mode === "games" ? classOfGame[v.appId] : answerKind(v); };
+      var count: any = mode === "games" ? { works: 0, offline_only: 0, fails: 0 } : { works: 0, works_controls: 0, offline_only: 0, fails: 0 };
       var players = {};
       if (mode === "games") Object.keys(classOfGame).forEach(function (id?: any) { count[classOfGame[id]]++; });
-      data.votes.forEach(function (v?: any) { if (mode === "answers") count[classOf(v)]++; players[v.voter] = true; });
+      data.votes.forEach(function (v?: any) { if (mode === "answers" && count[classOf(v)] !== undefined) count[classOf(v)]++; players[v.voter] = true; });
+      var gamesWithControls = Object.keys(perGame).filter(function (id?: any) { return perGame[id].works_controls > 0; }).length;
       var many = Object.keys(players).length;
       var gamesCount = Object.keys(perGame).length;
       var seg = el("div", { class: "seg", role: "group", "aria-label": "What is counted" }, [
@@ -79,8 +81,10 @@ function showGroup(kind?: any, value?: any) {
         el("div", { class: "gcard-head" }, [el("h2", { text: "Does it work?" }), seg]),
         answerBars(count, picked, function (answer?: any) { picked = answer; paint(); }),
         el("p", { class: "muted bars-sum", text: sum }),
+        mode === "games" && gamesWithControls ? el("p", { class: "muted bars-sum t-works_controls", text: L(gamesWithControls + (gamesWithControls === 1 ? " of these games has" : " of these games have") + " at least one answer \"it works, but not the controls\", counted above as working.", gamesWithControls + (gamesWithControls === 1 ? " de ces jeux a" : " de ces jeux ont") + " au moins une réponse « marche, mais pas les contrôles », comptée plus haut comme qui marche.") }) : null,
       ]));
-      var ticked = issueTally(data.votes.filter(function (v?: any) { return v.verdict !== "works"; }));
+      // The answers that work bring nothing here, except "it works, but not the controls" and what it says of the controls.
+      var ticked = issueTally(data.votes.filter(function (v?: any) { return answerKind(v) !== "works"; }));
       if (ticked.length) body.appendChild(card("What goes wrong", [issuePills(ticked)]));
       // The move from one version to the next, version by version, for the page of a device.
       if (kind === "device" && data.votes.length) body.appendChild(card("By version of GamePort", [versionChart(data.votes)]));
@@ -94,10 +98,10 @@ function showGroup(kind?: any, value?: any) {
       var replaced = data.replaced || [];
       var shownGames = Object.keys(perGame).filter(function (id?: any) { return !picked || classOfGame[id] === picked; }).sort(function (x?: any, y?: any) {
         var a = perGame[x], b = perGame[y];
-        return (b.works + b.offline_only + b.fails) - (a.works + a.offline_only + a.fails);
+        return (b.works + b.works_controls + b.offline_only + b.fails) - (a.works + a.works_controls + a.offline_only + a.fails);
       });
       var list = [el("h2", { text: (mode === "games" ? L("Games (", "Jeux (") + shownGames.length : L("Answers (", "Réponses (") + shown.length) + ")" })];
-      if (picked) list.push(el("p", { class: "filter-note" }, [document.createTextNode((mode === "games" ? L("Only the games that ", "Seulement les jeux qui ") : L("Only the answers that ", "Seulement les réponses qui ")) + { works: L("work", "marchent"), offline_only: L("work offline only", "marchent hors ligne seulement"), fails: L("do not work", "ne marchent pas") }[picked]), el("button", { type: "button", text: "Show all", onclick: function () { picked = null; paint(); } })]));
+      if (picked) list.push(el("p", { class: "filter-note" }, [document.createTextNode((mode === "games" ? L("Only the games that ", "Seulement les jeux qui ") : L("Only the answers that ", "Seulement les réponses qui ")) + { works: L("work", "marchent"), works_controls: L("work, but not the controls", "marchent, mais pas les contrôles"), offline_only: L("work offline only", "marchent hors ligne seulement"), fails: L("do not work", "ne marchent pas") }[picked]), el("button", { type: "button", text: "Show all", onclick: function () { picked = null; paint(); } })]));
       if (mode === "games") list.push(shownGames.length ? gamesTable(shownGames, perGame, classOfGame) : el("p", { class: "muted", text: "No game here." }));
       else list.push(shown.length ? answersTable(shown, wholeKind ? "all" : kind, replaced) : el("p", { class: "muted", text: "No answer here." }));
       body.appendChild(el("div", { class: "answers-block" }, list));
