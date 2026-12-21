@@ -25,3 +25,7 @@ namespace_id = "1001"
   [ratelimits.simple]
   limit = 5
   period = 60
+
+# Keep the summary in the memory of the running instance for two minutes (see worker.ts): the Cache API does nothing on workers.dev.
+[vars]
+KEEP_SUMMARY = "1"

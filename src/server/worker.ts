@@ -85,7 +85,25 @@ const ADMIN = { "/admin/reports": "reports", "/admin/test/reports": "reports_tes
  * The summary, kept a minute in the cache of the data centre: it is the heaviest read of the database (a dozen queries over the whole history), asked by every page of the console and the site.
  * `fresh=1` skips the copy (the console asks it right after a change, so what it just did shows at once) and renews it.
  */
+// The Cache API does nothing on a workers.dev address, so the summary is also kept in the memory of the running instance: without it every visit re-read the whole history (13 million rows in a day).
+const keptSummaries = new Map<string, { at: number; status: number; body: string; headers: [string, string][] }>();
+const KEPT_SUMMARY_MS = 120_000;
+
 async function cachedSummary(request, env, table, ctx) {
+  if (env.KEEP_SUMMARY !== "1") return cachedSummaryFromStore(request, env, table, ctx);
+  const memoryKey = new URL(request.url).pathname + "|" + table;
+  const freshAsked = new URL(request.url).searchParams.get("fresh") === "1";
+  const inMemory = keptSummaries.get(memoryKey);
+  if (inMemory && !freshAsked && Date.now() - inMemory.at < KEPT_SUMMARY_MS) return new Response(inMemory.body, { status: inMemory.status, headers: inMemory.headers });
+  const answer = await cachedSummaryFromStore(request, env, table, ctx);
+  if (answer.status === 200) {
+    const body = await answer.clone().text();
+    keptSummaries.set(memoryKey, { at: Date.now(), status: 200, body, headers: [...answer.headers.entries()] });
+  }
+  return answer;
+}
+
+async function cachedSummaryFromStore(request, env, table, ctx) {
   const store = typeof caches === "undefined" ? null : (caches as any).default;
   const url = new URL(request.url);
   const fresh = url.searchParams.get("fresh") === "1";
@@ -107,6 +125,8 @@ async function cachedSummary(request, env, table, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
+    // Anything that writes makes the summary kept in memory out of date.
+    if (request.method !== "GET" && request.method !== "HEAD" && request.method !== "OPTIONS") keptSummaries.clear();
     // The developer's console answers its own routes (see console.js); to everyone else they do not exist.
     const consoleAnswer = await handleConsole(request, env, ctx);
     if (consoleAnswer) return consoleAnswer;
