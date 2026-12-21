@@ -5,7 +5,7 @@ import tsBlankSpace from "ts-blank-space";
 
 const at = (path) => new URL(`../src/console/${path}`, import.meta.url);
 const text = (path) => readFileSync(at(path), "utf8");
-const styles = ["base.css", "components.css", "pages.css"];
+const styles = ["base.css", "components.css", "pages.css", "mobile.css"];
 // In this order, and only here: the files are one script, each can use what the ones before it declare.
 const scripts = [
   "vendor/qrcode.js",

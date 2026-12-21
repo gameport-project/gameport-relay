@@ -1,0 +1,48 @@
+
+/* A phone (and a narrow window): the banner is two short rows, the panels run edge to edge, and what is open comes before the list of games. Loaded last, so it can override the rules above. */
+@media (max-width:820px) {
+  .banner { gap:8px 10px; padding:8px 10px; }
+  .banner .brand svg { width:28px; height:28px; }
+  .switch button { padding:5px 9px; font-size:12px; letter-spacing:.03em; }
+  .banner { gap:8px 6px; }
+  .banner .lang-pick button { padding:4px 8px; }
+  /* Two buttons end the first row: the list of games and the menu (the pages, the privacy mode and the language), which unfolds under the row. */
+  .games-toggle, .menu-toggle { display:inline-flex; padding:7px; }
+  .games-toggle { margin-left:auto; }
+  .games-toggle[aria-expanded="true"], .menu-toggle[aria-expanded="true"] { background:var(--env); border-color:transparent; color:#fff; }
+  .pages, .banner button.privacy, .banner .lang-pick { display:none; }
+  body.menu-open .pages { display:flex; flex:1 0 100%; flex-direction:column; align-items:stretch; gap:6px; }
+  body.menu-open .banner-btn { white-space:nowrap; }
+  body.menu-open .banner button.privacy, body.menu-open .banner .lang-pick { display:inline-flex; margin-left:0; }
+  body.menu-open .banner button.privacy { margin-right:auto; }
+  .banner-btn { padding:6px 12px; font-size:14px; }
+  main { grid-template-columns:minmax(0,1fr); gap:8px; padding:8px 6px 24px; }
+  .panel, #detail > * { min-width:0; max-width:100%; }
+  .panel { padding:12px 10px; border-radius:14px; }
+  /* The list of games is a sheet under the banner, opened by the first button of the pages and closed when a game is picked. */
+  main > .panel:first-child, body[data-view] main > .panel:first-child { display:none; }
+  body.games-open main > .panel:first-child { display:flex; position:fixed; z-index:4; top:var(--banner-h, 96px); left:0; right:0; height:calc(100vh - var(--banner-h, 96px)); height:calc(100dvh - var(--banner-h, 96px)); border-radius:0; border-width:1px 0 0; background:rgba(20,25,34,.97); }
+  body.games-open main > .panel:first-child { overflow:hidden; }
+  body.games-open main > .panel:first-child > .games { flex:1 1 0; min-height:0; max-height:none; }
+  #detail { scroll-margin-top:calc(var(--banner-h, 90px) + 6px); }
+  /* The button of the cover keeps the corner: the title starts under it. */
+  .hero > div { padding:56px 14px 14px; }
+  .hero h2 { font-size:22px; }
+  /* A table is as wide as its columns need and slides sideways inside its panel (or its own scroller), instead of squeezing the columns over each other. */
+  #detail table { max-width:100%; table-layout:auto !important; }
+  #detail table th, #detail table td { width:auto !important; white-space:nowrap; word-break:normal !important; overflow-wrap:normal !important; }
+  #detail .scroll > table { min-width:max-content; max-width:none; }
+  #detail :not(.scroll) > table { display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  /* Rows made of a label, a bar and figures: the figures go under the bar. */
+  .dev-row { grid-template-columns:minmax(0,1fr); gap:4px; padding:10px 0; }
+  .vrow { grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; }
+  .vrow > svg, .vrow > .barstack { grid-column:1 / -1; }
+  /* A vote: what it says, then its buttons under it (side by side the buttons left no width for the text). */
+  .vote { grid-template-columns:minmax(0,1fr); padding:10px 12px; }
+  .vote > .btn, .vote > div:last-child:not(.vote-main):not(.vote-edit) { justify-self:start; }
+  /* A mapping of the controllers: the name and the bar on a first line, the figures under them (side by side they overran the screen). */
+  .pad-tile { flex-wrap:wrap; }
+  .pad-main { flex:1 1 140px; }
+  .pad-tile > .counts { flex:1 0 100%; width:auto; justify-content:flex-start; }
+  .pad-share { width:auto; }
+}

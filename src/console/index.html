@@ -24,7 +24,9 @@
     <button type="button" id="b-test" aria-pressed="true">TEST</button>
     <button type="button" id="b-prod" aria-pressed="false">PRODUCTION</button>
   </div>
-  <nav class="pages" aria-label="Pages">
+  <button type="button" class="banner-btn icon-btn games-toggle" id="games-toggle" aria-expanded="false" aria-controls="games-panel" aria-label="Games" title="Games"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></button>
+  <button type="button" class="banner-btn icon-btn menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="pages" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <nav class="pages" id="pages" aria-label="Pages">
     <a class="banner-btn" id="latest" href="/console/test/reports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg>Reports<span class="badge" id="latest-count" hidden></span></a>
     <a class="banner-btn" id="players" href="/console/test/players"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 2 4.5 5"/></svg>Players</a>
     <a class="banner-btn" id="incompatible" href="/console/test/incompatible"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Incompatible games</a>
@@ -42,7 +44,7 @@
   </div>
 </div>
 <main>
-  <section class="panel">
+  <section class="panel" id="games-panel">
     <div class="panel-head">
       <h2>Games <small class="muted" id="gcount"></small></h2>
       <div class="head-actions">

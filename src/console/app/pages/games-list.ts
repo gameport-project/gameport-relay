@@ -237,7 +237,7 @@ function drawGames() {
   shown.forEach(function (g?: any) {
     var n = deviceCounts(state.counts[g.appid]);
     var thumb = g.cover ? el("img", { src: g.cover, alt: "", loading: "lazy" }) : el("span");
-    box.appendChild(el("button", { type: "button", class: "game", "aria-pressed": String(state.current && state.current.appid === g.appid), onclick: function () { state.current = g; state.view = "game"; drawGames(); loadVotes(); } }, [
+    box.appendChild(el("button", { type: "button", class: "game", "aria-pressed": String(state.current && state.current.appid === g.appid), onclick: function () { state.current = g; state.view = "game"; drawGames(); loadVotes(); setGamesOpen(false); window.scrollTo(0, 0); } }, [
       el("span", { class: "cover" }, [thumb, !state.mine && mineSet[g.appid] ? el("span", { class: "owned", title: L("In my games", "Dans mes jeux") }, [iconSvg(ICON_HANDLED, 11, "")]) : null]),
       el("span", { class: "t" }, [el("b", { text: g.name }), el("small", {}, [document.createTextNode(g.extra ? (g.type || "not in the catalog") : (g.vr ? "VR" : "Flat") + (g.installable ? "" : g.delisted ? L(" · removed", " · retiré") : L(" · soon", " · bientôt"))), saleTag(g.appid, g.type)])]),
       state.incompat[g.appid] ? el("span", { class: "n n-fails", text: "✕", title: "Incompatible" }) : null,
@@ -348,4 +348,20 @@ function saleTag(appId?: any, type?: any) {
   line.appendChild(document.createTextNode(" · "));
   line.appendChild(mark);
   return line;
+}
+
+/** On a phone the list of games is a sheet that a button of the banner opens, and that closes when a game is picked; on a wide window it is always there and this does nothing visible. */
+function setGamesOpen(on?: any) {
+  if (on) setMenuOpen(false);
+  document.body.classList.toggle("games-open", !!on);
+  var button = document.getElementById("games-toggle");
+  if (button) button.setAttribute("aria-expanded", String(!!on));
+}
+
+/** The menu of the banner on a phone: the pages, the privacy mode and the language, under the banner's first row. */
+function setMenuOpen(on?: any) {
+  if (on) setGamesOpen(false);
+  document.body.classList.toggle("menu-open", !!on);
+  var button = document.getElementById("menu-toggle");
+  if (button) button.setAttribute("aria-expanded", String(!!on));
 }

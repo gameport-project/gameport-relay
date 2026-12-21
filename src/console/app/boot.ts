@@ -11,7 +11,7 @@ function drawStatusMenu() {
 }
 drawStatusMenu();
 document.addEventListener("click", function (event?: any) { var box = document.getElementById("filters"); if (box.open && !box.contains(event.target)) box.open = false; });
-document.addEventListener("keydown", function (event?: any) { if (event.key === "Escape") document.getElementById("filters").open = false; });
+document.addEventListener("keydown", function (event?: any) { if (event.key === "Escape") { document.getElementById("filters").open = false; setGamesOpen(false); } });
 document.getElementById("b-test").addEventListener("click", function () { setEnv("test"); });
 document.getElementById("b-prod").addEventListener("click", function () { setEnv("prod"); });
 document.getElementById("q").addEventListener("input", drawGames);
@@ -20,6 +20,13 @@ document.getElementById("device").addEventListener("change", function () {
   drawGames();
   if (state.view === "game" && state.current) drawDetail();
 });
+document.getElementById("games-toggle").addEventListener("click", function () {
+  var open = !document.body.classList.contains("games-open");
+  setGamesOpen(open);
+  if (open) document.getElementById("q").focus();
+});
+document.getElementById("menu-toggle").addEventListener("click", function () { setMenuOpen(!document.body.classList.contains("menu-open")); });
+Array.prototype.forEach.call(document.querySelectorAll(".pages a.banner-btn, #brand"), function (link?: any) { link.addEventListener("click", function () { setGamesOpen(false); setMenuOpen(false); }); });
 document.getElementById("latest").addEventListener("click", navClick(showLatestReports));
 document.getElementById("incompatible").addEventListener("click", navClick(showIncompatible));
 document.getElementById("performance").addEventListener("click", navClick(showPerformance));

@@ -48,3 +48,4 @@ input[type=search]:focus, .field:focus { border-color:rgba(255,255,255,.4); }
 
 /* The sale mark on the second line of a row: only the text is coloured. */
 .game .sale { font-weight:700; } .game .sale-small { color:#b7a98f; font-weight:600; } .game .sale-mid { color:#f0b24a; } .game .sale-big { color:#ff7a3d; } .game .sale-best { color:var(--answer-works); } .game .sale .flame { vertical-align:-3px; margin-right:4px; stroke-width:2.4; }
+.games-toggle, .menu-toggle { display:none; }
