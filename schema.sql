@@ -512,3 +512,6 @@ CREATE TABLE IF NOT EXISTS player_requests_test (
 );
 CREATE INDEX IF NOT EXISTS player_requests_test_state ON player_requests_test (state, expires);
 CREATE INDEX IF NOT EXISTS player_requests_test_voter ON player_requests_test (voter, app_id);
+
+-- The summary of every game, kept as one row per set of answers and emptied after every write (migration 0044).
+CREATE TABLE IF NOT EXISTS summary_cache (name TEXT PRIMARY KEY, body TEXT NOT NULL, headers TEXT NOT NULL, built INTEGER NOT NULL);

@@ -85,20 +85,68 @@ const ADMIN = { "/admin/reports": "reports", "/admin/test/reports": "reports_tes
  * The summary, kept a minute in the cache of the data centre: it is the heaviest read of the database (a dozen queries over the whole history), asked by every page of the console and the site.
  * `fresh=1` skips the copy (the console asks it right after a change, so what it just did shows at once) and renews it.
  */
-// The Cache API does nothing on a workers.dev address, so the summary is also kept in the memory of the running instance: without it every visit re-read the whole history (13 million rows in a day).
+// The Cache API does nothing on a workers.dev address, so the summary is kept in two other places: in the memory of the running instance for a minute, and as one row of the
+// database (`summary_cache`, migration 0044) until the next write. Without them every visit re-read the whole history (13 million rows in a day). Both are used only when
+// KEEP_SUMMARY is "1"; a database without the table computes the summary as before.
 const keptSummaries = new Map<string, { at: number; status: number; body: string; headers: [string, string][] }>();
-const KEPT_SUMMARY_MS = 120_000;
+const KEPT_SUMMARY_MS = 60_000;
+/** A row older than this is computed again whatever happened, in case a write slipped past the invalidation. */
+const STORED_SUMMARY_MS = 600_000;
+/** The row that says when the last write was made. */
+const WRITE_MARK = "~last write";
+
+async function readStoredSummary(env, name: string, maxAge: number) {
+  try {
+    const row: any = (await env.DB.prepare("SELECT body, headers, built FROM summary_cache WHERE name = ?").bind(name).all()).results[0];
+    if (!row || Date.now() - Number(row.built) > maxAge) return null;
+    return { at: Date.now(), status: 200, body: String(row.body), headers: JSON.parse(String(row.headers)) as [string, string][] };
+  } catch {
+    return null;
+  }
+}
+
+/** Kept only if no write happened since [startedAt], when the summary began to be computed: a write leaves a mark row, and a summary computed before it is already out of date. */
+async function storeSummary(env, name: string, kept: { body: string; headers: [string, string][] }, startedAt: number) {
+  try {
+    await env.DB.prepare("INSERT OR REPLACE INTO summary_cache (name, body, headers, built) SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM summary_cache WHERE name = ? AND built >= ?)")
+      .bind(name, kept.body, JSON.stringify(kept.headers), startedAt, WRITE_MARK, startedAt).run();
+  } catch (error) {
+    // No table yet, or a row too large for the database: nothing is kept, and it is said, since every read then costs what it cost before.
+    console.log(JSON.stringify({ summaryCache: "not stored", reason: String((error as any)?.message ?? error).slice(0, 120) }));
+  }
+}
+
+/** A write was made: what was kept of the summary is out of date, in the memory of this instance and in the database. */
+async function forgetSummaries(env) {
+  keptSummaries.clear();
+  if (env.KEEP_SUMMARY !== "1" || !env.DB) return;
+  try {
+    await env.DB.prepare("INSERT OR REPLACE INTO summary_cache (name, body, headers, built) VALUES (?, '', '[]', ?)").bind(WRITE_MARK, Date.now()).run();
+    await env.DB.prepare("DELETE FROM summary_cache WHERE name <> ?").bind(WRITE_MARK).run();
+  } catch {
+    // No table yet.
+  }
+}
 
 async function cachedSummary(request, env, table, ctx) {
   if (env.KEEP_SUMMARY !== "1") return cachedSummaryFromStore(request, env, table, ctx);
+  const name = table;
+  const fresh = new URL(request.url).searchParams.get("fresh") === "1";
   const memoryKey = new URL(request.url).pathname + "|" + table;
-  const freshAsked = new URL(request.url).searchParams.get("fresh") === "1";
   const inMemory = keptSummaries.get(memoryKey);
-  if (inMemory && !freshAsked && Date.now() - inMemory.at < KEPT_SUMMARY_MS) return new Response(inMemory.body, { status: inMemory.status, headers: inMemory.headers });
-  const answer = await cachedSummaryFromStore(request, env, table, ctx);
+  if (inMemory && !fresh && Date.now() - inMemory.at < KEPT_SUMMARY_MS) return new Response(inMemory.body, { status: inMemory.status, headers: inMemory.headers });
+  // A write empties the stored row, so the console's "fresh" skips only the memory of this instance, and a row older than a minute (a change made behind the relay's back).
+  const stored = await readStoredSummary(env, name, fresh ? KEPT_SUMMARY_MS : STORED_SUMMARY_MS);
+  if (stored) {
+    keptSummaries.set(memoryKey, stored);
+    return new Response(stored.body, { status: 200, headers: stored.headers });
+  }
+  const startedAt = Date.now();
+  const answer = await summary(env, table);
   if (answer.status === 200) {
-    const body = await answer.clone().text();
-    keptSummaries.set(memoryKey, { at: Date.now(), status: 200, body, headers: [...answer.headers.entries()] });
+    const kept = { at: Date.now(), status: 200, body: await answer.clone().text(), headers: [...answer.headers.entries()] as [string, string][] };
+    keptSummaries.set(memoryKey, kept);
+    if (ctx?.waitUntil) ctx.waitUntil(storeSummary(env, name, kept, startedAt)); else await storeSummary(env, name, kept, startedAt);
   }
   return answer;
 }
@@ -124,9 +172,16 @@ async function cachedSummaryFromStore(request, env, table, ctx) {
 
 export default {
   async fetch(request, env, ctx) {
+    const answer = await handle(request, env, ctx);
+    // Anything that writes makes the summary that was kept out of date.
+    if (request.method !== "GET" && request.method !== "HEAD" && request.method !== "OPTIONS" && answer.status >= 200 && answer.status < 300) await forgetSummaries(env);
+    return answer;
+  },
+};
+
+async function handle(request, env, ctx) {
+  {
     const path = new URL(request.url).pathname;
-    // Anything that writes makes the summary kept in memory out of date.
-    if (request.method !== "GET" && request.method !== "HEAD" && request.method !== "OPTIONS") keptSummaries.clear();
     // The developer's console answers its own routes (see console.js); to everyone else they do not exist.
     const consoleAnswer = await handleConsole(request, env, ctx);
     if (consoleAnswer) return consoleAnswer;
@@ -178,5 +233,5 @@ export default {
     if (route.report) return request.method === "POST" ? report(request, env, route.table, ctx) : reply(405, { error: "use POST" });
     if (!route.write) return request.method === "GET" ? cachedSummary(request, env, route.table, ctx) : reply(405, { error: "use GET" });
     return request.method === "POST" ? vote(request, env, route.table, ctx) : reply(405, { error: "use POST" });
-  },
-};
+  }
+}

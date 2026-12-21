@@ -294,6 +294,33 @@ describe("the test routes", () => {
     assert.deepEqual(await (await worker.fetch(get("/summary"), env)).json(), { v: 1, games: [{ appId: 7, works: 0, offlineOnly: 0, fails: 1, worksOffline: 0, devices: { quest: { works: 0, offlineOnly: 0, fails: 1, worksOffline: 0 } } }] });
   });
 
+  it("keeps the summary as one row, serves it without reading the votes, and forgets it after a write", async () => {
+    const kept = { ...env, KEEP_SUMMARY: "1" };
+    await worker.fetch(post(goodMessage({ verdict: "works" })), kept);
+    await new Promise((resolve) => setTimeout(resolve, 5)); // a summary begun in the very millisecond of a write is not kept
+    const first = await (await worker.fetch(get("/summary"), kept)).json();
+    assert.equal(first.games[0].works, 1);
+    assert.equal(count("summary_cache"), 2);
+    // A change made behind the relay's back is not seen: the row answers (and the memory of the instance would too).
+    db.exec("UPDATE vote_history SET verdict = 'fails'");
+    assert.equal((await (await worker.fetch(get("/summary?fresh=1"), kept)).json()).games[0].works, 1);
+    // A write through the relay empties it, and the next read builds it again.
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await worker.fetch(post(goodMessage({ appId: 8, voter: OTHER })), kept);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.equal(count("summary_cache"), 1); // only the mark of the write
+    const again = await (await worker.fetch(get("/summary?fresh=1"), kept)).json();
+    assert.equal(again.games.find((g) => g.appId === 1125240).fails, 1);
+    assert.equal(count("summary_cache"), 2);
+  });
+
+  it("answers as before when the table of kept summaries does not exist", async () => {
+    db.exec("DROP TABLE summary_cache");
+    const kept = { ...env, KEEP_SUMMARY: "1" };
+    await worker.fetch(post(goodMessage()), kept);
+    assert.equal((await worker.fetch(get("/summary?fresh=1"), kept)).status, 200);
+  });
+
   it("the test routes check the message and the method as the real ones do", async () => {
     assert.equal((await worker.fetch(post(goodMessage({ verdict: "maybe" }), "/test/vote"), env)).status, 400);
     assert.equal((await worker.fetch(get("/test/vote"), env)).status, 405);
