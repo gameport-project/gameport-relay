@@ -99,7 +99,8 @@ function rankMappings(devices?: any) {
   DEVICES.forEach(function (d?: any) {
     ((devices[d] || {}).mappings || []).forEach(function (m?: any) {
       var one = byText[m.mapping];
-      if (!one) { one = byText[m.mapping] = { mapping: m.mapping, preset: null, works: 0, partial: 0, fails: 0, players: 0, on: [] }; all.push(one); }
+      if (!one) { one = byText[m.mapping] = { mapping: m.mapping, preset: null, works: 0, partial: 0, fails: 0, players: 0, on: [], apps: [] }; all.push(one); }
+      (m.apps || []).forEach(function (version?: any) { if (one.apps.indexOf(version) < 0) one.apps.push(version); });
       // A named preset says more than "auto", which says more than nothing.
       if (m.preset && (!one.preset || one.preset === "auto")) one.preset = m.preset;
       var players = m.works + m.partial + m.fails;
@@ -119,6 +120,16 @@ function rankMappings(devices?: any) {
   return all;
 }
 
+/** Compares two versions of GamePort (0.9.6, 0.11.0) by their numbers: the older first. */
+function compareVersions(a?: any, b?: any) {
+  var x = String(a).split("."), y = String(b).split(".");
+  for (var i = 0; i < Math.max(x.length, y.length); i++) {
+    var d = (parseInt(x[i], 10) || 0) - (parseInt(y[i], 10) || 0);
+    if (d) return d;
+  }
+  return 0;
+}
+
 var PAD_COLORS = ["#52b7ff", "#ffd84d", "#4fd68b", "#ff6f9c", "#b98cff", "#ff9f45"];
 
 /** One mapping as a line: its mark, its name, the share of the players who have it, and their answers. The links themselves are drawn when it is hovered or focused. */
@@ -133,7 +144,10 @@ function padTile(m?: any, rank?: any, total?: any) {
   bar.style.width = share + "%";
   bar.style.background = color;
   var where = m.on.map(function (o?: any) { return o.device.charAt(0).toUpperCase() + o.device.slice(1) + " " + o.players; }).join(" · ");
-  var title = el("span", { class: "pad-name" }, [el("span", { text: name }), m.letter ? el("span", { text: " " + m.letter }) : null]);
+  // The versions of GamePort that gave this mapping: the automatic split changes between versions, so the same name can stand for two different splits.
+  var versions = m.apps.slice().sort(compareVersions).join(", ");
+  if (versions) where += " · GamePort " + versions;
+  var title = el("span", { class: "pad-name" }, [el("span", { text: name }), m.letter ? el("span", { text: " " + m.letter }) : null, m.original ? el("small", { class: "pad-original", text: L("  original value", "  valeur d'origine") }) : null]);
   var tile = el("button", { type: "button", class: "pad-tile" }, [
     mark,
     el("span", { class: "pad-main" }, [title, el("span", { class: "pad-track" }, [bar]), el("small", { class: "muted", text: where })]),
@@ -149,17 +163,19 @@ function padTile(m?: any, rank?: any, total?: any) {
 /** Per family of device, whether this mapping is the one the app gives, and the button that makes it so. With nothing named, GamePort's own mapping is. */
 function padDefaults(m?: any) {
   var g = state.current;
-  var name = (m.preset ? PRESET_NAMES[m.preset] : "Custom mapping") + (m.letter ? " " + m.letter : "");
+  var name = (m.preset ? PRESET_NAMES[m.preset] : "Custom mapping") + (m.letter ? " " + m.letter : "") + (m.preset === "auto" && m.apps.length ? " (GamePort " + m.apps.slice().sort(compareVersions).join(", ") + ")" : "");
   var buttons = ["quest", "pico"].map(function (family?: any) {
     var device = family === "quest" ? "Quest" : "Pico";
     var named = (state.defaults[g.appid] || {})["mapping_" + family] || "";
-    var original = m.preset === "auto";
-    var on = original ? !named : named === (m.preset || m.mapping);
+    // The original value is the automatic split of today's rules: taking the named mapping away gives it back. An older automatic split is a mapping like another and is named by its text.
+    var original = !!m.original;
+    var key = m.preset && m.preset !== "auto" ? m.preset : m.mapping;
+    var on = original ? !named : named === key;
     var tip = on ? (original ? L("The default on " + device + ", the original value", "Par défaut sur " + device + ", valeur d'origine") : L("The default on " + device + ". Press to go back to the original value", "Par défaut sur " + device + ". Appuyer pour revenir à la valeur d'origine")) : L("Make it the default on " + device, "Mettre par défaut sur " + device);
     var button = textButton(on ? ICON_HANDLED : ICON_PIN, device, "pad-default", function () {
       if (on && original) return;
       var back = on || original;
-      writeMapping(g.appid, g.name, family, back ? null : (m.preset || m.mapping), back ? L("Automatic mapping", "Mapping automatique") : name);
+      writeMapping(g.appid, g.name, family, back ? null : key, back ? L("Automatic mapping", "Mapping automatique") : name);
     });
     button.setAttribute("aria-pressed", on ? "true" : "false");
     button.title = tip;
@@ -182,15 +198,17 @@ function drawControllers() {
     if (!ranked.length) return;
     var total = ranked.reduce(function (n?: any, m?: any) { return n + m.players; }, 0);
     // The original value is always listed, even when no player has it, so that it can be seen and taken back.
-    var auto = ranked.filter(function (m?: any) { return m.preset === "auto"; })[0];
+    // The original value is the automatic split of the newest version of GamePort that gave one.
+    var autos = ranked.filter(function (m?: any) { return m.preset === "auto"; });
+    var newest = function (m?: any) { return m.apps.slice().sort(compareVersions).pop() || "0"; };
+    var auto = autos.sort(function (a?: any, b?: any) { return compareVersions(newest(b), newest(a)); })[0];
     var lines = ranked;
-    if (!auto) { auto = { mapping: "", preset: "auto", letter: "", works: 0, partial: 0, fails: 0, players: 0, on: [] }; lines = ranked.concat([auto]); }
+    if (!auto) { auto = { mapping: "", preset: "auto", letter: "", works: 0, partial: 0, fails: 0, players: 0, on: [], apps: [] }; lines = ranked.concat([auto]); }
+    auto.original = true;
     holder.appendChild(card("Controllers", [
       el("p", { class: "muted", text: "The same mapping counts as one whatever the device, the most used first. Hover one to see it drawn." }),
       el("div", { class: "pad-list" }, lines.map(function (m?: any, rank?: any) {
-        // The first line of GamePort's own mapping stands for the original value: choosing it takes the named one away.
-        var usable = m.preset !== "auto" || m === auto;
-        return el("div", { class: "pad-row" }, [padTile(m, rank, total), usable ? padDefaults(m) : null]);
+        return el("div", { class: "pad-row" }, [padTile(m, rank, total), padDefaults(m)]);
       })),
     ]));
   }).catch(function () {});

@@ -40,22 +40,50 @@
   /* A vote: what it says, then its buttons under it (side by side the buttons left no width for the text). */
   .vote { grid-template-columns:minmax(0,1fr); padding:10px 12px; }
   .vote > .btn, .vote > div:last-child:not(.vote-main):not(.vote-edit) { justify-self:start; }
-  /* A mapping of the controllers: the name and the bar on a first line, the figures under them (side by side they overran the screen). */
-  .pad-tile { flex-wrap:wrap; }
-  .pad-main { flex:1 1 140px; }
-  .pad-tile > .counts { flex:1 0 100%; width:auto; justify-content:flex-start; }
-  .pad-share { width:auto; }
-  /* Performance: a combination is a small block of two columns (the headset and its rate, the image and the frame rate, the bar and the players), its badge under them. */
   .perf-lines { padding-left:8px; }
-  .perf-line { grid-template-columns:repeat(2, minmax(0,1fr)); gap:4px 10px; padding:6px 0; }
-  .perf-line > * { min-width:0; }
-  .perf-line > .perf-badge { grid-column:1 / -1; justify-self:start; }
-  .perf-line > .perf-steady { grid-column:1 / 2; }
-  .perf-steady .pad-track, .perf-line .pad-track { width:100%; flex:1 1 auto; }
-  .perf-mid { min-width:0; white-space:normal; }
-  .perf-players { width:auto; text-align:left; }
   .perf-sum { flex-wrap:wrap; gap:4px 10px; }
   .perf-sum .spacer { display:none; }
-  .perf-group-count { min-width:0; text-align:left; white-space:normal; }
+  .perf-sum > b { flex:1 1 calc(100% - 44px); min-width:0; }
   .smooth-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; }
+}
+
+/* A narrower desktop: the lines of the Performance page wrap instead of overflowing. */
+@media (max-width:1400px) {
+  .perf-line { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; padding:6px 0; }
+  .perf-line > * { min-width:0; }
+  .perf-line .pad-track { width:100%; flex:1 1 auto; }
+  .perf-steady { display:flex; flex:1 1 150px; }
+  .perf-line .pad-track { flex:1 1 60px; min-width:60px; }
+  .perf-mid { min-width:0; white-space:normal; flex:1 1 150px; }
+  .perf-players { width:auto; text-align:left; }
+  .perf-sum { flex-wrap:wrap; gap:6px 12px; }
+  .perf-sum .spacer { display:none; }
+  .perf-sum .perf-steady { flex:1 1 170px; }
+  .perf-group-count { min-width:0; text-align:left; white-space:normal; }
+}
+@media (max-width:1100px) {
+  .pad-row .pad-tile > .counts { flex:1 0 100%; width:auto; justify-content:flex-start; }
+}
+@media (max-width:820px) {
+  .pad-share { flex-direction:row; gap:8px; align-items:baseline; width:auto; }
+  .pad-use { align-items:flex-start; }
+  .pad-use-buttons { flex-wrap:wrap; }
+  .pad-title, .pad-name { min-width:0; overflow-wrap:anywhere; }
+  .pad-original { white-space:normal; margin-left:0; }
+  details.incompat > summary { flex-wrap:nowrap; }
+  details.incompat > summary > :first-child { flex:1 1 0; min-width:0; }
+  .tgl-row { flex-direction:column; align-items:stretch; gap:6px; }
+  .tgl-row select, .tgl-row .where { width:100%; }
+  .tgl-row .where { flex-wrap:wrap; }
+  .filters > *, .filters .field { width:100%; max-width:none; flex:1 1 100%; }
+  .notice-field select, select { text-overflow:ellipsis; }
+  .seg button { flex:1 1 auto; white-space:nowrap; padding:6px 10px; }
+  .actions { flex-wrap:wrap; }
+  .more[open] { flex:1 1 100%; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .more-menu { position:static; margin-top:6px; display:flex; flex-wrap:wrap; gap:6px; flex:1 1 100%; }
+  .hero-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .stat { padding:14px 14px; }
+  .stat b { font-size:26px; }
+  #detail .scroll { background:linear-gradient(to right,#0e1220 30%,transparent) left/24px 100% no-repeat local, linear-gradient(to right,rgba(255,255,255,.16),transparent) left/10px 100% no-repeat scroll, linear-gradient(to left,#0e1220 30%,transparent) right/24px 100% no-repeat local, linear-gradient(to left,rgba(255,255,255,.16),transparent) right/10px 100% no-repeat scroll; }
+  td.key, .key { overflow-wrap:anywhere; white-space:normal; }
 }

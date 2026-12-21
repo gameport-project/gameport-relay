@@ -160,6 +160,8 @@ details.fold.entry > .notice-field { margin-bottom:12px; }
 .pad-use-buttons { display:flex; gap:6px; }
 .btn.pad-default { height:30px; padding:0 10px; font-size:13px; }
 .btn.pad-default[aria-pressed="true"] { background:rgba(122,211,155,.24); border-color:#7ad39b; color:#c4f1d6; }
+/* When the page is narrow: the name and the bar first, the answers under them (side by side they overran the line). */
+@media (max-width:1100px) { .pad-tile { flex-wrap:wrap; } .pad-main { flex:1 1 160px; } .pad-tile > .counts { flex:1 0 100%; width:auto; justify-content:flex-start; } .pad-share { width:auto; } }
 @media (max-width:760px) { .pad-row { flex-direction:column; align-items:stretch; } .pad-use { width:auto; padding:0 12px 10px; } }
 .pad-tile { display:flex; align-items:center; gap:10px; width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.04); color:inherit; font:inherit; text-align:left; cursor:pointer; }
 .pad-tile:hover, .pad-tile:focus-visible { border-color:rgba(255,255,255,.45); background:rgba(255,255,255,.1); }

@@ -1995,10 +1995,20 @@ describe("the feedback on the controllers in the console", () => {
     assert.deepEqual(devices.quest, {
       works: 3, partial: 1, fails: 1, auto: { works: 0, partial: 0, fails: 0 }, chosen: { works: 3, partial: 1, fails: 1 }, noControls: 0,
       // The console sees every mapping answered, the one nobody found working included.
-      mappings: [{ mapping: MAPPING, preset: "faces", works: 2, partial: 1, fails: 0 }, { mapping: OTHER, preset: null, works: 1, partial: 0, fails: 0 }, { mapping: "left:a>none", preset: null, works: 0, partial: 0, fails: 1 }],
+      mappings: [{ mapping: MAPPING, preset: "faces", works: 2, partial: 1, fails: 0, apps: ["0.9.4"] }, { mapping: OTHER, preset: null, works: 1, partial: 0, fails: 0, apps: ["0.9.4"] }, { mapping: "left:a>none", preset: null, works: 0, partial: 0, fails: 1, apps: ["0.9.4"] }],
     });
-    assert.deepEqual(devices.pico, { works: 0, partial: 0, fails: 1, auto: { works: 0, partial: 0, fails: 0 }, chosen: { works: 0, partial: 0, fails: 1 }, noControls: 0, mappings: [{ mapping: MAPPING, preset: null, works: 0, partial: 0, fails: 1 }] });
+    assert.deepEqual(devices.pico, { works: 0, partial: 0, fails: 1, auto: { works: 0, partial: 0, fails: 0 }, chosen: { works: 0, partial: 0, fails: 1 }, noControls: 0, mappings: [{ mapping: MAPPING, preset: null, works: 0, partial: 0, fails: 1, apps: ["0.9.4"] }] });
     assert.equal("phone" in devices, false);
+  });
+
+  it("tells which versions of GamePort gave each mapping, since the automatic split changes from one version to the next", async () => {
+    const view = "left:view>left:menu";
+    const noView = "left:view>none";
+    db.prepare("INSERT INTO controller_feedback (app_id, voter, device, mapping, preset, answer, app, updated) VALUES (5, 'aaaaaaaaaaaa', 'pico', ?, 'auto', 'partial', '0.9.6', '2026-11-26T10:00:00Z')").run(view);
+    db.prepare("INSERT INTO controller_feedback (app_id, voter, device, mapping, preset, answer, app, updated) VALUES (5, 'bbbbbbbbbbbb', 'pico', ?, 'auto', 'partial', '0.11.0', '2026-11-26T10:00:00Z')").run(noView);
+    const { devices } = await controllers();
+    const apps = Object.fromEntries(devices.pico.mappings.map((m) => [m.mapping, m.apps]));
+    assert.deepEqual(apps, { [view]: ["0.9.6"], [noView]: ["0.11.0"] });
   });
 
   it("counts apart the answers on the automatic mapping and the ones on a mapping the players chose, and gives the home both numbers of players", async () => {
@@ -2039,7 +2049,7 @@ describe("the feedback on the controllers in the console", () => {
     feedback(5, "aaaaaaaaaaaa", "works");
     feedback(5, "bbbbbbbbbbbb", "fails", { table: "controller_feedback_test" });
     assert.equal((await controllers()).devices.quest.works, 1);
-    assert.deepEqual((await controllers("env=test&appId=5")).devices.quest, { works: 0, partial: 0, fails: 1, auto: { works: 0, partial: 0, fails: 0 }, chosen: { works: 0, partial: 0, fails: 1 }, noControls: 0, mappings: [{ mapping: MAPPING, preset: null, works: 0, partial: 0, fails: 1 }] });
+    assert.deepEqual((await controllers("env=test&appId=5")).devices.quest, { works: 0, partial: 0, fails: 1, auto: { works: 0, partial: 0, fails: 0 }, chosen: { works: 0, partial: 0, fails: 1 }, noControls: 0, mappings: [{ mapping: MAPPING, preset: null, works: 0, partial: 0, fails: 1, apps: ["0.9.4"] }] });
     assert.equal((await ask("/console/api/controllers?env=other&appId=5")).status, 400);
     assert.equal((await ask("/console/api/controllers?env=prod&appId=0")).status, 400);
     assert.equal((await ask("/console/api/controllers?env=prod&appId=5", { jwt: "" })).status, 404);

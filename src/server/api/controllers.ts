@@ -44,8 +44,9 @@ export async function controllers(request, env, table) {
  * The console passes [everyAnswer] to see the ones nobody found working too.
  */
 export async function controllerMappings(env, table, appId, device, limit = MAX_CONTROLLER_MAPPINGS, everyAnswer = false) {
-  const rows = (await env.DB.prepare(`SELECT mapping, COALESCE(MAX(CASE WHEN preset <> 'auto' THEN preset END), MAX(preset)) AS preset, SUM(answer = 'works') AS works, SUM(answer = 'partial') AS partial, SUM(answer = 'fails') AS fails FROM ${table} WHERE app_id = ? AND device = ? GROUP BY mapping ${everyAnswer ? "" : "HAVING SUM(answer = 'works') >= 1"} ORDER BY works DESC, partial DESC, fails ASC, mapping LIMIT ?`).bind(appId, device, limit).all()).results;
-  return rows.map((row) => ({ mapping: row.mapping, preset: row.preset ?? null, works: row.works, partial: row.partial, fails: row.fails }));
+  const rows = (await env.DB.prepare(`SELECT mapping, COALESCE(MAX(CASE WHEN preset <> 'auto' THEN preset END), MAX(preset)) AS preset, SUM(answer = 'works') AS works, SUM(answer = 'partial') AS partial, SUM(answer = 'fails') AS fails, GROUP_CONCAT(DISTINCT app) AS apps FROM ${table} WHERE app_id = ? AND device = ? GROUP BY mapping ${everyAnswer ? "" : "HAVING SUM(answer = 'works') >= 1"} ORDER BY works DESC, partial DESC, fails ASC, mapping LIMIT ?`).bind(appId, device, limit).all()).results;
+  // The console also learns which versions of GamePort gave each mapping: the automatic split changes from one version to the next, so two lines named "automatic" can differ only by that.
+  return rows.map((row) => ({ mapping: row.mapping, preset: row.preset ?? null, works: row.works, partial: row.partial, fails: row.fails, ...(everyAnswer ? { apps: String(row.apps ?? "").split(",").filter(Boolean) } : {}) }));
 }
 
 export async function gameControllers(env, table, appId, device) {
