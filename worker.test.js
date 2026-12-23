@@ -294,7 +294,7 @@ describe("the test routes", () => {
     assert.deepEqual(await (await worker.fetch(get("/summary"), env)).json(), { v: 1, games: [{ appId: 7, works: 0, offlineOnly: 0, fails: 1, worksOffline: 0, devices: { quest: { works: 0, offlineOnly: 0, fails: 1, worksOffline: 0 } } }] });
   });
 
-  it("keeps the summary as one row, serves it without reading the votes, and forgets it after a write", async () => {
+  it("keeps the summary as one row, serves it without reading the votes, and the console's fresh asks a new one after a write", async () => {
     const kept = { ...env, KEEP_SUMMARY: "1" };
     await worker.fetch(post(goodMessage({ verdict: "works" })), kept);
     await new Promise((resolve) => setTimeout(resolve, 5)); // a summary begun in the very millisecond of a write is not kept
@@ -304,14 +304,37 @@ describe("the test routes", () => {
     // A change made behind the relay's back is not seen: the row answers (and the memory of the instance would too).
     db.exec("UPDATE vote_history SET verdict = 'fails'");
     assert.equal((await (await worker.fetch(get("/summary?fresh=1"), kept)).json()).games[0].works, 1);
-    // A write through the relay empties it, and the next read builds it again.
+    // A write through the relay marks the time: the stored body stays, so a plain reader keeps serving it.
     await new Promise((resolve) => setTimeout(resolve, 5));
     await worker.fetch(post(goodMessage({ appId: 8, voter: OTHER })), kept);
     await new Promise((resolve) => setTimeout(resolve, 5));
-    assert.equal(count("summary_cache"), 1); // only the mark of the write
+    assert.deepEqual(db.prepare("SELECT name FROM summary_cache ORDER BY name").all().map((row) => row.name), ["votes", "~last write"]);
     const again = await (await worker.fetch(get("/summary?fresh=1"), kept)).json();
     assert.equal(again.games.find((g) => g.appId === 1125240).fails, 1);
     assert.equal(count("summary_cache"), 2);
+  });
+
+  it("a plain /summary after a write serves the stored body instead of scanning the votes again", async () => {
+    const kept = { ...env, KEEP_SUMMARY: "1" };
+    // One vote, one build: the summary is stored.
+    await worker.fetch(post(goodMessage({ verdict: "works" })), kept);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await worker.fetch(get("/summary"), kept);
+    assert.equal(count("summary_cache"), 2);
+    // Another write bumps the mark; the stored body stays.
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await worker.fetch(post(goodMessage({ appId: 8, verdict: "fails", voter: OTHER })), kept);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.equal(count("summary_cache"), 2);
+    // A plain /summary (no fresh) is served from the row: the new vote is not seen, and the votes table is not scanned again.
+    let scans = 0;
+    const counting = { prepare: (sql) => { if (/FROM votes\b|FROM vote_history\b/.test(sql)) scans++; return env.DB.prepare(sql); } };
+    const seen = await (await worker.fetch(get("/summary"), { ...kept, DB: counting })).json();
+    assert.equal(scans, 0, "no scan of the votes for a plain reader after a write");
+    assert.ok(!seen.games.find((g) => g.appId === 8), "the new vote is not seen by a plain reader yet");
+    // The console's fresh=1 does see it: the mark is newer than the stored row.
+    const fresh = await (await worker.fetch(get("/summary?fresh=1"), kept)).json();
+    assert.ok(fresh.games.find((g) => g.appId === 8));
   });
 
   it("answers as before when the table of kept summaries does not exist", async () => {

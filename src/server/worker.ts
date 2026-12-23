@@ -90,16 +90,25 @@ const ADMIN = { "/admin/reports": "reports", "/admin/test/reports": "reports_tes
 // KEEP_SUMMARY is "1"; a database without the table computes the summary as before.
 const keptSummaries = new Map<string, { at: number; status: number; body: string; headers: [string, string][] }>();
 const KEPT_SUMMARY_MS = 60_000;
-/** A row older than this is computed again whatever happened, in case a write slipped past the invalidation. */
-const STORED_SUMMARY_MS = 600_000;
+/** A stored row is served while it is younger than this, for readers that do not ask for the freshest numbers (the app and the site). A write does not void it: it only bumps the mark. */
+const STORED_SUMMARY_MS = 3_600_000;
 /** The row that says when the last write was made. */
 const WRITE_MARK = "~last write";
 
-async function readStoredSummary(env, name: string, maxAge: number) {
+async function readStoredSummary(env, name: string) {
   try {
     const row: any = (await env.DB.prepare("SELECT body, headers, built FROM summary_cache WHERE name = ?").bind(name).all()).results[0];
-    if (!row || Date.now() - Number(row.built) > maxAge) return null;
-    return { at: Date.now(), status: 200, body: String(row.body), headers: JSON.parse(String(row.headers)) as [string, string][] };
+    if (!row) return null;
+    return { builtAt: Number(row.built), body: String(row.body), headers: JSON.parse(String(row.headers)) as [string, string][] };
+  } catch {
+    return null;
+  }
+}
+
+async function readWriteMark(env): Promise<number | null> {
+  try {
+    const row: any = (await env.DB.prepare("SELECT built FROM summary_cache WHERE name = ?").bind(WRITE_MARK).all()).results[0];
+    return row ? Number(row.built) : null;
   } catch {
     return null;
   }
@@ -116,13 +125,12 @@ async function storeSummary(env, name: string, kept: { body: string; headers: [s
   }
 }
 
-/** A write was made: what was kept of the summary is out of date, in the memory of this instance and in the database. */
+/** A write was made: the memory of this instance is cleared, and the time of the write is marked, so the console's "fresh" sees that the stored row is out of date. The stored body stays — plain readers keep serving it until it ages out, so a burst of readers after a write does not force a dozen full-table scans each. */
 async function forgetSummaries(env) {
   keptSummaries.clear();
   if (env.KEEP_SUMMARY !== "1" || !env.DB) return;
   try {
     await env.DB.prepare("INSERT OR REPLACE INTO summary_cache (name, body, headers, built) VALUES (?, '', '[]', ?)").bind(WRITE_MARK, Date.now()).run();
-    await env.DB.prepare("DELETE FROM summary_cache WHERE name <> ?").bind(WRITE_MARK).run();
   } catch {
     // No table yet.
   }
@@ -135,11 +143,20 @@ async function cachedSummary(request, env, table, ctx) {
   const memoryKey = new URL(request.url).pathname + "|" + table;
   const inMemory = keptSummaries.get(memoryKey);
   if (inMemory && !fresh && Date.now() - inMemory.at < KEPT_SUMMARY_MS) return new Response(inMemory.body, { status: inMemory.status, headers: inMemory.headers });
-  // A write empties the stored row, so the console's "fresh" skips only the memory of this instance, and a row older than a minute (a change made behind the relay's back).
-  const stored = await readStoredSummary(env, name, fresh ? KEPT_SUMMARY_MS : STORED_SUMMARY_MS);
+  const stored = await readStoredSummary(env, name);
   if (stored) {
-    keptSummaries.set(memoryKey, stored);
-    return new Response(stored.body, { status: 200, headers: stored.headers });
+    const now = Date.now();
+    const age = now - stored.builtAt;
+    // Plain readers (the app, the site, every non-fresh console page) get served the stored body while it is younger than STORED_SUMMARY_MS, even after a write: the quota is small and cannot afford a full-table scan per upgrade burst. The console's fresh=1 asks for its own change to be visible at once, so the row is served only if it was built after the last write and is still a minute young.
+    let usable = !fresh && age < STORED_SUMMARY_MS;
+    if (fresh && age < KEPT_SUMMARY_MS) {
+      const writeMark = await readWriteMark(env);
+      usable = writeMark === null || writeMark < stored.builtAt;
+    }
+    if (usable) {
+      keptSummaries.set(memoryKey, { at: now, status: 200, body: stored.body, headers: stored.headers });
+      return new Response(stored.body, { status: 200, headers: stored.headers });
+    }
   }
   const startedAt = Date.now();
   const answer = await summary(env, table);
