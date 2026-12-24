@@ -23,11 +23,12 @@ const HEADSET_MODELS = {
   A8E40: "Pico 4 Enterprise",
   "Pico Neo 3": "Pico Neo 3",
   B3110: "Pico Space Pro",
+  "SM-I610": "Samsung Galaxy XR",
 };
 /** The headsets the console lists by kind of device, by the model code the app sends and the name shown: the first model of each name. */
 export const DEVICE_CHOICES = Object.entries(HEADSET_MODELS)
   .filter(([, label], i, all) => all.findIndex(([, other]) => other === label) === i)
-  .map(([model, label]) => ({ model, label, kind: label.startsWith("Pico") ? "pico" : "quest" }));
+  .map(([model, label]) => ({ model, label, kind: label.startsWith("Pico") ? "pico" : label.startsWith("Meta") ? "quest" : "other" }));
 
 const HEADSET_CODENAMES = {
   monterey: "Meta Quest 1",

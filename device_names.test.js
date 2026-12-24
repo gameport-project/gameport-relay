@@ -38,3 +38,7 @@ test("a headset that gives its name as its model does not get its brand twice", 
   assert.equal(unknownHeadsetName("quest", "Quest 4"), "Quest 4");
   assert.equal(unknownHeadsetName("pico", "Picolo"), "Pico Picolo");
 });
+
+test("names the Galaxy XR, a headset that is neither a Quest nor a Pico", () => {
+  assert.equal(deviceLabel("SM-I610", null), "Samsung Galaxy XR");
+});

@@ -333,7 +333,7 @@ function showHome() {
     var brandOf = { quest: "Meta", pico: "Pico", phone: "Phones", tablet: "Tablets", other: "Other" };
     var brands = {};
     data.devices.forEach(function (d?: any) {
-      var brand = brandOf[d.kind] || "Other";
+      var brand = d.kind === "other" && /^Samsung /.test(d.name) ? "Samsung" : brandOf[d.kind] || "Other";
       var group = brands[brand] || (brands[brand] = { brand: brand, answers: 0, items: [] });
       group.answers += d.answers;
       group.items.push(d);
