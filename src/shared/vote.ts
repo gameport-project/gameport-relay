@@ -1,6 +1,6 @@
 /** What the relay knows of an answer, in one place: the server's routes and, later, the console read the same shapes. */
 export type Verdict = "works" | "offline_only" | "fails";
-export type DeviceKind = "quest" | "pico" | "phone" | "tablet" | "other";
+export type DeviceKind = "quest" | "pico" | "samsung" | "phone" | "tablet" | "other";
 
 /** How steadily a run went, as the app measures it. */
 export interface Performance {

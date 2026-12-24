@@ -24,11 +24,29 @@ const HEADSET_MODELS = {
   "Pico Neo 3": "Pico Neo 3",
   B3110: "Pico Space Pro",
   "SM-I610": "Samsung Galaxy XR",
+  // Read from public device listings and from code that matches on these strings, not yet seen from a player. Capitals count.
+  A8140: "Pico 4",
+  A8120: "Pico 4",
+  "Pico Neo3 Link": "Pico Neo 3 Link",
+  "Pico Neo 2": "Pico Neo 2",
+  "Pico G2": "Pico G2",
+  "Pico G2 4K": "Pico G2 4K",
+  "VIVE Focus 3": "HTC Vive Focus 3",
+  "VIVE Focus Vision": "HTC Vive Focus Vision",
+  "VIVE XR Series": "HTC Vive XR Elite",
+  "Vive Focus Plus": "HTC Vive Focus Plus",
+  "Vive Flow": "HTC Vive Flow",
+  "Lynx-R1": "Lynx R1",
+  "PFDM MR": "Play For Dream MR",
+  "YVR 1": "YVR 1",
+  "YVR 2": "YVR 2",
+  VRX: "Lenovo VRX",
+  "Magic Leap 2": "Magic Leap 2",
 };
 /** The headsets the console lists by kind of device, by the model code the app sends and the name shown: the first model of each name. */
 export const DEVICE_CHOICES = Object.entries(HEADSET_MODELS)
   .filter(([, label], i, all) => all.findIndex(([, other]) => other === label) === i)
-  .map(([model, label]) => ({ model, label, kind: label.startsWith("Pico") ? "pico" : label.startsWith("Meta") ? "quest" : "other" }));
+  .map(([model, label]) => ({ model, label, kind: label.startsWith("Pico") ? "pico" : label.startsWith("Meta") ? "quest" : label.startsWith("Samsung") ? "samsung" : "other" }));
 
 const HEADSET_CODENAMES = {
   monterey: "Meta Quest 1",
@@ -99,7 +117,7 @@ export function unlistedHeadsets(rows) {
   return [...found.values()].map(({ voters, ...entry }) => ({ ...entry, players: voters.size })).sort((a, b) => b.answers - a.answers);
 }
 
-const HEADSET_KINDS = { quest: "Quest", pico: "Pico" };
+const HEADSET_KINDS = { quest: "Quest", pico: "Pico", samsung: "Samsung" };
 
 /**
  * What a headset is called when its model is not in the list: its kind with its code ("Pico A8150"), so that it is never shown as a bare code, and the same way on the site, in the app and in
@@ -119,7 +137,7 @@ export function deviceName(model, codename, kind) {
   return deviceLabel(model, codename) ?? unknownHeadsetName(kind, model);
 }
 
-const DEVICE_KINDS = new Set(["quest", "pico", "phone", "tablet", "other"]);
+const DEVICE_KINDS = new Set(["quest", "pico", "samsung", "phone", "tablet", "other"]);
 
 const plainName = (name) => String(name).trim().toLowerCase().replace(/^meta /, "").replace(/^oculus /, "").trim();
 

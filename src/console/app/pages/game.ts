@@ -103,14 +103,14 @@ function drawDetail() {
   drawGameDefaults();
 
   var device = select(DEVICES, "quest");
-  // The precise device, by the kind picked: the headsets of that brand for a Quest or a Pico, a search in the list of devices for the others (the same choices as when a vote is changed).
+  // The precise device, by the kind picked: the headsets of that brand for a Quest, a Pico or a Samsung, a search in the list of devices for the others (the same choices as when a vote is changed).
   var addModel = "";
   var addFound = {};
   var addModelBox = el("span", { class: "model-box" });
   var drawAddModel = function () {
     addModelBox.textContent = "";
     var kind = device.value;
-    if (kind === "quest" || kind === "pico") {
+    if (kind === "quest" || kind === "pico" || kind === "samsung") {
       var labels = { "": "Not specified" };
       (state.deviceChoices || []).filter(function (c?: any) { return c.kind === kind; }).forEach(function (c?: any) { labels[c.model] = c.label; });
       var menu = select(Object.keys(labels), addModel, labels);

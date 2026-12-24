@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS vote_history (
   verdict TEXT    NOT NULL CHECK (verdict IN ('works', 'offline_only', 'fails')),
   app     TEXT    NOT NULL,  -- the version of GamePort
   game    TEXT,              -- the build of the game, when the app knows it
-  device  TEXT    NOT NULL,  -- quest, pico, phone, tablet or other
+  device  TEXT    NOT NULL,  -- quest, pico, samsung, phone, tablet or other
   offline INTEGER NOT NULL DEFAULT 0,  -- 1 when it worked with GamePort's offline mode on, which only a vote that says "works" can carry
   updated TEXT    NOT NULL,  -- the day, YYYY-MM-DD: no finer than that
   fixed   TEXT,              -- the day the problem was solved: from then on the vote counts as "works", whatever its answer; empty while it is not fixed
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS vote_history_test (
   verdict TEXT    NOT NULL CHECK (verdict IN ('works', 'offline_only', 'fails')),
   app     TEXT    NOT NULL,  -- the version of GamePort
   game    TEXT,              -- the build of the game, when the app knows it
-  device  TEXT    NOT NULL,  -- quest, pico, phone, tablet or other
+  device  TEXT    NOT NULL,  -- quest, pico, samsung, phone, tablet or other
   offline INTEGER NOT NULL DEFAULT 0,  -- 1 when it worked with GamePort's offline mode on, which only a vote that says "works" can carry
   updated TEXT    NOT NULL,  -- the day, YYYY-MM-DD: no finer than that
   fixed   TEXT,              -- the day the problem was solved: from then on the vote counts as "works", whatever its answer; empty while it is not fixed
@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS reports (
   app_id  INTEGER NOT NULL,
   voter   TEXT    NOT NULL,  -- the same short salted hash as in votes
   app     TEXT    NOT NULL,  -- the version of GamePort
-  device  TEXT    NOT NULL,  -- quest, pico, phone, tablet or other
+  device  TEXT    NOT NULL,  -- quest, pico, samsung, phone, tablet or other
   size    INTEGER NOT NULL,  -- bytes of the zip
   data    TEXT    NOT NULL,  -- the zip, base64; empty for a large one, whose parts are in report_parts
   updated TEXT    NOT NULL,  -- the moment it came, YYYY-MM-DDTHH:MM:00Z (UTC); a line from before holds the day alone
@@ -100,7 +100,7 @@ CREATE TABLE IF NOT EXISTS incompatible (
   app_id  INTEGER NOT NULL,
   name    TEXT NOT NULL,
   reason  TEXT NOT NULL,    -- an id of incompatible_reasons; a game can have several, each with its own devices
-  devices TEXT NOT NULL DEFAULT '', -- empty: incompatible on every device; else the kinds (quest, pico, phone, tablet, other) and model names it is limited to, comma-separated
+  devices TEXT NOT NULL DEFAULT '', -- empty: incompatible on every device; else the kinds (quest, pico, samsung, phone, tablet, other) and model names it is limited to, comma-separated
   updated TEXT NOT NULL,    -- the day, YYYY-MM-DD
   PRIMARY KEY (app_id, reason)
 );
@@ -130,7 +130,7 @@ CREATE TABLE IF NOT EXISTS game_notices (
   id       TEXT NOT NULL,           -- the message: changing it shows it again to everyone, changing its words does not
   name     TEXT NOT NULL,
   tone     TEXT NOT NULL DEFAULT 'warning', -- warning: in orange, something to do or to know first; info: said without alarm
-  devices  TEXT NOT NULL DEFAULT '', -- empty: every device; else the kinds (quest, pico, phone, tablet, other) and model names it holds for, comma-separated
+  devices  TEXT NOT NULL DEFAULT '', -- empty: every device; else the kinds (quest, pico, samsung, phone, tablet, other) and model names it holds for, comma-separated
   title_en TEXT NOT NULL,
   title_fr TEXT NOT NULL,
   text_en  TEXT NOT NULL,
@@ -263,7 +263,7 @@ CREATE TABLE IF NOT EXISTS controller_feedback (
   id      INTEGER PRIMARY KEY AUTOINCREMENT,
   app_id  INTEGER NOT NULL,
   voter   TEXT    NOT NULL,  -- a short salted hash, never the id the app keeps
-  device  TEXT    NOT NULL,  -- quest, pico, phone, tablet or other
+  device  TEXT    NOT NULL,  -- quest, pico, samsung, phone, tablet or other
   mapping TEXT    NOT NULL,  -- the effective split of the game's commands over the device's buttons, in the form the app writes (see README.md)
   preset  TEXT,              -- faces, dpad_vertical or dpad_horizontal when the mapping is a preset; empty otherwise
   answer  TEXT    NOT NULL CHECK (answer IN ('works', 'partial', 'fails')),

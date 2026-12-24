@@ -330,7 +330,7 @@ function showHome() {
 
     // The devices grouped by brand (Meta, Pico, the others), the brand with the most answers first and the biggest device first inside it.
     var devices = el("div");
-    var brandOf = { quest: "Meta", pico: "Pico", phone: "Phones", tablet: "Tablets", other: "Other" };
+    var brandOf = { quest: "Meta", pico: "Pico", samsung: "Samsung", phone: "Phones", tablet: "Tablets", other: "Other" };
     var brands = {};
     data.devices.forEach(function (d?: any) {
       var brand = d.kind === "other" && /^Samsung /.test(d.name) ? "Samsung" : brandOf[d.kind] || "Other";

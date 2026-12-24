@@ -2017,3 +2017,29 @@ describe("run figures sent with an answer", () => {
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM votes").get().n, 1);
   });
 });
+
+describe("the Samsung XR headsets", () => {
+  it("are their own kind, which an older app calls \"other\"", () => {
+    assert.equal(validate(goodMessage({ device: "samsung", model: "SM-I610" })).vote.device, "samsung");
+    assert.equal(validate(goodMessage({ device: "other", model: "SM-I610" })).vote.device, "samsung");
+  });
+
+  it("leave every other answer as it was sent", () => {
+    assert.equal(validate(goodMessage({ device: "other", model: "SM-S918B" })).vote.device, "other");
+    assert.equal(validate(goodMessage({ device: "other" })).vote.device, "other");
+    assert.equal(validate(goodMessage({ device: "phone", model: "SM-I610" })).vote.device, "phone");
+  });
+
+  it("have their old lines moved by the migration, which can run again", () => {
+    const db = new DatabaseSync(":memory:");
+    db.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
+    const add = db.prepare("INSERT INTO vote_history (app_id, voter, verdict, app, device, updated, model) VALUES (1, ?, 'works', '0.9.5', ?, '2026-12-01', ?)");
+    add.run("a", "other", "SM-I610");
+    add.run("b", "other", "SM-S918B");
+    add.run("c", "other", null);
+    const migration = readFileSync(new URL("./migrations/0045_samsung_kind.sql", import.meta.url), "utf8");
+    db.exec(migration);
+    db.exec(migration);
+    assert.deepEqual(db.prepare("SELECT device FROM votes ORDER BY voter").all().map((row) => row.device), ["samsung", "other", "other"]);
+  });
+});

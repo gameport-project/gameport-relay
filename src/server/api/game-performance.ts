@@ -24,10 +24,11 @@ const median = (numbers) => {
   return sorted.length % 2 ? sorted[middle] : Math.round((sorted[middle - 1] + sorted[middle]) / 2);
 };
 
-/** The brand a device is shown under: the kind for a Quest or a Pico, else the first word of its name, and "Other devices" for a model nobody could name. */
+/** The brand a device is shown under: the kind for a Quest, a Pico or a Samsung headset, else the first word of its name, and "Other devices" for a model nobody could name. */
 export function brandOf(kind, name) {
   if (kind === "quest") return "Meta Quest";
   if (kind === "pico") return "Pico";
+  if (kind === "samsung") return "Samsung";
   const first = typeof name === "string" ? name.trim().split(/\s+/) : [];
   return first.length > 1 ? first[0] : OTHER_BRAND;
 }

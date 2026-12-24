@@ -68,7 +68,7 @@ function row(v?: any) {
   var verdict = select(Object.keys(VERDICTS), answer, VERDICTS);
   var offline = el("input", { type: "checkbox" });
   offline.checked = v.offline;
-  // The precise device, by the kind picked: the headsets of that brand for a Quest or a Pico, a search in the list of devices for the others.
+  // The precise device, by the kind picked: the headsets of that brand for a Quest, a Pico or a Samsung, a search in the list of devices for the others.
   var picked = v.model || "";
   var modelBox = el("span", { class: "model-box" });
   var found = {};
@@ -77,7 +77,7 @@ function row(v?: any) {
     modelBox.textContent = "";
     var kind = device.value;
     var headsets = (state.deviceChoices || []).filter(function (c?: any) { return c.kind === kind; });
-    if (kind === "quest" || kind === "pico") {
+    if (kind === "quest" || kind === "pico" || kind === "samsung") {
       var labels = { "": "Not specified" };
       headsets.forEach(function (c?: any) { labels[c.model] = c.label; });
       // A model the player's app sent that is not in the list stays as it is, so saving another change never wipes it.

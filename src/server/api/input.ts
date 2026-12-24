@@ -49,7 +49,11 @@ export const GAME_SETTINGS = { passthrough: new Set(["on"]), launch_args: { has:
 function isMappingDefault(value) {
   return typeof value === "string" && value !== "auto" && (CONTROLLER_PRESETS.has(value) || (value.length <= MAX_MAPPING_CHARS && MAPPING.test(value) && value.split(";").length <= MAX_MAPPING_BINDINGS));
 }
-export const DEVICES = new Set(["quest", "pico", "phone", "tablet", "other"]);
+export const DEVICES = new Set(["quest", "pico", "samsung", "phone", "tablet", "other"]);
+// The models of the Samsung XR headsets, never a phone or a tablet of the brand: an app from before the kind "samsung" sends them as "other".
+const SAMSUNG_HEADSET_MODELS = new Set(["SM-I610"]);
+/** The kind of device an answer counts under: what the app says, but for a Samsung XR headset an older app calls "other". */
+export const deviceKind = (device, model) => (device === "other" && SAMSUNG_HEADSET_MODELS.has(model) ? "samsung" : device);
 export { ISSUES };
 /** The one code of incident an answer "works" may carry: the game works, but the controls do not. */
 export const WORKS_CODE = "no_controls";
@@ -97,6 +101,7 @@ export function validate(message) {
   const codename = deviceName(message.codename);
   if (model) vote.model = model;
   if (codename) vote.codename = codename;
+  vote.device = deviceKind(message.device, model);
   // A Pico gives its commercial name as its product ("PICO 4 Enterprise"). Nothing else is kept: other devices put a codename there.
   const product = message.device === "pico" ? deviceName(message.product) : null;
   if (model && product && /^pico [0-9A-Za-z][0-9A-Za-z +]*$/i.test(product)) vote.product = product.replace(/^pico/i, "Pico");

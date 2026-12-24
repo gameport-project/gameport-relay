@@ -26,7 +26,7 @@ const ISSUE_WORDS = {
 };
 // What became of the report that goes with an answer, in words for the developer's channel (the app sends the report first, then the answer with this).
 const REPORT_WORDS = { sent: "Sent", waiting: "Waiting on the device (no network, or the relay was busy)", refused: "Refused by the relay", none: "None (the game is not installed, or the report is too large)" };
-const DEVICES = { quest: "Quest", pico: "Pico", phone: "Phone", tablet: "Tablet", other: "Other" };
+const DEVICES = { quest: "Quest", pico: "Pico", samsung: "Samsung", phone: "Phone", tablet: "Tablet", other: "Other" };
 
 /** What Steam says of an app, kept an hour: its name; only the number when Steam does not answer. */
 async function gameInfo(appId) {

@@ -10,7 +10,7 @@ function deviceTitle(value?: any) {
 function devicePicker(current?: any, choices?: any) {
   var select = el("select", { class: "device-title", "aria-label": "Device" });
   var listed = {};
-  var brandOf = { quest: "Meta", pico: "Pico", phone: "Phones", tablet: "Tablets", other: "Other" };
+  var brandOf = { quest: "Meta", pico: "Pico", samsung: "Samsung", phone: "Phones", tablet: "Tablets", other: "Other" };
   KIND_ORDER.filter(function (k?: any) { return choices.kinds.indexOf(k) !== -1; }).forEach(function (kind?: any) {
     var group = el("optgroup", { label: brandOf[kind] }, [el("option", { value: "kind:" + kind, text: KIND_ALL[kind] })]);
     listed["kind:" + kind] = true;

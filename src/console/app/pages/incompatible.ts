@@ -67,8 +67,8 @@ function drawIncompatible() {
  * device. value() gives the names to send.
  */
 function devicesField(initial?: any) {
-  var HEADSETS = ["Meta Quest 1", "Meta Quest 2", "Meta Quest 3", "Meta Quest 3S", "Meta Quest Pro", "Pico 4", "Pico 4 Pro", "Pico 4 Enterprise", "Pico 4 Ultra", "Pico Space Pro"];
-  var KIND_LABEL = { quest: "Quest (all)", pico: "Pico (all)", phone: "Phone (all)", tablet: "Tablet (all)", other: "Other (all)" };
+  var HEADSETS = ["Meta Quest 1", "Meta Quest 2", "Meta Quest 3", "Meta Quest 3S", "Meta Quest Pro", "Pico 4", "Pico 4 Pro", "Pico 4 Enterprise", "Pico 4 Ultra", "Pico Space Pro", "Samsung Galaxy XR"];
+  var KIND_LABEL = { quest: "Quest (all)", pico: "Pico (all)", samsung: "Samsung (all)", phone: "Phone (all)", tablet: "Tablet (all)", other: "Other (all)" };
   var items = (initial || []).map(function (t?: any) { return DEVICES.indexOf(t.toLowerCase()) >= 0 ? { token: t.toLowerCase(), label: KIND_LABEL[t.toLowerCase()] } : { token: t, label: t }; });
   var chips = el("span", { class: "dev-chips" });
   var input = el("input", { type: "text", class: "dev-input", "aria-label": "Add a brand or a model", placeholder: "Add a brand or a model", maxlength: "40", autocomplete: "off" });
@@ -116,8 +116,8 @@ function devicesField(initial?: any) {
       if (mine !== asked) return;
       var seen = suggestions.map(function (i?: any) { return i.label.toLowerCase(); });
       (data.models || []).forEach(function (m?: any) {
-        // A headset goes by its name (Meta Quest 3, Pico 4), another device by the code it calls itself.
-        var headset = /^(Meta Quest|Pico)/.test(m.label);
+        // A headset goes by its name (Meta Quest 3, Pico 4, Samsung Galaxy XR), another device by the code it calls itself.
+        var headset = /^(Meta Quest|Pico|Samsung Galaxy XR)/.test(m.label);
         var item = headset ? { token: m.label, label: m.label } : { token: m.model, label: m.label + " (" + m.model + ")" };
         if (!has(item.token) && seen.indexOf(item.label.toLowerCase()) < 0) { seen.push(item.label.toLowerCase()); suggestions.push(item); }
       });

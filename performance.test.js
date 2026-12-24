@@ -17,6 +17,7 @@ describe("how a game ran, by device", () => {
     assert.equal(brandOf("quest", "Meta Quest 3S"), "Meta Quest");
     assert.equal(brandOf("pico", "Pico 4"), "Pico");
     assert.equal(brandOf("other", "Samsung Galaxy XR"), "Samsung");
+    assert.equal(brandOf("samsung", "SM-I999"), "Samsung");
     assert.equal(brandOf("other", null), "Other devices");
     assert.equal(brandOf("other", "SM-I610"), "Other devices");
   });

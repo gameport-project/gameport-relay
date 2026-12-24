@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { codesOf, deviceLabel, unknownHeadsetName } from "./src/server/services/device_names.ts";
+import { codesOf, deviceLabel, unknownHeadsetName, DEVICE_CHOICES } from "./src/server/services/device_names.ts";
 
 test("the Pico 4 is known by each of its model codes", () => {
   for (const code of ["A8110", "A81E0", "A8150", "A8170"]) assert.equal(deviceLabel(code, null), "Pico 4");
@@ -41,4 +41,12 @@ test("a headset that gives its name as its model does not get its brand twice", 
 
 test("names the Galaxy XR, a headset that is neither a Quest nor a Pico", () => {
   assert.equal(deviceLabel("SM-I610", null), "Samsung Galaxy XR");
+  assert.equal(DEVICE_CHOICES.find((c) => c.model === "SM-I610").kind, "samsung");
+  assert.equal(unknownHeadsetName("samsung", "SM-I999"), "Samsung SM-I999");
+});
+
+test("headsets of other makers are named from their model code", () => {
+  assert.equal(deviceLabel("VIVE XR Series"), "HTC Vive XR Elite");
+  assert.equal(deviceLabel("PFDM MR"), "Play For Dream MR");
+  assert.equal(deviceLabel("Lynx-R1"), "Lynx R1");
 });

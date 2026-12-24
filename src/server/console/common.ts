@@ -5,7 +5,7 @@ import { player } from "../routes/players.ts";
 import { version } from "../routes/versions-and-devices.ts";
 
 export const VERDICTS = new Set(["works", "offline_only", "fails"]);
-export const DEVICES = new Set(["quest", "pico", "phone", "tablet", "other"]);
+export const DEVICES = new Set(["quest", "pico", "samsung", "phone", "tablet", "other"]);
 const MAX_APP_ID = 2_000_000_000;
 const MAX_BODY_BYTES = 4096;
 // The two sets of votes the console reaches. The names come from here and from nowhere else.
@@ -58,7 +58,7 @@ export const MAX_HISTORY_LINES = 20000;
 export const MAX_DEVICE_SPELLINGS = 30;
 export const validDeviceName = (name) => typeof name === "string" && /^[\w %.\-:]{1,80}$/.test(name);
 // A page of a whole kind of device is asked as "kind:quest".
-export const DEVICE_KINDS = new Set(["quest", "pico", "phone", "tablet", "other"]);
+export const DEVICE_KINDS = new Set(["quest", "pico", "samsung", "phone", "tablet", "other"]);
 export const validVoter = (voter) => typeof voter === "string" && /^[0-9a-f]{12}$/.test(voter);
 /** A name for a player: one line of text, no markup and no control character. Returns the trimmed text, or null. */
 export const checkLabel = (text) => {

@@ -356,7 +356,7 @@ function perfMatches(filter?: any, line?: any) {
   if (!filter) return true;
   return filter.indexOf("kind:") === 0 ? line.device === filter.slice(5) : line.deviceName === filter;
 }
-var PERF_KIND_FR = { quest: "Tous les Quest", pico: "Tous les Pico", phone: "Tous les téléphones", tablet: "Toutes les tablettes", other: "Tous les autres appareils" };
+var PERF_KIND_FR = { quest: "Tous les Quest", pico: "Tous les Pico", samsung: "Tous les Samsung", phone: "Tous les téléphones", tablet: "Toutes les tablettes", other: "Tous les autres appareils" };
 function perfKindName(kind?: any) { return L(KIND_ALL[kind] || "All " + kind, PERF_KIND_FR[kind] || "Tous les " + kind); }
 
 /**
@@ -507,7 +507,7 @@ function drawPerformance() {
   var lines = state.performance || [];
   if (!lines.length) { panel.appendChild(el("p", { class: "muted", text: "No measure yet." })); return; }
   // The filter lists what the other pages do: every device, each kind of device, then each model.
-  var kinds = lines.map(function (l?: any) { return l.device; }).filter(function (k?: any, i?: any, all?: any) { return k && all.indexOf(k) === i; }).sort(function (a?: any, b?: any) { return (a === "quest" ? 0 : a === "pico" ? 1 : 2) - (b === "quest" ? 0 : b === "pico" ? 1 : 2) || (a < b ? -1 : 1); });
+  var kinds = lines.map(function (l?: any) { return l.device; }).filter(function (k?: any, i?: any, all?: any) { return k && all.indexOf(k) === i; }).sort(function (a?: any, b?: any) { return (a === "quest" ? 0 : a === "pico" ? 1 : a === "samsung" ? 2 : 3) - (b === "quest" ? 0 : b === "pico" ? 1 : b === "samsung" ? 2 : 3) || (a < b ? -1 : 1); });
   var names = lines.map(function (l?: any) { return l.deviceName; }).filter(function (n?: any, i?: any, all?: any) { return all.indexOf(n) === i; }).sort();
   var choices = [""].concat(kinds.map(function (k?: any) { return "kind:" + k; }), names);
   if (choices.indexOf(state.perfDevice) < 0) state.perfDevice = "";

@@ -168,8 +168,8 @@ function gamesTable(ids?: any, perGame?: any, classOfGame?: any) {
   return el("div", { class: "scroll" }, [table]);
 }
 
-var KIND_ORDER = ["quest", "pico", "phone", "tablet", "other"];
-var KIND_ALL = { quest: "All Quest", pico: "All Pico", phone: "All phones", tablet: "All tablets", other: "All other devices" };
+var KIND_ORDER = ["quest", "pico", "samsung", "phone", "tablet", "other"];
+var KIND_ALL = { quest: "All Quest", pico: "All Pico", samsung: "All Samsung", phone: "All phones", tablet: "All tablets", other: "All other devices" };
 
 
 /**
