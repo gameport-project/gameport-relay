@@ -35,7 +35,7 @@ export function brandOf(kind, name) {
 
 /**
  * How the size of the picture was set. "forced": a tool of the device (an app such as QGO, or system settings) set it, GamePort's choice was left out. "custom": the player chose a
- * percentage and the game was given it (a run that did not receive the picture asked for is only a run at the size the game drew). Else "default".
+ * percentage of the device's screen (never of the size the system advises) and the game was given it (a run that did not receive the picture asked for is only a run at the size the game drew). Else "default".
  */
 export function sizeKindOf(row) {
   if (row.size_mode === "optimizer") return { kind: "forced" };

@@ -125,7 +125,7 @@ details.incompat.is-incompatible > summary { color:#ff9a9a; }
 .ptip-bar { height:6px; border-radius:999px; background:rgba(255,255,255,.1); overflow:hidden; } .ptip-fill { height:100%; border-radius:999px; }
 .ptip-fill.good { background:#4cc38a; } .ptip-fill.ok { background:#f0b24a; } .ptip-fill.bad { background:#ef6b6b; } .ptip-fill.none { background:var(--muted); }
 .ptip-low { font-size:13px; margin-top:6px; } .ptip-low b { font-weight:700; }
-.ptip-steps { margin-top:6px; padding-left:12px; border-left:2px solid var(--line); display:flex; flex-direction:column; gap:2px; font-size:13px; } .ptip-step { display:flex; justify-content:space-between; gap:18px; } .ptip-step span { color:var(--muted); } .ptip-step b { font-weight:700; } .ptip-step .st-up { color:#f0b24a; } .ptip-step .st-ok { color:#4cc38a; }
+.ptip-steps { margin-top:6px; padding-left:12px; border-left:2px solid var(--line); display:flex; flex-direction:column; gap:2px; font-size:13px; } .ptip-step { display:flex; justify-content:space-between; gap:18px; } .ptip-step span { color:var(--muted); } .ptip-step b { font-weight:700; } .ptip-step .st-up { color:#f0b24a; } .ptip-step .st-ok { color:#4cc38a; } .ptip-said { text-align:right; } .ptip-said small { display:block; color:var(--muted); font-size:12px; }
 .ptip-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .ptip-chips .ptip-chip { color:#6aa9ff; }
 .ptip-pair { display:inline-flex; align-items:baseline; gap:5px; white-space:nowrap; }
 .ptip-rows { display:flex; flex-direction:column; gap:9px; padding-top:10px; border-top:1px solid var(--line); }
