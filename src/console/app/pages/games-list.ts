@@ -239,7 +239,7 @@ function drawGames() {
     var thumb = g.cover ? el("img", { src: g.cover, alt: "", loading: "lazy" }) : el("span");
     box.appendChild(el("button", { type: "button", class: "game", "aria-pressed": String(state.current && state.current.appid === g.appid), onclick: function () { state.current = g; state.view = "game"; drawGames(); loadVotes(); setGamesOpen(false); window.scrollTo(0, 0); } }, [
       el("span", { class: "cover" }, [thumb, !state.mine && mineSet[g.appid] ? el("span", { class: "owned", title: L("In my games", "Dans mes jeux") }, [iconSvg(ICON_HANDLED, 11, "")]) : null]),
-      el("span", { class: "t" }, [el("b", { text: g.name }), el("small", {}, [document.createTextNode(g.extra ? (g.type || "not in the catalog") : (g.vr ? "VR" : "Flat") + (g.installable ? "" : g.delisted ? L(" · removed", " · retiré") : L(" · soon", " · bientôt"))), saleTag(g.appid, g.type)])]),
+      el("span", { class: "t" }, [el("b", { text: g.name }), el("small", {}, [document.createTextNode(g.extra ? (g.type || "not in the catalog") : (g.vr ? "VR" : "Flat") + (g.installable ? "" : g.delisted ? goneShort(g) : L(" · soon", " · bientôt"))), saleTag(g.appid, g.type)])]),
       state.incompat[g.appid] ? el("span", { class: "n n-fails", text: "✕", title: "Incompatible" }) : null,
       state.waiting[g.appid] ? el("span", { class: "wait", title: state.waiting[g.appid] + L(" report(s) to handle", " rapport(s) à traiter") }) : null,
       n ? el("span", { class: "n n-" + majority(n), text: String(n.total) }) : null,

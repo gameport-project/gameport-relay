@@ -53,13 +53,26 @@ function appRow(label?: any, appId?: any, game?: any, skipFree?: any, here?: any
   return row;
 }
 
+/** What the list says of a game the catalog marks as gone: what is gone, or only that it is when the catalog does not say (it was marked before it kept the reason). */
+function goneShort(g?: any) {
+  return g.delistedReason === "store" ? L(" · store page removed", " · page retirée") : g.delistedReason === "android" ? L(" · Android removed", " · Android retiré") : L(" · removed", " · retiré");
+}
+
+/** The same on the page of the game, in full. */
+function goneLong(g?: any) {
+  return g.delistedReason === "store" ? (g.android === "ready" ? L(" · store page removed, Android version still on Steam", " · page de la boutique retirée, version Android toujours sur Steam") : L(" · store page removed", " · page de la boutique retirée"))
+    : g.delistedReason === "android" ? L(" · Android version removed, store page still there", " · version Android retirée, page de la boutique toujours là")
+    : g.delistedReason === "both" ? L(" · removed from Steam", " · retiré de Steam")
+    : L(" · no longer fully available", " · plus entièrement disponible");
+}
+
 function drawDetail() {
   var g = state.current;
   var panel = document.getElementById("detail");
   panel.textContent = "";
   var hero = el("div", { class: "hero" }, [el("div", {}, [
     el("h2", { text: g.name }),
-    el("div", { class: "meta", text: (g.extra ? L("Not in the catalog", "Pas dans le catalogue") + (g.type ? " · " + g.type : "") : (g.vr ? "VR" : "Flat")) + " · App " + g.appid + (g.installable || g.extra ? "" : g.delisted ? L(" · removed from Steam", " · retiré de Steam") : L(" · not published yet", " · pas encore publié")) + (g.why ? L(" · name unknown: ", " · nom inconnu : ") + g.why : "") }),
+    el("div", { class: "meta", text: (g.extra ? L("Not in the catalog", "Pas dans le catalogue") + (g.type ? " · " + g.type : "") : (g.vr ? "VR" : "Flat")) + " · App " + g.appid + (g.installable || g.extra ? "" : g.delisted ? goneLong(g) : L(" · not published yet", " · pas encore publié")) + (g.why ? L(" · name unknown: ", " · nom inconnu : ") + g.why : "") }),
   ])]);
   // On the image: the button of the list "My games", and the history of the price (in euros, for the developer).
   hero.appendChild(mineButton(g.appid));

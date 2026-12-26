@@ -338,6 +338,22 @@ describe("reading the votes", () => {
     assert.ok(idle.includes("Optimizer (QGO) active") && !idle.includes("changed by"));
   });
 
+  it("says what is gone of a game the catalog marks as gone, and only that it is gone when the catalog gives no reason", async () => {
+    const html = await (await ask("/console")).text();
+    const script = html.match(/<script[^>]*>([\s\S]*?)<\/script>/g).map((tag) => tag.replace(/<\/?script[^>]*>/g, "")).join("\n");
+    const grab = (name) => script.slice(script.indexOf(`function ${name}(`), script.indexOf("\n}", script.indexOf(`function ${name}(`)) + 2);
+    const texts = { L: (en) => en };
+    vm.createContext(texts);
+    vm.runInContext(["goneShort", "goneLong"].map(grab).join("\n"), texts);
+    const shown = (delistedReason, android = "ready") => [texts.goneShort, texts.goneLong].map((say) => say({ delisted: "2026-12-20", delistedReason, android }));
+    assert.deepEqual(shown("store"), [" · store page removed", " · store page removed, Android version still on Steam"]);
+    // One that never had an Android version is not said to have it still.
+    assert.deepEqual(shown("store", "unreleased"), [" · store page removed", " · store page removed"]);
+    assert.deepEqual(shown("android"), [" · Android removed", " · Android version removed, store page still there"]);
+    assert.deepEqual(shown("both"), [" · removed", " · removed from Steam"]);
+    assert.deepEqual(shown(undefined), [" · removed", " · no longer fully available"]);
+  });
+
   it("draws the reports by device model as bars, the most still to handle first, with the figures written", async () => {
     const html = await (await ask("/console")).text();
     const script = html.match(/<script[^>]*>([\s\S]*?)<\/script>/g).map((tag) => tag.replace(/<\/?script[^>]*>/g, "")).join("\n");
