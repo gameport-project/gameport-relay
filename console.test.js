@@ -1177,9 +1177,15 @@ describe("what the developer tells the app about a game", () => {
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM game_defaults").get().n, 2);
     const listed = await (await ask("/console/api/game-defaults?env=prod")).json();
     assert.deepEqual(listed.games.map((g) => [g.appId, g.setting, g.value]), [[804530, "passthrough", "on"], [3748900, "passthrough", "on"]]);
-    assert.deepEqual(listed.settings, { passthrough: ["on"], launch_args: "text", controls: ["frame", "touch"], mapping_quest: "text", mapping_pico: "text" });
+    assert.deepEqual(listed.settings, { passthrough: ["on"], launch_args: "text", controls: ["frame", "touch"], wanted_files: "text", mapping_quest: "text", mapping_pico: "text" });
     assert.equal((await setDefault({ value: null })).status, 200);
     assert.deepEqual(Object.keys((await (await publicList()).json()).games), ["3748900"]);
+  });
+
+  it("asks the players for files by their names, and refuses anything that is not a list of names", async () => {
+    assert.equal((await setDefault({ setting: "wanted_files", value: "libUnreal.so,classes.dex" })).status, 200);
+    assert.deepEqual((await (await publicList()).json()).games, { 804530: { wanted_files: "libUnreal.so,classes.dex" } });
+    for (const value of ["", ",", "a,,b", "../x", "lib/a.so", "a b", "x".repeat(401)]) assert.equal((await setDefault({ setting: "wanted_files", value })).status, 400, value);
   });
 
   it("names the controls of a game, refusing a word it does not know", async () => {

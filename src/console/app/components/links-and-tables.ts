@@ -63,15 +63,15 @@ function reportsTable(reports?: any, withGame?: any, refresh?: any, hidePlayer?:
         .then(function () { toast(r.handled ? "Back to waiting" : "Marked handled"); loadWaiting(); refresh(); }).catch(function (e?: any) { toast(e.message, true); });
     });
     // Taking the zip handles the report (the relay does it), so the line is drawn again a moment later.
-    var download = el("a", { class: "btn icon fill", title: "Download", "aria-label": "Download", onclick: function () { setTimeout(function () { loadWaiting(); refresh(); }, 1500); }, href: "/console/api/report?env=" + state.env + "&kind=" + r.kind + "&id=" + r.id, download: "gameport-" + (r.kind === "libraries" ? "libraries" : "report") + "-" + r.appId + "-" + r.id + ".zip" }, [iconSvg(ICON_DOWNLOAD, 18, "")]);
+    var download = el("a", { class: "btn icon fill", title: "Download", "aria-label": "Download", onclick: function () { setTimeout(function () { loadWaiting(); refresh(); }, 1500); }, href: "/console/api/report?env=" + state.env + "&kind=" + r.kind + "&id=" + r.id, download: "gameport-" + r.kind + "-" + r.appId + "-" + r.id + ".zip" }, [iconSvg(ICON_DOWNLOAD, 18, "")]);
     var remove = iconButton(ICON_TRASH, "Delete", "danger", function () {
-      if (!confirmRemoval((r.kind === "libraries" ? L("Delete this set of libraries", "Supprimer ces bibliothèques") : L("Delete this report", "Supprimer ce rapport")) + " (" + (game ? game.name : "App " + r.appId) + ", " + r.updated + ")?")) return;
+      if (!confirmRemoval((r.kind === "files" ? L("Delete these game files", "Supprimer ces fichiers du jeu") : r.kind === "libraries" ? L("Delete this set of libraries", "Supprimer ces bibliothèques") : L("Delete this report", "Supprimer ce rapport")) + " (" + (game ? game.name : "App " + r.appId) + ", " + r.updated + ")?")) return;
       call("/console/api/report-remove", { id: r.id, kind: r.kind })
         .then(function () { toast("Deleted"); loadWaiting(); refresh(); }).catch(function (e?: any) { toast(e.message, true); });
     });
     // The analysis of a report: what its files say by themselves, and what the other answers of the game add. It opens under the line.
     var detail = el("tr", { class: "analysis-row", hidden: "" }, [el("td", { colspan: String(head.length + (selection ? 1 : 0)), class: "analysis-cell" })]);
-    var analyse = r.kind === "libraries" ? null : iconButton(ICON_ANALYSE, L("Analysis", "Analyse"), "", function () {
+    var analyse = r.kind !== "report" ? null : iconButton(ICON_ANALYSE, L("Analysis", "Analyse"), "", function () {
       if (!detail.hidden) { detail.hidden = true; return; }
       detail.hidden = false;
       var cell = detail.firstChild;
@@ -85,7 +85,7 @@ function reportsTable(reports?: any, withGame?: any, refresh?: any, hidePlayer?:
     var cells = [el("td", { class: "icon-cell" }, [answerPill(r)])].concat(withGame ? [nameCell] : [], hidePlayer ? [] : [el("td", {}, [playerLink(r.voter, r.label, true)])], [
       el("td", {}, [document.createTextNode(r.device), modelLine(r)]), el("td", { text: r.app }), el("td", { text: formatDay(r.updated) }),
       el("td", {}, [r.handled ? el("span", { class: "muted", text: L("Handled ", "Traité ") + r.handled }) : el("span", { class: "todo", text: "To handle" })]),
-      el("td", {}, [document.createTextNode(size(r.size)), r.kind === "libraries" ? el("div", {}, [el("span", { class: "chip", text: "Libraries" })]) : null]),
+      el("td", {}, [document.createTextNode(size(r.size)), r.kind === "libraries" ? el("div", {}, [el("span", { class: "chip", text: "Libraries" })]) : r.kind === "files" ? filesChip(r) : null]),
       el("td", {}, [el("div", { class: "actions" }, [analyse, message, download, toggle, remove].filter(Boolean))]),
     ]);
     if (selection) {
@@ -103,9 +103,17 @@ function reportsTable(reports?: any, withGame?: any, refresh?: any, hidePlayer?:
 
 var reportsAsked = 0;
 
+/** The files of a game in a sending: their number, and each name with its size in the tooltip. One or two are named in the line itself. */
+function filesChip(r?: any) {
+  var files = r.files || [];
+  var named = files.map(function (f?: any) { return f.name + " (" + size(f.size) + ")"; });
+  var word = files.length <= 2 ? files.map(function (f?: any) { return f.name.split("/").pop(); }).join(", ") : L(files.length + " game files", files.length + " fichiers du jeu");
+  return el("div", {}, [el("span", { class: "chip", title: named.join("\n"), text: word })]);
+}
+
 /** The cause the analysis found when the report arrived, as a chip (in the colour of its known-cause status when the cause is known), and how many loaded reports share its fingerprint in the tooltip. */
 function causeChip(r?: any, sharing?: any) {
-  if (!r.finding) return el("span", { class: "muted", text: r.kind === "libraries" ? "" : "-" });
+  if (!r.finding) return el("span", { class: "muted", text: r.kind !== "report" ? "" : "-" });
   var known = r.known || null;
   var count = r.fingerprint ? sharing[r.fingerprint] || 1 : 1;
   var tip = (r.fingerprint ? r.fingerprint + "\n" : "") + L(count + " loaded report(s) with the same signature", count + " rapport(s) chargé(s) avec la même signature");

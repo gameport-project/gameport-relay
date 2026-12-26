@@ -90,6 +90,27 @@ function launchDefault(g?: any) {
   ]);
 }
 
+/** The files of the open game the app asks the players for: it ticks them in the list it offers with a report. */
+function wantedFiles(g?: any) {
+  var value = (state.defaults[g.appid] || {}).wanted_files;
+  var input = el("input", { type: "text", class: "field", "aria-label": L("Wanted files", "Fichiers demandés"), placeholder: "libUnreal.so, classes.dex", maxlength: "400", autocomplete: "off", spellcheck: "false" });
+  input.value = value ? value.split(",").join(", ") : "";
+  var write = function (wanted?: any, question?: any) {
+    if (!confirmWrite(question + L(". The app reads it again within about 10 minutes, when GamePort or a game page opens.", ". L'app le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu."))) return;
+    call("/console/api/game-default-set", { appId: g.appid, setting: "wanted_files", value: wanted }).then(function () { toast(wanted === null ? "Removed" : "Saved"); loadDefaults(); }).catch(function (e?: any) { toast(e.message, true); });
+  };
+  var save = textButton(ICON_HANDLED, "Save", "", function () {
+    var typed = input.value.split(",").map(function (name?: any) { return name.trim(); }).filter(Boolean).join(",");
+    if (!typed) { toast(L("Type the names of files.", "Écrire des noms de fichiers."), true); return; }
+    write(typed, L("Ask the players of ", "Demander aux joueurs de ") + g.name + L(" for: ", " : ") + typed);
+  });
+  var remove = value === undefined ? null : textButton(ICON_TRASH, "Remove", "danger", function () { write(null, L("Ask for no file of ", "Ne plus demander de fichier de ") + g.name); });
+  return el("div", { class: "launch-default" }, [
+    el("div", { class: "tgl-row" }, [el("span", {}, [document.createTextNode(L("Wanted files", "Fichiers demandés")), el("small", { class: "muted", text: L("Ticked beforehand in the list a player is offered with a report, separated by commas", "Cochés d'avance dans la liste proposée au joueur avec un rapport, séparés par des virgules") })]), value === undefined ? null : el("span", { class: "pill launch", text: input.value })]),
+    el("div", { class: "launch-edit" }, [input, save, remove]),
+  ]);
+}
+
 /** The controls the app can be told to give a game where the player left them on automatic, as the words the setting takes. */
 var CONTROL_WORDS = { frame: "Steam Frame", touch: "Quest" };
 
@@ -162,6 +183,7 @@ function drawGameDefaults() {
       mappingDefault(g, "quest"),
       mappingDefault(g, "pico"),
       launchDefault(g),
+      wantedFiles(g),
     ]),
   ]);
   box.open = wasOpen;

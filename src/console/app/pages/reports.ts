@@ -158,6 +158,7 @@ function showLatestReports() {
   ]);
   var kind = el("select", { class: "field", "aria-label": "Type", onchange: function (event?: any) { filter.kind = event.target.value; selected = {}; drawTable(); } }, [
     el("option", { value: "", text: "All types" }), el("option", { value: "report", text: "Reports only" }), el("option", { value: "libraries", text: "Libraries only" }),
+    el("option", { value: "files", text: L("Game files only", "Fichiers de jeux seulement") }),
   ]);
   // The causes found when the reports arrived: the list is filled once the reports are loaded.
   var cause: any = el("select", { class: "field", "aria-label": L("Cause", "Cause"), onchange: function (event?: any) { filter.cause = event.target.value; selected = {}; drawTable(); } });
@@ -190,7 +191,7 @@ function showLatestReports() {
     // One download after the other: a browser asks once to allow several, and refuses a burst.
     picked().forEach(function (r?: any, i?: any) {
       setTimeout(function () {
-        var link = el("a", { href: "/console/api/report?env=" + state.env + "&kind=" + r.kind + "&id=" + r.id, download: "gameport-" + (r.kind === "libraries" ? "libraries" : "report") + "-" + r.appId + "-" + r.id + ".zip" });
+        var link = el("a", { href: "/console/api/report?env=" + state.env + "&kind=" + r.kind + "&id=" + r.id, download: "gameport-" + r.kind + "-" + r.appId + "-" + r.id + ".zip" });
         document.body.appendChild(link);
         link.click();
         link.remove();

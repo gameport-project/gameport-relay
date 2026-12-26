@@ -4,6 +4,8 @@ import { summary } from "./api/summary.ts";
 import { reply } from "./api/reply.ts";
 import { vote } from "./api/vote.ts";
 import { report } from "./api/report.ts";
+import { gameFiles } from "./api/game-files.ts";
+import { tidyFiles } from "./db/game-files.ts";
 import { controllers, gameControllers } from "./api/controllers.ts";
 import { admin, adminRunFigures } from "./api/admin.ts";
 import { gameReports } from "./api/game-reports.ts";
@@ -59,6 +61,12 @@ const ROUTES = {
   "/test/report": { table: "reports_test", report: true },
   "/libraries": { table: "libraries", report: true },
   "/test/libraries": { table: "libraries_test", report: true },
+  "/files/start": { files: "start", environment: "prod" },
+  "/files/part": { files: "part", environment: "prod" },
+  "/files/finish": { files: "finish", environment: "prod" },
+  "/test/files/start": { files: "start", environment: "test" },
+  "/test/files/part": { files: "part", environment: "test" },
+  "/test/files/finish": { files: "finish", environment: "test" },
   "/game-defaults": { table: "game_defaults", defaults: true },
   "/test/game-defaults": { table: "game_defaults_test", defaults: true },
   "/controllers": { table: "controller_feedback", controllers: true },
@@ -190,9 +198,13 @@ async function cachedSummaryFromStore(request, env, table, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const answer = await handle(request, env, ctx);
-    // Anything that writes makes the summary that was kept out of date.
-    if (request.method !== "GET" && request.method !== "HEAD" && request.method !== "OPTIONS" && answer.status >= 200 && answer.status < 300) await forgetSummaries(env);
+    // Anything that writes makes the summary that was kept out of date, but for the files of a game, which it does not count (one sending is dozens of requests).
+    if (!ROUTES[new URL(request.url).pathname]?.files && request.method !== "GET" && request.method !== "HEAD" && request.method !== "OPTIONS" && answer.status >= 200 && answer.status < 300) await forgetSummaries(env);
     return answer;
+  },
+  /** Once a day (see wrangler.toml): the files of games that reached their age are removed, and the sendings that were never finished are given up. */
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(tidyFiles(env));
   },
 };
 
@@ -247,6 +259,7 @@ async function handle(request, env, ctx) {
     if (route.notices) return request.method === "GET" ? noticesList(env, route.table) : reply(405, { error: "use GET" });
     if (route.list) return request.method === "GET" ? incompatibleList(env, route.table, route.reasons, new URL(request.url).searchParams.get("v") === "2") : reply(405, { error: "use GET" });
     if (route.controllers) return request.method === "POST" ? controllers(request, env, route.table) : reply(405, { error: "use POST" });
+    if (route.files) return request.method === "POST" ? gameFiles(request, env, route.files, route.environment, ctx) : reply(405, { error: "use POST" });
     if (route.report) return request.method === "POST" ? report(request, env, route.table, ctx) : reply(405, { error: "use POST" });
     if (!route.write) return request.method === "GET" ? cachedSummary(request, env, route.table, ctx) : reply(405, { error: "use GET" });
     return request.method === "POST" ? vote(request, env, route.table, ctx) : reply(405, { error: "use POST" });

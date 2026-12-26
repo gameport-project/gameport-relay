@@ -18,6 +18,15 @@ binding = "DB"
 database_name = "gameport-votes"
 database_id = "5abee382-fd67-4a86-bf1e-11392bfc40e6"
 
+# The files of games that players chose to send with a report (made once: `wrangler r2 bucket create gameport-files`). Private: only the console reads it.
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "gameport-files"
+
+# Once a day: what reached its age is removed from that bucket.
+[triggers]
+crons = ["17 4 * * *"]
+
 # At most 5 votes a minute from one address.
 [[ratelimits]]
 name = "LIMITER"

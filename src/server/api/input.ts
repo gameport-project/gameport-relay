@@ -43,7 +43,12 @@ const isLaunchDefault = (value) => typeof value === "string" && value !== TYPED_
 // `controls` names the controls the app gives a game where the player left them on automatic.
 export const WORKAROUND_ID = /^[a-z][a-z0-9_]{0,31}$/;
 export const WORKAROUND_FAMILIES = new Set(["meta", "pico"]);
-export const GAME_SETTINGS = { passthrough: new Set(["on"]), launch_args: { has: isLaunchDefault }, controls: new Set(["frame", "touch"]), mapping_quest: { has: isMappingDefault }, mapping_pico: { has: isMappingDefault } };
+export const GAME_SETTINGS = { passthrough: new Set(["on"]), launch_args: { has: isLaunchDefault }, controls: new Set(["frame", "touch"]), wanted_files: { has: isFileNames }, mapping_quest: { has: isMappingDefault }, mapping_pico: { has: isMappingDefault } };
+
+/** The files of a game the developer asks the players for, by their names separated by commas ("libUnreal.so,classes.dex"): the app ticks them in the list it offers with a report. */
+function isFileNames(value) {
+  return typeof value === "string" && value.length <= 400 && value.split(",").every((name) => /^[\w][\w.+\-]{0,99}$/.test(name));
+}
 
 /** A mapping the developer names for a game: one of the ready-made presets, or the links themselves as a player's feedback carries them. */
 function isMappingDefault(value) {

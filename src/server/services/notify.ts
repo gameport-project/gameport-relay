@@ -224,6 +224,37 @@ export function notifyLibraries(env, ctx, origin, library, environment = "prod",
   })());
 }
 
+/** The message for the files of a game a player chose to send: the game, the version of GamePort, the names and sizes, and the link that takes the zip through the console. */
+export function notifyGameFiles(env, ctx, origin, sent, environment = "prod", player = null) {
+  const webhook = webhookOf(env, environment);
+  if (!webhook) return undefined;
+  return later(ctx, (async () => {
+    const megabytes = (bytes) => `${(bytes / 1_000_000).toFixed(1)} MB`;
+    const { name } = await gameInfo(sent.appId);
+    const who = await playerOf(env, origin, player, environment);
+    const lines = sent.files.map((file) => `• ${file.name.split("/").pop()} (${megabytes(file.size)})`);
+    const shown = lines.slice(0, 8);
+    if (lines.length > shown.length) shown.push(`and ${lines.length - shown.length} more`);
+    await send(webhook, {
+      title: `${environment === "test" ? "[TEST] " : ""}New game files: ${name}`,
+      url: `${origin}/console/${environment === "test" ? "test" : "prod"}/reports`,
+      description: `${sent.id ? `[Download the files](${origin}/console/api/report?env=${environment}&kind=files&id=${sent.id}) · ` : ""}[Steam](${steam(sent.appId)}) · [Console](${consoleGame(origin, sent.appId, environment)})${who.link}`,
+      thumbnail: { url: await cover(sent.appId) },
+      color: 0x5865f2,
+      fields: [
+        // Discord takes 1024 characters in one field.
+        { name: "Files", value: shown.join("\n").slice(0, 1000), inline: false },
+        ...(who.fields.some((f) => f.name === "Discord") ? [] : [field("Discord", sent.discord)]),
+        field("Device", deviceText(sent)),
+        field("GamePort", sent.app),
+        field("Size", megabytes(sent.size)),
+        field("App", sent.appId),
+        ...who.fields,
+      ],
+    }, `New game files · ${deviceText(sent)} · ${name}`);
+  })());
+}
+
 export function notifyReport(env, ctx, origin, report, verdict, environment = "prod", player = null) {
   const webhook = webhookOf(env, environment);
   if (!webhook) return undefined;

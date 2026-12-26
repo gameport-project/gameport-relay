@@ -1,4 +1,5 @@
 // The problem reports: listed, marked as handled, downloaded, removed.
+import { FILE_TABLES, forgetFiles, hasFiles } from "../db/game-files.ts";
 import { deviceName as nameOf } from "../services/device_names.ts";
 import { deviceName, readReport } from "../worker.ts";
 import { CONTACT_TABLES, KINDS, LABEL_TABLES, LIBRARY_TABLES, MAX_REPORTS_LISTED, MAX_REPORTS_PAGE, PART_TABLES, PURGE_DAYS, REPORTS_PAGE, REPORT_TABLES, SELECT, VOTE_OF_REPORTS, json, log, validId, zipTable } from "../console/common.ts";
@@ -39,7 +40,7 @@ export async function listReports(url, env) {
   } else {
     ({ rows, withLibraries } = await reportPage(environment, where, binds, env, limit, offset));
   }
-  const tables = withLibraries ? [table, LIBRARY_TABLES[environment]] : [table];
+  const tables = [table, ...(withLibraries ? [LIBRARY_TABLES[environment]] : []), ...(await hasFiles(env, environment) ? [FILE_TABLES[environment]] : [])];
   const count = async (sql) => (await Promise.all(tables.map((t) => env.DB.prepare(sql.replaceAll("$T", t)).all()))).flatMap((r) => r.results);
   const unhandled = (await count("SELECT COUNT(*) AS n FROM $T WHERE handled IS NULL")).reduce((sum, row) => sum + row.n, 0);
   const waiting = {};
@@ -49,10 +50,11 @@ export async function listReports(url, env) {
   return json(200, { unhandled, waiting, total, offset, hasMore: offset + rows.length < total, reports: rows });
 }
 
-/** What every line of the list is read from: the reports, and the libraries when the database has them, each marked with its kind. */
-const zipLines = (environment, withLibraries, withFinding = false) =>
-  `(SELECT id, app_id, voter, app, device, size, updated, handled, ${withFinding ? "finding, fingerprint, " : ""}'report' AS kind FROM ${REPORT_TABLES[environment]}` +
-  (withLibraries ? ` UNION ALL SELECT id, app_id, voter, app, device, size, updated, handled, ${withFinding ? "NULL AS finding, NULL AS fingerprint, " : ""}'libraries' AS kind FROM ${LIBRARY_TABLES[environment]}` : "") + ")";
+/** What every line of the list is read from: the reports, and the libraries and the files of games when the database has them, each marked with its kind. */
+const zipLines = (environment, withLibraries, withFinding = false, withFiles = false) =>
+  `(SELECT id, app_id, voter, app, device, size, updated, handled, ${withFinding ? "finding, fingerprint, " : ""}NULL AS names, 'report' AS kind FROM ${REPORT_TABLES[environment]}` +
+  (withLibraries ? ` UNION ALL SELECT id, app_id, voter, app, device, size, updated, handled, ${withFinding ? "NULL AS finding, NULL AS fingerprint, " : ""}NULL AS names, 'libraries' AS kind FROM ${LIBRARY_TABLES[environment]}` : "") +
+  (withFiles ? ` UNION ALL SELECT id, app_id, voter, app, device, size, updated, handled, ${withFinding ? "NULL AS finding, NULL AS fingerprint, " : ""}names, 'files' AS kind FROM ${FILE_TABLES[environment]}` : "") + ")";
 
 /** The reports that match [where], newest first, the ones not handled before the others: each with the answer and the device of the same player for the same game, the player and the name given to them. */
 export async function reportRows(environment, where, binds, env) {
@@ -66,9 +68,10 @@ async function reportPage(environment, where, binds, env, limit, offset) {
   const votes = VOTE_OF_REPORTS[REPORT_TABLES[environment]];
   const labels = LABEL_TABLES[environment];
   const contacts = CONTACT_TABLES[environment];
+  const withFiles = await hasFiles(env, environment);
   // The name is the one the developer gave, else the Discord name the player typed.
   const statementFor = (withContact, withLibraries, withFinding) => env.DB.prepare(
-    `SELECT r.id, r.kind, r.app_id AS appId, r.voter, ${withContact ? "COALESCE(l.label, c.discord)" : "l.label"} AS label, r.app, r.device, v.model, v.codename, r.size, r.updated, r.handled, ${withFinding ? "r.finding, r.fingerprint, " : ""}v.verdict, v.offline, v.issues FROM ${zipLines(environment, withLibraries, withFinding)} r ` +
+    `SELECT r.id, r.kind, r.app_id AS appId, r.voter, ${withContact ? "COALESCE(l.label, c.discord)" : "l.label"} AS label, r.app, r.device, v.model, v.codename, r.size, r.updated, r.handled, ${withFinding ? "r.finding, r.fingerprint, " : ""}r.names, v.verdict, v.offline, v.issues FROM ${zipLines(environment, withLibraries, withFinding, withFiles)} r ` +
     `LEFT JOIN ${latestOf(votes, "r")} LEFT JOIN ${labels} l ON l.voter = r.voter ${withContact ? `LEFT JOIN ${contacts} c ON c.voter = r.voter` : ""}${where} ` +
     `ORDER BY r.handled IS NOT NULL, r.updated DESC, r.id DESC LIMIT ${limit} OFFSET ${offset}`,
   );
@@ -90,7 +93,7 @@ async function reportPage(environment, where, binds, env, limit, offset) {
       rows = await readRows(false, false);
     }
   }
-  return { withLibraries, rows: rows.map((row) => ({ ...row, label: row.label ?? null, finding: row.finding ?? null, fingerprint: row.fingerprint ?? null, known: KNOWN_CAUSES[row.finding]?.status ?? null, deviceName: nameOf(row.model, row.codename, row.device), verdict: row.verdict ?? null, offline: row.verdict === null || row.verdict === undefined ? null : row.offline === 1 })) };
+  return { withLibraries, rows: rows.map(({ names, ...row }) => ({ ...row, ...(names ? { files: JSON.parse(names) } : {}), label: row.label ?? null, finding: row.finding ?? null, fingerprint: row.fingerprint ?? null, known: KNOWN_CAUSES[row.finding]?.status ?? null, deviceName: nameOf(row.model, row.codename, row.device), verdict: row.verdict ?? null, offline: row.verdict === null || row.verdict === undefined ? null : row.offline === 1 })) };
 }
 
 /** Marks a report (or the libraries a player sent) as handled (the day), or as waiting again. */
@@ -123,6 +126,8 @@ export async function removeReport(message, env, _table, environment) {
 
 /** Deletes the lines of [table] that match [where], and the parts of their zips first (the parts are found through the lines). A table of parts that does not exist yet has nothing to forget. */
 export async function forget(env, table, where, binds) {
+  // The files of a game have their bytes in the bucket, not in parts.
+  if (Object.values(FILE_TABLES).includes(table)) return forgetFiles(env, table, where, binds);
   try {
     await env.DB.prepare(`DELETE FROM ${PART_TABLES[table]} WHERE report_id IN (SELECT id FROM ${table} WHERE ${where})`).bind(...binds).run();
   } catch {
@@ -141,13 +146,13 @@ const dayBefore = (days, now = new Date()) => new Date(now.getTime() - days * 86
 export async function purgeReports(message, env, _table, environment) {
   if (!PURGE_DAYS.has(message.days)) return json(400, { error: "bad days" });
   const cutoff = dayBefore(message.days);
-  const tables = [REPORT_TABLES[environment], LIBRARY_TABLES[environment]];
+  const tables = [REPORT_TABLES[environment], LIBRARY_TABLES[environment], FILE_TABLES[environment]];
   const counts = {};
   for (const table of tables) {
     try {
       counts[table] = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE updated < ?`).bind(cutoff).all()).results[0].n;
     } catch {
-      // The libraries are not there yet (migration 0028): there are none to remove.
+      // The libraries (migration 0028) or the files (migration 0047) are not there yet: there are none to remove.
       counts[table] = 0;
     }
   }
@@ -158,6 +163,13 @@ export async function purgeReports(message, env, _table, environment) {
   return json(200, { ok: true, count, removed: true });
 }
 
+/** The zip of a sending of files, as a stream from the bucket (it can be larger than what the worker may hold). Null when there is no such sending, or its bytes are gone. */
+async function readFiles(env, table, id) {
+  const [row] = (await env.DB.prepare(`SELECT app_id AS appId, object FROM ${table} WHERE id = ?`).bind(id).all()).results;
+  const object = row && env.FILES ? await env.FILES.get(row.object) : null;
+  return object ? { appId: row.appId, bytes: object.body } : null;
+}
+
 /** One report, or the libraries of a player, as the zip file it is, to be saved. */
 export async function downloadReport(url, env) {
   const kind = url.searchParams.get("kind") ?? "report";
@@ -165,7 +177,7 @@ export async function downloadReport(url, env) {
   const id = Number(url.searchParams.get("id"));
   if (!table) return json(400, { error: "bad env" });
   if (!Number.isInteger(id) || id < 1) return json(400, { error: "bad id" });
-  const found = await readReport(env, table, id);
+  const found = kind === "files" ? await readFiles(env, table, id) : await readReport(env, table, id);
   if (!found) return json(404, { error: "no such report" });
   // Taking the zip, from the console or from the link of the Discord message, is what handles a report: the day it was first taken stays.
   try {
@@ -173,7 +185,7 @@ export async function downloadReport(url, env) {
   } catch (error) {
     log("report-handled-failed", { env: url.searchParams.get("env"), kind, id, error: String(error) });
   }
-  const name = `gameport-${kind === "libraries" ? "libraries" : "report"}-${found.appId}-${id}.zip`;
+  const name = `gameport-${kind}-${found.appId}-${id}.zip`;
   // A report travels with its analysis, made now (so a better rule reads the old reports too). The stored zip is never changed, and any doubt gives the zip as it is.
   let bytes = found.bytes;
   if (kind === "report") {

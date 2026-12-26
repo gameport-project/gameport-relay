@@ -1,5 +1,6 @@
 // What every route of the console shares: the two sets of tables, the answers as JSON, the checks of an id.
 import { GAME_SETTINGS } from "../worker.ts";
+import { FILE_TABLES } from "../db/game-files.ts";
 import { list } from "../routes/votes.ts";
 import { player } from "../routes/players.ts";
 import { version } from "../routes/versions-and-devices.ts";
@@ -18,9 +19,9 @@ export const MAX_REPORTS_LISTED = 200;
 // The libraries a player chose to send with a report (see migration 0028), for the same two sets, and the tables of parts each kind of zip is cut into. The names come from here and nowhere else.
 export const LIBRARY_TABLES = { prod: "libraries", test: "libraries_test" };
 export const PART_TABLES = { reports: "report_parts", reports_test: "report_parts_test", libraries: "library_parts", libraries_test: "library_parts_test" };
-export const KINDS = ["report", "libraries"];
-/** The table of one kind of zip ("report" or "libraries") in one set, or null when the kind or the set is not one. */
-export const zipTable = (environment, kind = "report") => (kind === "libraries" ? LIBRARY_TABLES : kind === "report" ? REPORT_TABLES : {})[environment] ?? null;
+export const KINDS = ["report", "libraries", "files"];
+/** The table of one kind of zip ("report", "libraries", or "files", whose bytes are in the R2 bucket) in one set, or null when the kind or the set is not one. */
+export const zipTable = (environment, kind = "report") => (kind === "files" ? FILE_TABLES : kind === "libraries" ? LIBRARY_TABLES : kind === "report" ? REPORT_TABLES : {})[environment] ?? null;
 /** How many reports a page of the list holds, and the most it can be asked for. */
 export const REPORTS_PAGE = 50;
 export const MAX_REPORTS_PAGE = 200;
