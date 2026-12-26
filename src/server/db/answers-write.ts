@@ -173,12 +173,19 @@ export async function saveFeatures(env, table, voter, checked) {
 export async function saveContext(env, table, voter, checked) {
   const c = checked.context;
   if (!c) return;
+  const values = { os: c.os, sdk: c.sdk, os_build: c.osb, patch: c.pat, up_to_date: c.cur === undefined ? null : c.cur ? 1 : 0, free_mb: c.free, ram_mb: c.ram, hz: c.hz, cpu: c.cpu, gpu: c.gpu, run_s: c.run, options: c.opt };
+  const save = (columns) => env.DB.prepare(
+    `INSERT INTO ${CONTEXTS[table]} (app_id, voter, ${columns.join(", ")}, updated) VALUES (?, ?, ${columns.map(() => "?").join(", ")}, ?) ` +
+    `ON CONFLICT (app_id, voter) DO UPDATE SET ${columns.map((column) => `${column} = excluded.${column}`).join(", ")}, updated = excluded.updated`,
+  ).bind(checked.appId, voter, ...columns.map((column) => values[column] ?? null), new Date().toISOString()).run();
   try {
-    await env.DB.prepare(
-      `INSERT INTO ${CONTEXTS[table]} (app_id, voter, os, sdk, os_build, patch, up_to_date, free_mb, ram_mb, hz, cpu, gpu, run_s, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ` +
-      `ON CONFLICT (app_id, voter) DO UPDATE SET os = excluded.os, sdk = excluded.sdk, os_build = excluded.os_build, patch = excluded.patch, up_to_date = excluded.up_to_date, free_mb = excluded.free_mb, ` +
-      `ram_mb = excluded.ram_mb, hz = excluded.hz, cpu = excluded.cpu, gpu = excluded.gpu, run_s = excluded.run_s, updated = excluded.updated`,
-    ).bind(checked.appId, voter, c.os ?? null, c.sdk ?? null, c.osb ?? null, c.pat ?? null, c.cur === undefined ? null : c.cur ? 1 : 0, c.free ?? null, c.ram ?? null, c.hz ?? null, c.cpu ?? null, c.gpu ?? null, c.run ?? null, new Date().toISOString()).run();
+    try {
+      await save(Object.keys(values));
+    } catch (error) {
+      // A database that has not had migration 0046 keeps the rest. Any other failure keeps nothing: the line must not be renewed with the options of an earlier answer.
+      if (!/options/.test(String(error))) throw error;
+      await save(Object.keys(values).filter((column) => column !== "options"));
+    }
   } catch {
     // No table for it yet.
   }

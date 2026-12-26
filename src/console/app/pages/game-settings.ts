@@ -14,8 +14,10 @@ function loadIncompatible() {
 /** What the developer tells the app about each game, for this set: read again after each change, and drawn where it is open. */
 function loadDefaults() {
   // The workarounds are read apart: a database without their tables still shows the other settings.
-  var workarounds = call("/console/api/workarounds?env=" + state.env).catch(function () { return { workarounds: [], games: [] }; });
-  return Promise.all([call("/console/api/game-defaults?env=" + state.env), workarounds]).then(function (answers?: any) {
+  var env = state.env;
+  var workarounds = call("/console/api/workarounds?env=" + env).catch(function () { return { workarounds: [], games: [] }; });
+  return Promise.all([call("/console/api/game-defaults?env=" + env), workarounds]).then(function (answers?: any) {
+    if (env !== state.env) return;
     var data = answers[0];
     state.workarounds = answers[1].workarounds;
     state.workaroundGames = answers[1].games;
@@ -23,8 +25,8 @@ function loadDefaults() {
     state.defaults = {};
     data.games.forEach(function (row?: any) { (state.defaults[row.appId] = state.defaults[row.appId] || {})[row.setting] = row.value; });
     if (state.view === "defaults") drawDefaults();
-    else if (state.current && state.view === "game") { drawGameDefaults(); drawControllers(); }
-  }).catch(function () { state.defaults = {}; state.defaultRows = []; });
+    else if (state.current && state.view === "game") { drawGameDefaults(); drawControllers(); drawAdvice(); }
+  }).catch(function () { if (env !== state.env) return; state.defaults = {}; state.defaultRows = []; });
 }
 
 /** The arguments of a game as they are shown: the line itself, or the words for none, for a text the player typed (never sent) and for what is not known. */

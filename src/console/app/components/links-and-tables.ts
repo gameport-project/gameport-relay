@@ -207,6 +207,7 @@ function deviceTip(v?: any) {
   if (space) lines.push(space.charAt(0).toUpperCase() + space.slice(1));
   var changed = [c.hz ? c.hz + " Hz" : "", c.cpu !== undefined && c.cpu >= 0 ? "CPU " + c.cpu : "", c.gpu !== undefined && c.gpu >= 0 ? "GPU " + c.gpu : ""].filter(Boolean).join(", ");
   if (c.hz !== undefined || c.cpu !== undefined || c.gpu !== undefined) lines.push(L("Settings changed: ", "Réglages modifiés : ") + (changed || L("none", "aucun")));
+  if (c.options !== undefined) lines.push(L("Compatibility options: ", "Options de compatibilité : ") + optionsText(c.options));
   if (c.runSeconds) lines.push(L("Last run: ", "Dernière partie : ") + lengthText(c.runSeconds));
   if (v.launch) lines.push(L("Arguments: ", "Arguments : ") + (v.launch.args || L("none", "aucun")));
   if (v.offline) lines.push(L("Worked offline", "A marché hors ligne"));

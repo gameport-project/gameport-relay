@@ -4,6 +4,7 @@ import { loadDeclaredNames, unlistedHeadsets } from "../services/device_names.ts
 import { compareVersions } from "../services/turns.ts";
 import { HISTORY, WORKS_CODE, controllerMappings } from "../worker.ts";
 import { CONSOLE_MAPPINGS, CONTROLLER_TABLES, MAX_HISTORY_LINES, REPORT_TABLES, SELECT, TABLES, json, validId } from "../console/common.ts";
+import { homeAdvice } from "../db/advice.ts";
 import { list } from "./votes.ts";
 import { namesOf, player } from "./players.ts";
 import { groupName, version } from "./versions-and-devices.ts";
@@ -60,7 +61,7 @@ export async function home(url, env) {
   } catch {
     lines = (await readLines("updated")).results;
   }
-  const latest = (await env.DB.prepare(`SELECT app_id AS appId, voter, verdict, device, model, codename, fixed, issues FROM ${table}`).all()).results;
+  const latest = (await env.DB.prepare(`SELECT app_id AS appId, voter, verdict, device, model, codename, fixed, issues, updated FROM ${table}`).all()).results;
   let reports = [];
   let waiting = 0;
   try {
@@ -89,6 +90,7 @@ export async function home(url, env) {
   }
   return json(200, {
     controllers,
+    advice: await homeAdvice(env, environment, latest.map((row) => ({ ...row, deviceName: nameOfRow(row) }))),
     unnamed: unlistedHeadsets(latest),
     today,
     daily: dailyOf(lines, reports.map((row) => row.day), days),

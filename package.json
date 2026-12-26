@@ -6,7 +6,7 @@
     "build": "node scripts/build_console.mjs",
     "pretest": "node scripts/build_console.mjs",
     "typecheck": "tsc && tsc -p tsconfig.console.json",
-    "test": "node --experimental-sqlite --no-warnings --test worker.test.js findings.test.js requests.test.js console.test.js turns.test.js device_names.test.js changes.test.js stats.test.js analysis.test.js rules_new.test.js performance.test.js trend.test.js"
+    "test": "node --experimental-sqlite --no-warnings --test worker.test.js findings.test.js requests.test.js console.test.js turns.test.js device_names.test.js changes.test.js stats.test.js analysis.test.js rules_new.test.js performance.test.js trend.test.js advice.test.js"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4",

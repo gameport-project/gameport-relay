@@ -149,6 +149,7 @@ function showHome() {
     }));
     paintHero();
     if (data.unnamed && data.unnamed.length) panel.appendChild(unnamedCard(data.unnamed));
+    if (data.advice && data.advice.length) panel.appendChild(adviceCard(data.advice));
     panel.appendChild(hero);
 
     var table = el("table", { class: "stat-table" }, [el("thead", {}, [el("tr", {}, [el("th", { text: "" })].concat(periods.map(function (p?: any) { return el("th", { text: p[0] }); })))])]);

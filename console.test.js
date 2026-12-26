@@ -1504,6 +1504,31 @@ describe("the players", () => {
     assert.equal((await ask("/console/api/home?env=other")).status, 400);
   });
 
+  it("suggests an option on the home and on the page of the game, and no more once it is set", async () => {
+    const say = (voter, options, extra = {}) => {
+      vote(5, voter, { verdict: "works", model: "Quest 3", codename: "eureka", ...extra });
+      db.prepare("INSERT INTO vote_context (app_id, voter, os, options, updated) VALUES (5, ?, '14', ?, '2026-10-08T10:00:00Z')").run(voter, options);
+    };
+    const home = async () => (await (await ask("/console/api/home?env=prod")).json()).advice;
+    const page = async () => (await (await ask("/console/api/votes?env=prod&appId=5")).json()).advice;
+    assert.deepEqual([await home(), await page()], [[], []]);
+    say("aaaaaaaaaaaa", "steam_frame_identity:on");
+    // One player: on the page of the game only.
+    assert.deepEqual([(await home()).length, (await page()).length], [0, 1]);
+    say("bbbbbbbbbbbb", "steam_frame_identity:on,recenter:auto");
+    say("cccccccccccc", "", { verdict: "fails" });
+    const [one] = await home();
+    assert.deepEqual(one, { appId: 5, family: "meta", option: "steam_frame_identity", action: "on", relay: "workaround", settle: { id: "steam_frame_identity", on: true }, players: 2, chosen: 2, unknown: 0, fails: 1, devices: ["Meta Quest 3"], solid: false, home: true });
+    assert.deepEqual((await page()).map((a) => a.option), ["steam_frame_identity"]);
+    assert.equal((await (await ask("/console/api/votes?env=prod&appId=5")).json()).votes.find((v) => v.voter === "cccccccccccc").context.options, "");
+    db.prepare("INSERT INTO game_workarounds (app_id, id, family, updated) VALUES (5, 'steam_frame_identity', 'meta', '2026-10-08')").run();
+    assert.deepEqual([await home(), await page()], [[], []]);
+    // Without the migration, both pages still answer, and the rest of the context is there.
+    db.exec("ALTER TABLE vote_context DROP COLUMN options");
+    assert.deepEqual([await home(), await page()], [[], []]);
+    assert.equal((await (await ask("/console/api/votes?env=prod&appId=5")).json()).votes[0].context.os, "14");
+  });
+
   it("tells a vote added without a version to come from the newest release, never from admin", async () => {
     // Releases and test builds among the answers kept: the newest release is 0.9.4, whatever the order they came in.
     vote(5, "aaaaaaaaaaaa", { app: "0.9.4" });

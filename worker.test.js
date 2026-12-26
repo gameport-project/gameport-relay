@@ -586,6 +586,25 @@ describe("the reports", () => {
     assert.equal((await give({ os: "10" })).status, 204);
   });
 
+  it("keeps the compatibility options of an answer, tells none from not said, and saves the rest without the migration", async () => {
+    const give = (ctx) => worker.fetch(post(goodMessage({ appId: 2081470, ctx })), env);
+    const kept = () => db.prepare("SELECT os, options FROM vote_context").all().map((row) => [row.os, row.options]);
+    for (const [opt, stored] of [["recenter:on,passthrough:auto", "recenter:on,passthrough:auto"], ["", ""], [undefined, null], ["recenter:yes", null], ["recenter:on,", null], ["Bad:on", null], [7, null], [Array(60).fill("recenter:on").join(","), null]]) {
+      assert.equal((await give({ os: "14", opt })).status, 204);
+      assert.deepEqual(kept(), [["14", stored]], JSON.stringify(opt));
+    }
+    // Options alone are a context.
+    db.exec("DELETE FROM vote_context");
+    assert.equal((await give({ opt: "" })).status, 204);
+    assert.deepEqual(kept(), [[null, ""]]);
+    db.exec("ALTER TABLE vote_context DROP COLUMN options");
+    assert.equal((await give({ os: "15", opt: "recenter:on" })).status, 204);
+    assert.equal(db.prepare("SELECT os FROM vote_context").get().os, "15");
+    db.exec(readFileSync(new URL("./migrations/0046_context_options.sql", import.meta.url), "utf8").replace(/ALTER TABLE vote_context_test[^;]*;/, ""));
+    assert.equal((await give({ os: "15", opt: "recenter:on" })).status, 204);
+    assert.deepEqual(kept(), [["15", "recenter:on"]]);
+  });
+
   it("keeps the arguments the game was started with, one line per answer, and never loses the answer for them", async () => {
     const give = (extra, path) => worker.fetch(post(goodMessage(extra), path), env);
     const kept = (table = "vote_launch") => db.prepare(`SELECT app_id, verdict, app, device, model, args, source FROM ${table} ORDER BY id`).all().map((row) => ({ ...row }));

@@ -24,6 +24,7 @@ const scripts = [
   "components/links-and-tables.ts",
   "components/charts.ts",
   "pages/version-and-device.ts",
+  "pages/advice.ts",
   "pages/home.ts",
   "pages/player.ts",
   "pages/players.ts",

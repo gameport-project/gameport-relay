@@ -36,14 +36,18 @@ export async function launchLines(env, table, where, binds) {
  * What the device and the game were like at the answers that match [where] (about the alias v of the votes): the line of each player and game. A database that has not had migration 0037 has none.
  */
 export async function contextLines(env, table, where, binds) {
-  try {
-    return (await env.DB.prepare(
-      `SELECT c.app_id AS appId, c.voter, c.os, c.sdk, c.os_build AS osBuild, c.patch, c.up_to_date AS upToDate, c.free_mb AS freeMb, c.ram_mb AS ramMb, c.hz, c.cpu, c.gpu, c.run_s AS runSeconds, c.updated AS savedAt ` +
-      `FROM ${CONTEXTS[table]} c JOIN ${latestOf(table, "c")} WHERE ${where}`,
-    ).bind(...binds).all()).results;
-  } catch {
-    return [];
+  // A database that has not had migration 0046 has no options: the rest is read without them.
+  for (const options of ["c.options, ", ""]) {
+    try {
+      return (await env.DB.prepare(
+        `SELECT c.app_id AS appId, c.voter, c.os, c.sdk, c.os_build AS osBuild, c.patch, c.up_to_date AS upToDate, c.free_mb AS freeMb, c.ram_mb AS ramMb, c.hz, c.cpu, c.gpu, c.run_s AS runSeconds, ${options}c.updated AS savedAt ` +
+        `FROM ${CONTEXTS[table]} c JOIN ${latestOf(table, "c")} WHERE ${where}`,
+      ).bind(...binds).all()).results;
+    } catch {
+      // Tried again without the options, then given up.
+    }
   }
+  return [];
 }
 
 /** Gives each vote the context it was cast with, as `context`: the line of its player and game, when it was saved on the day of the answer or after, never one from before it. */

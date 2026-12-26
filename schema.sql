@@ -459,6 +459,7 @@ CREATE TABLE IF NOT EXISTS vote_context (
   cpu      INTEGER,  -- the CPU level the player chose, -1 for none
   gpu      INTEGER,  -- the GPU level the player chose, -1 for none
   run_s    INTEGER,  -- how long the last run lasted, in seconds
+  options  TEXT,     -- the compatibility options in effect ("recenter:on,passthrough:auto"), empty for none, NULL when not said
   updated  TEXT    NOT NULL,
   PRIMARY KEY (app_id, voter)
 );
@@ -476,6 +477,7 @@ CREATE TABLE IF NOT EXISTS vote_context_test (
   cpu      INTEGER,
   gpu      INTEGER,
   run_s    INTEGER,
+  options  TEXT,
   updated  TEXT    NOT NULL,
   PRIMARY KEY (app_id, voter)
 );

@@ -90,6 +90,8 @@ function drawDetail() {
     modelsBox.appendChild(modelsCard(state.votes, pick, choose));
     drawVoteList(votesBox, pick, choose);
   };
+  panel.appendChild(el("div", { id: "game-advice" }));
+  drawAdvice();
   panel.appendChild(modelsBox);
   panel.appendChild(el("div", { id: "controllers-card" }));
   drawControllers();

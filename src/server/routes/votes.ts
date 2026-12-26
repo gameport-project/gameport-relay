@@ -7,6 +7,7 @@ import { notifyVote } from "../services/notify.ts";
 import { CONTEXTS, HISTORY, LAUNCHES, RUN_FIGURES, deviceName, readTurns, thisHour, voterHash, withRunColumns } from "../worker.ts";
 import { CONTACT_TABLES, DEVICES, LABEL_TABLES, SELECT, TABLES, VERDICTS, json, log, validFixedIn, validId, validVoter } from "../console/common.ts";
 import { contextLines, launchAnswers, launchLines, withContext, withLaunch } from "../db/answers.ts";
+import { gameAdvice } from "../db/advice.ts";
 import { forget } from "./reports.ts";
 import { player } from "./players.ts";
 import { groupName, newestRelease, version } from "./versions-and-devices.ts";
@@ -108,7 +109,8 @@ export async function list(url, env) {
   }
   const lines = await launchLines(env, table, "v.app_id = ?", [appId]);
   const votes = withContext(withLaunch(rows, lines), await contextLines(env, table, "v.app_id = ?", [appId]));
-  return json(200, { synth, deviceChoices: DEVICE_CHOICES, launches: launchAnswers(votes, lines), votes: votes.map((row) => ({ ...row, ...(runs.has(row.voter) ? { run: runs.get(row.voter) } : {}), offline: row.offline === 1, deviceName: nameOf(row.model, row.codename, row.device), ...(trails.has(row.voter) ? { trail: trails.get(row.voter).map(({ voter, ...line }) => line) } : {}) })) });
+  const named = votes.map((row) => ({ ...row, deviceName: nameOf(row.model, row.codename, row.device) }));
+  return json(200, { synth, advice: await gameAdvice(env, url.searchParams.get("env"), appId, named), deviceChoices: DEVICE_CHOICES, launches: launchAnswers(votes, lines), votes: named.map((row) => ({ ...row, ...(runs.has(row.voter) ? { run: runs.get(row.voter) } : {}), offline: row.offline === 1, ...(trails.has(row.voter) ? { trail: trails.get(row.voter).map(({ voter, ...line }) => line) } : {}) })) });
 }
 
 export async function add(message, env, table, environment, ctx, origin) {

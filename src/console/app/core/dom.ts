@@ -52,6 +52,9 @@ function navClick(show?: any) {
 
 function setEnv(env?: any) {
   state.env = env;
+  // The suggestions come from the answers of the set that was shown: never offered for the other one.
+  state.advice = [];
+  drawAdvice();
   document.getElementById("brand").setAttribute("href", "/console/" + env);
   // The links of the bar open their page in a new tab from the context menu, so they point to the page of the set that is shown.
   Object.keys(NAV_PATHS).forEach(function (id?: any) { document.getElementById(id).setAttribute("href", "/console/" + env + NAV_PATHS[id]); });

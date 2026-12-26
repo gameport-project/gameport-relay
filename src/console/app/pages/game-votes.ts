@@ -1,7 +1,12 @@
 function loadVotes() {
-  call("/console/api/votes?env=" + state.env + "&appId=" + state.current.appid).then(function (data?: any) {
+  var env = state.env;
+  var appId = state.current.appid;
+  call("/console/api/votes?env=" + env + "&appId=" + appId).then(function (data?: any) {
+    // The set or the game changed while the answer was on its way: it is not what the page shows any more.
+    if (env !== state.env || !state.current || state.current.appid !== appId) return;
     state.votes = data.votes;
     state.synth = data.synth;
+    state.advice = data.advice || [];
     state.launches = data.launches || [];
     state.deviceChoices = data.deviceChoices || [];
     drawDetail();

@@ -138,6 +138,10 @@ export function validate(message) {
 /** The whole numbers the context of an answer may carry, with their bounds (a value outside them, or not whole, is left out). Sizes are megabytes, the run seconds. */
 const CONTEXT_NUMBERS = { sdk: [1, 99], pat: [0, 10_000_000], free: [0, 100_000_000], ram: [256, 1_000_000], hz: [0, 240], cpu: [-1, 9], gpu: [-1, 9], run: [0, 86_400] };
 
+/** "id:on,id:off,id:auto": who decided each option, the player (on, off) or GamePort (auto). */
+const OPTIONS_TEXT = /^(?:[a-z][a-z0-9_]{0,31}:(?:on|off|auto)(?:,(?!$)|$))*$/;
+const MAX_OPTIONS_LENGTH = 600;
+
 /** The context of an answer as the app says it, with only the known fields that make sense; null when none does. */
 export function cleanContext(raw) {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return null;
@@ -148,6 +152,8 @@ export function cleanContext(raw) {
   const build = deviceName(raw.osb);
   if (build) context.osb = build;
   if (typeof raw.cur === "boolean" && context.pat !== undefined) context.cur = raw.cur;
+  // The compatibility options in effect. An empty text is kept: "none" is not the same as an app that does not say.
+  if (typeof raw.opt === "string" && raw.opt.length <= MAX_OPTIONS_LENGTH && OPTIONS_TEXT.test(raw.opt)) context.opt = raw.opt;
   return Object.keys(context).length ? context : null;
 }
 
