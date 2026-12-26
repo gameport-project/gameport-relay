@@ -1177,9 +1177,34 @@ describe("what the developer tells the app about a game", () => {
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM game_defaults").get().n, 2);
     const listed = await (await ask("/console/api/game-defaults?env=prod")).json();
     assert.deepEqual(listed.games.map((g) => [g.appId, g.setting, g.value]), [[804530, "passthrough", "on"], [3748900, "passthrough", "on"]]);
-    assert.deepEqual(listed.settings, { passthrough: ["on"], launch_args: "text", controls: ["frame", "touch"], wanted_files: "text", mapping_quest: "text", mapping_pico: "text" });
+    assert.deepEqual(listed.settings, { passthrough: ["on"], launch_args: "text", controls: ["frame", "touch"], wanted_files: "text", mapping_quest: "text", mapping_pico: "text", official_client: ["off"] });
     assert.equal((await setDefault({ value: null })).status, 200);
     assert.deepEqual(Object.keys((await (await publicList()).json()).games), ["3748900"]);
+  });
+
+  it("pauses the official Steam client for one game or for every game, and can only turn it off", async () => {
+    const pause = (appId, value) => setDefault({ appId, setting: "official_client", value });
+    for (const value of ["on", "", "force", true]) for (const appId of [0, 804530]) assert.equal((await pause(appId, value)).status, 400);
+    assert.deepEqual(await (await publicList()).json(), { v: 1, games: {} });
+    assert.equal((await pause(804530, "off")).status, 200);
+    assert.deepEqual(await (await publicList()).json(), { v: 1, games: { 804530: { official_client: "off" } } });
+    assert.equal((await pause(0, "off")).status, 200);
+    // For every game, it stands beside the games: an app from before it finds no game it does not know.
+    assert.deepEqual(await (await publicList()).json(), { v: 1, official_client: "off", games: { 804530: { official_client: "off" } } });
+    assert.equal((await (await publicList("/test/game-defaults")).json()).official_client, undefined);
+    assert.equal((await pause(0, null)).status, 200);
+    assert.equal((await pause(804530, null)).status, 200);
+    assert.deepEqual(await (await publicList()).json(), { v: 1, games: {} });
+    // No other setting can be given to every game.
+    assert.equal((await setDefault({ appId: 0 })).status, 400);
+    assert.equal((await setDefault({ appId: 0, setting: "launch_args", value: "-a" })).status, 400);
+  });
+
+  it("shows the failures of the official Steam client to the developer only", async () => {
+    const answer = await ask("/console/api/official-client?env=prod");
+    assert.deepEqual([answer.status, await answer.json()], [200, { days: 7, failures: [] }]);
+    assert.equal((await ask("/console/api/official-client?env=prod", { method: "POST", body: {} })).status, 405);
+    assert.notEqual((await worker.fetch(new Request(`${ORIGIN}/console/api/official-client?env=prod`), env)).status, 200);
   });
 
   it("asks the players for files by their names, and refuses anything that is not a list of names", async () => {

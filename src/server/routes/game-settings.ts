@@ -1,5 +1,6 @@
 // The settings given to a game by default, and its workarounds.
 import { GAME_SETTINGS, WORKAROUND_FAMILIES, WORKAROUND_ID, cleanLaunchArgs } from "../worker.ts";
+import { EVERY_GAME, EVERY_GAME_SETTINGS } from "../api/input.ts";
 import { DEFAULTS_TABLES, SELECT, json, log, validId } from "../console/common.ts";
 import { remove } from "./votes.ts";
 import { player } from "./players.ts";
@@ -16,7 +17,7 @@ export async function listDefaults(url, env) {
 /** Gives a game a setting for the app, or takes it away with a null value: the app and the site read it at once, for every player. */
 export async function setDefault(message, env, _table, environment) {
   const table = DEFAULTS_TABLES[environment];
-  if (!validId(message.appId)) return json(400, { error: "bad appId" });
+  if (!validId(message.appId) && !(message.appId === EVERY_GAME && EVERY_GAME_SETTINGS.has(message.setting))) return json(400, { error: "bad appId" });
   if (typeof message.setting !== "string" || !Object.hasOwn(GAME_SETTINGS, message.setting)) return json(400, { error: "bad setting" });
   if (message.value === null || message.value === undefined) {
     await env.DB.prepare(`DELETE FROM ${table} WHERE app_id = ? AND setting = ?`).bind(message.appId, message.setting).run();

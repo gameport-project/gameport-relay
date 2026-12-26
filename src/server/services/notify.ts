@@ -281,3 +281,30 @@ export function notifyReport(env, ctx, origin, report, verdict, environment = "p
     }, `New report${answer ? " (" + answer.text + ")" : ""} · ${deviceText(report)} · ${name}`);
   })());
 }
+
+const CLIENT_WORDS = { download_failed: "Download failed", refused: "Refused by Steam", no_answer: "No answer in time", not_started: "Could not start" };
+
+/** The alert when several devices could not use the same build of Valve's own Steam client on the same day: what they said, the games, and where to pause it. Nothing about any player. */
+export function notifyOfficialClient(env, ctx, origin, alert, environment = "prod") {
+  const webhook = webhookOf(env, environment);
+  if (!webhook) return undefined;
+  return later(ctx, (async () => {
+    const list = (values) => [...new Set(values)].slice(0, 8).join("\n").slice(0, 200);
+    const games = [];
+    for (const appId of [...new Set(alert.lines.map((line) => line.appId))].slice(0, 5)) games.push(`${(await gameInfo(appId)).name.slice(0, 30)} (${appId})`);
+    const page = `${origin}/console/${environment === "test" ? "test" : "prod"}/defaults`;
+    await send(webhook, {
+      title: `${environment === "test" ? "[TEST] " : ""}The official Steam client no longer connects`,
+      url: page,
+      description: `At least ${alert.devices} devices could not use it on ${alert.day} (UTC). [It can be paused in the console](${page}).`,
+      color: 0xef6b6b,
+      fields: [
+        field("Reasons", list(alert.lines.map((line) => `${CLIENT_WORDS[line.reason] ?? line.reason}${line.result ? ` (${line.result})` : ""}`))),
+        field("Games", list(games)),
+        field("Devices", list(alert.lines.map(deviceText))),
+        field("GamePort", list(alert.lines.map((line) => line.app))),
+        field("Client build", alert.build),
+      ],
+    }, `The official Steam client no longer connects · ${alert.devices} devices or more`);
+  })());
+}

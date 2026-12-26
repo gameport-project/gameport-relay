@@ -1,6 +1,6 @@
 // The lists the app reads about games: incompatible ones, default settings, messages.
 import { codesOf } from "../services/device_names.ts";
-import { GAME_SETTINGS, WORKAROUND_FAMILIES, WORKAROUND_ID } from "./input.ts";
+import { EVERY_GAME, EVERY_GAME_SETTINGS, GAME_SETTINGS, WORKAROUND_FAMILIES, WORKAROUND_ID } from "./input.ts";
 import { reply } from "./reply.ts";
 
 /** The games confirmed as incompatible, and the reasons they name (title and explanation in each language). Nothing about any player. */
@@ -37,13 +37,16 @@ export async function gameDefaults(env, table, environment) {
     return reply(500, { error: "not read" });
   }
   const games = {};
+  // What holds for every game stands beside the games, not among them: an app from before it passes over it.
+  const every = {};
   for (const row of rows) {
     if (!GAME_SETTINGS[row.setting]?.has(row.value)) continue;
-    (games[row.appId] ??= {})[row.setting] = row.value;
+    if (row.appId !== EVERY_GAME) (games[row.appId] ??= {})[row.setting] = row.value;
+    else if (EVERY_GAME_SETTINGS.has(row.setting)) every[row.setting] = row.value;
   }
   const workarounds = await addWorkarounds(env, environment === "test" ? "_test" : "", games);
   if (workarounds === null) return reply(500, { error: "not read" });
-  return reply(200, { v: 1, ...(Object.keys(workarounds).length ? { workarounds } : {}), games }, { "cache-control": "public, max-age=300" });
+  return reply(200, { v: 1, ...every, ...(Object.keys(workarounds).length ? { workarounds } : {}), games }, { "cache-control": "public, max-age=300" });
 }
 
 /**

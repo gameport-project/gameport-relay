@@ -567,3 +567,38 @@ CREATE TABLE IF NOT EXISTS game_file_upload_parts (
   size      INTEGER NOT NULL,
   PRIMARY KEY (upload_id, seq)
 );
+-- The runs where Valve's own Steam client did not connect, and the alerts sent about them (see migration 0048).
+CREATE TABLE IF NOT EXISTS official_client_failures (
+  day       TEXT    NOT NULL,
+  build     TEXT    NOT NULL,
+  uncertain INTEGER NOT NULL,
+  once      TEXT    NOT NULL,
+  app_id    INTEGER NOT NULL,
+  reason    TEXT    NOT NULL,
+  result    INTEGER NOT NULL,
+  app       TEXT    NOT NULL,
+  device    TEXT    NOT NULL,
+  model     TEXT,
+  codename  TEXT,
+  PRIMARY KEY (day, build, uncertain, once, app_id)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS official_client_failures_test (
+  day       TEXT    NOT NULL,
+  build     TEXT    NOT NULL,
+  uncertain INTEGER NOT NULL,
+  once      TEXT    NOT NULL,
+  app_id    INTEGER NOT NULL,
+  reason    TEXT    NOT NULL,
+  result    INTEGER NOT NULL,
+  app       TEXT    NOT NULL,
+  device    TEXT    NOT NULL,
+  model     TEXT,
+  codename  TEXT,
+  PRIMARY KEY (day, build, uncertain, once, app_id)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS official_client_alerts (
+  env   TEXT NOT NULL,
+  day   TEXT NOT NULL,
+  build TEXT NOT NULL,
+  PRIMARY KEY (env, day, build)
+) WITHOUT ROWID;

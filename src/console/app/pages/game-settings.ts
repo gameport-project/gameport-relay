@@ -111,6 +111,59 @@ function wantedFiles(g?: any) {
   ]);
 }
 
+/** What pausing Valve's own Steam client does, said before it is done. */
+function pauseWords(wanted?: any, where?: any) {
+  return (wanted ? L("Pause the official Steam client for ", "Mettre en pause le client Steam officiel pour ") : L("Lift the pause of the official Steam client for ", "Lever la pause du client Steam officiel pour ")) + where + L(". The app reads it again within about 10 minutes, when GamePort, a game page or a game that uses it opens.", ". L'app le relit dans les 10 minutes environ, à l'ouverture de GamePort, d'une page de jeu ou d'un jeu qui l'utilise.");
+}
+
+/** The switch that pauses Valve's own Steam client, for one game or for every game (0). It can only turn off: without the pause, each player's own choice applies. */
+function clientPause(appId?: any, where?: any) {
+  var paused = (state.defaults[appId] || {}).official_client === "off";
+  var toggle = el("input", { type: "checkbox", class: "tgl", role: "switch", "aria-label": L("Official Steam client paused", "Client Steam officiel en pause") });
+  toggle.checked = paused;
+  toggle.addEventListener("change", function () {
+    var wanted = toggle.checked;
+    if (!confirmWrite(pauseWords(wanted, where))) { toggle.checked = !wanted; return; }
+    toggle.disabled = true;
+    call("/console/api/game-default-set", { appId: appId, setting: "official_client", value: wanted ? "off" : null }).then(function () { toast("Saved"); loadDefaults(); }).catch(function (e?: any) { toggle.checked = !wanted; toggle.disabled = false; toast(e.message, true); });
+  });
+  var everywhere = appId !== 0 && (state.defaults[0] || {}).official_client === "off";
+  return el("label", { class: "tgl-row" }, [el("span", {}, [
+    document.createTextNode(appId === 0 ? L("Pause the official Steam client for every game", "Mettre en pause le client Steam officiel pour tous les jeux") : L("Pause the official Steam client", "Mettre en pause le client Steam officiel")),
+    el("small", { class: "muted", text: everywhere ? L("Already paused for every game", "Déjà en pause pour tous les jeux") : L("Only turns it off. Without the pause, the choice of each player applies", "Ne fait que le désactiver. Sans la pause, le choix de chaque joueur s'applique") }),
+  ]), toggle]);
+}
+
+var CLIENT_REASONS = {
+  download_failed: ["Download failed", "Téléchargement impossible"], refused: ["Refused by Steam", "Refusé par Steam"], no_answer: ["No answer in time", "Pas de réponse à temps"],
+  not_started: ["Could not start", "N'a pas pu démarrer"], ended_early: ["Game ended right after (uncertain)", "Jeu terminé juste après (incertain)"],
+};
+
+/** The official Steam client: the pause for every game, and the runs of the last days where it did not connect. Read when the page opens only. */
+function officialClientBlock() {
+  var holder = el("div", {}, [el("p", { class: "muted", text: L("Reading…", "Lecture…") })]);
+  var env = state.env;
+  call("/console/api/official-client?env=" + env).then(function (data?: any) {
+    if (env !== state.env) return;
+    holder.textContent = "";
+    if (!data.failures.length) { holder.appendChild(el("p", { class: "muted", text: L("No failure in the last ", "Aucun échec sur les ") + data.days + L(" days.", " derniers jours.") })); return; }
+    var table = el("table", {}, [el("thead", {}, [el("tr", {}, [L("Day", "Jour"), L("Game", "Jeu"), L("Reason", "Raison"), L("Devices", "Appareils"), "GamePort", L("Client build", "Version du client")].map(function (h?: any) { return el("th", { text: h }); }))])]);
+    var body = el("tbody");
+    data.failures.forEach(function (row?: any) {
+      var words = CLIENT_REASONS[row.reason];
+      body.appendChild(el("tr", {}, [el("td", { text: formatDay(row.day) }), el("td", {}, [gameLink(row.appId)]), el("td", { text: (words ? L(words[0], words[1]) : row.reason) + (row.result ? " (" + row.result + ")" : "") }), el("td", { text: row.n + " (" + String(row.devices || "").split(",").join(", ") + ")" }), el("td", { text: String(row.apps || "").split(",").join(", ") }), el("td", { text: row.build })]));
+    });
+    table.appendChild(body);
+    holder.appendChild(el("div", { class: "scroll" }, [table]));
+  }).catch(function (e?: any) { holder.textContent = ""; holder.appendChild(el("p", { class: "muted", text: e.message })); });
+  return el("div", {}, [
+    el("h3", { text: L("Official Steam client", "Client Steam officiel") }),
+    clientPause(0, L("every game", "tous les jeux")),
+    el("p", { class: "muted", text: L("Runs where it did not connect while the device was online and GamePort was connected to Steam. One line for a device, a game and a day.", "Lancements où il ne s'est pas connecté alors que l'appareil était en ligne et GamePort connecté à Steam. Une ligne par appareil, par jeu et par jour.") }),
+    holder,
+  ]);
+}
+
 /** The controls the app can be told to give a game where the player left them on automatic, as the words the setting takes. */
 var CONTROL_WORDS = { frame: "Steam Frame", touch: "Quest" };
 
@@ -172,7 +225,7 @@ function drawGameDefaults() {
   });
   // Folded like the blocks around it, with the line saying where the game stands; it stays open after a change, so the result is seen.
   var mine = state.defaults[g.appid] || {};
-  var told = [on ? "passthrough declared" : null, state.workaroundGames.some(function (w?: any) { return w.appId === g.appid; }) ? "workarounds" : null, mine.controls ? "controls" : null, mine.mapping_quest ? "Default mapping on Quest" : null, mine.mapping_pico ? "Default mapping on Pico" : null, mine.launch_args === undefined ? null : "launch arguments"].filter(Boolean);
+  var told = [on ? "passthrough declared" : null, state.workaroundGames.some(function (w?: any) { return w.appId === g.appid; }) ? "workarounds" : null, mine.official_client ? L("official Steam client paused", "client Steam officiel en pause") : null, mine.controls ? "controls" : null, mine.mapping_quest ? "Default mapping on Quest" : null, mine.mapping_pico ? "Default mapping on Pico" : null, mine.launch_args === undefined ? null : "launch arguments"].filter(Boolean);
   var box = el("details", { class: "incompat" + (told.length ? " has-content" : "") }, [
     // Each word is its own node, so each is translated whatever the others are.
     el("summary", {}, [el("span", { text: "Settings sent to the app:" })].concat((told.length ? told : ["none"]).map(function (word?: any) { return el("span", { class: "chip", text: word }); }))),
@@ -184,6 +237,7 @@ function drawGameDefaults() {
       mappingDefault(g, "pico"),
       launchDefault(g),
       wantedFiles(g),
+      clientPause(g.appid, g.name),
     ]),
   ]);
   box.open = wasOpen;
@@ -249,6 +303,7 @@ function drawDefaults() {
   panel.textContent = "";
   panel.appendChild(el("h2", { text: L("Game settings", "Réglages des jeux") + " (" + (state.env === "prod" ? "production" : "test") + ")" }));
   panel.appendChild(el("p", { class: "muted", text: "What the app is told about each game. It reads this again within about 10 minutes, when GamePort or a game page opens, and applies it where the player left the choice on automatic. A game is added from its own page." }));
+  panel.appendChild(officialClientBlock());
   panel.appendChild(workaroundList());
   if (!state.defaultRows.length) {
     panel.appendChild(el("p", { class: "muted", text: "No game has a setting." }));
@@ -261,7 +316,7 @@ function drawDefaults() {
       if (!confirmWrite(L("Remove the " + row.setting + " setting of app " + row.appId + ".", "Retirer le réglage " + row.setting + " de l'app " + row.appId + "."))) return;
       call("/console/api/game-default-set", { appId: row.appId, setting: row.setting, value: null }).then(function () { toast("Removed"); loadDefaults(); }).catch(function (e?: any) { toast(e.message, true); });
     });
-    body.appendChild(el("tr", {}, [el("td", {}, [gameLink(row.appId)]), row.setting === "launch_args" ? el("td", {}, [el("span", { text: "Launch arguments" }), document.createTextNode(" "), el("span", { class: "pill launch", text: launchText(row.value) })]) : row.setting === "controls" ? el("td", {}, [el("span", { text: "Controls" }), document.createTextNode(" "), el("span", { class: "chip", text: CONTROL_WORDS[row.value] || row.value })]) : row.setting === "mapping_quest" || row.setting === "mapping_pico" ? el("td", {}, [el("span", { text: row.setting === "mapping_quest" ? "Default mapping on Quest" : "Default mapping on Pico" }), document.createTextNode(" "), el("span", { class: "chip", text: PRESET_NAMES[row.value] || "A mapping of the players" })]) : el("td", { text: row.setting === "passthrough" ? "Passthrough declared" : row.setting + ": " + row.value }), el("td", { text: formatDay(row.updated) }), el("td", {}, [remove])]));
+    body.appendChild(el("tr", {}, [el("td", {}, [row.appId === 0 ? el("span", { text: L("Every game", "Tous les jeux") }) : gameLink(row.appId)]), row.setting === "official_client" ? el("td", { text: L("Official Steam client paused", "Client Steam officiel en pause") }) : row.setting === "launch_args" ? el("td", {}, [el("span", { text: "Launch arguments" }), document.createTextNode(" "), el("span", { class: "pill launch", text: launchText(row.value) })]) : row.setting === "controls" ? el("td", {}, [el("span", { text: "Controls" }), document.createTextNode(" "), el("span", { class: "chip", text: CONTROL_WORDS[row.value] || row.value })]) : row.setting === "mapping_quest" || row.setting === "mapping_pico" ? el("td", {}, [el("span", { text: row.setting === "mapping_quest" ? "Default mapping on Quest" : "Default mapping on Pico" }), document.createTextNode(" "), el("span", { class: "chip", text: PRESET_NAMES[row.value] || "A mapping of the players" })]) : el("td", { text: row.setting === "passthrough" ? "Passthrough declared" : row.setting + ": " + row.value }), el("td", { text: formatDay(row.updated) }), el("td", {}, [remove])]));
   });
   table.appendChild(body);
   panel.appendChild(el("div", { class: "scroll" }, [table]));

@@ -43,7 +43,10 @@ const isLaunchDefault = (value) => typeof value === "string" && value !== TYPED_
 // `controls` names the controls the app gives a game where the player left them on automatic.
 export const WORKAROUND_ID = /^[a-z][a-z0-9_]{0,31}$/;
 export const WORKAROUND_FAMILIES = new Set(["meta", "pico"]);
-export const GAME_SETTINGS = { passthrough: new Set(["on"]), launch_args: { has: isLaunchDefault }, controls: new Set(["frame", "touch"]), wanted_files: { has: isFileNames }, mapping_quest: { has: isMappingDefault }, mapping_pico: { has: isMappingDefault } };
+export const GAME_SETTINGS = { passthrough: new Set(["on"]), launch_args: { has: isLaunchDefault }, controls: new Set(["frame", "touch"]), wanted_files: { has: isFileNames }, mapping_quest: { has: isMappingDefault }, mapping_pico: { has: isMappingDefault }, official_client: new Set(["off"]) };
+/** The settings that can be given to every game at once (kept with the number 0): "official_client" pauses Valve's own Steam client in the app. It has one word, so it can only turn off. */
+export const EVERY_GAME = 0;
+export const EVERY_GAME_SETTINGS = new Set(["official_client"]);
 
 /** The files of a game the developer asks the players for, by their names separated by commas ("libUnreal.so,classes.dex"): the app ticks them in the list it offers with a report. */
 function isFileNames(value) {
@@ -68,6 +71,7 @@ export const MAX_BODY_BYTES = 1536;
 // each in a row of its own: the largest report accepted still fits.
 // A release is "0.9.1"; a test build of the CI adds its own mark, "0.9.1-alpha.2".
 const APP_VERSION = /^\d{1,3}\.\d{1,3}\.\d{1,3}(-alpha\.\d{1,5})?$/;
+export const validAppVersion = (app) => typeof app === "string" && APP_VERSION.test(app);
 export const MAX_REPORT_BYTES = 2_000_000;
 export const CHUNK_BYTES = 600_000;
 // The table of parts that goes with each table of reports. The names come from here and from nowhere else.
