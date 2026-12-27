@@ -9,6 +9,9 @@ export interface Performance {
   target: number;
 }
 
+/** Steam's own online functions an answer can name, when the game was seen using them: lobbies, Steam's network (sockets or messages), and the old way to send packets. */
+export const STEAM_ONLINE = ["lobby", "sockets", "p2p"];
+
 /** An answer as it comes from the app, once checked. */
 export interface IncomingVote {
   appId: number;
@@ -26,6 +29,7 @@ export interface IncomingVote {
   perf?: Performance;
   run?: Record<string, any>;
   framePlugin?: boolean;
+  steamOnline?: string[];
   launch?: Record<string, any>;
   context?: Record<string, any>;
   [other: string]: any;

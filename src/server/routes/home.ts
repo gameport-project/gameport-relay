@@ -5,6 +5,7 @@ import { compareVersions } from "../services/turns.ts";
 import { HISTORY, WORKS_CODE, controllerMappings } from "../worker.ts";
 import { CONSOLE_MAPPINGS, CONTROLLER_TABLES, MAX_HISTORY_LINES, REPORT_TABLES, SELECT, TABLES, json, validId } from "../console/common.ts";
 import { homeAdvice } from "../db/advice.ts";
+import { steamOnlineCounts } from "../db/steam-online.ts";
 import { list } from "./votes.ts";
 import { namesOf, player } from "./players.ts";
 import { groupName, version } from "./versions-and-devices.ts";
@@ -91,6 +92,7 @@ export async function home(url, env) {
   return json(200, {
     controllers,
     advice: await homeAdvice(env, environment, latest.map((row) => ({ ...row, deviceName: nameOfRow(row) }))),
+    steamOnline: await steamOnlineCounts(env, table),
     unnamed: unlistedHeadsets(latest),
     today,
     daily: dailyOf(lines, reports.map((row) => row.day), days),

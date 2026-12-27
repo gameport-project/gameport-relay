@@ -1687,6 +1687,27 @@ describe("the players", () => {
     assert.equal((await (await ask("/console/api/votes?env=prod&appId=5")).json()).votes[0].context.os, "14");
   });
 
+  it("lists the games seen using Steam's online functions on the home, and says it on the page of the game", async () => {
+    const say = (appId, voter, codes) => {
+      vote(appId, voter, { verdict: "works" });
+      db.prepare("UPDATE vote_history SET steam_online = ? WHERE app_id = ? AND voter = ?").run(codes, appId, voter);
+    };
+    say(5, "aaaaaaaaaaaa", "lobby,sockets");
+    say(5, "bbbbbbbbbbbb", "lobby");
+    say(6, "aaaaaaaaaaaa", null);
+    const of = async (path) => (await (await ask(path)).json()).steamOnline;
+    assert.deepEqual(await of("/console/api/home?env=prod"), [{ appId: 5, lobby: 2, sockets: 1, p2p: 0 }]);
+    assert.deepEqual(await of("/console/api/votes?env=prod&appId=5"), [{ appId: 5, lobby: 2, sockets: 1, p2p: 0 }]);
+    assert.deepEqual(await of("/console/api/votes?env=prod&appId=6"), []);
+    assert.deepEqual(await of("/console/api/home?env=test"), []);
+    // The words of the page: only what has a yes, one player or several.
+    const script = await (await ask("/console/prod")).text();
+    const source = script.slice(script.indexOf("function steamOnlineWords"), script.indexOf("/** The line of the open game, nothing when"));
+    const words = new Function("L", `${source}; return steamOnlineWords;`)((en, fr) => fr);
+    assert.deepEqual(words({ appId: 5, lobby: 3, sockets: 1, p2p: 0 }), ["Salons Steam : 3 joueurs", "Réseau Steam : 1 joueur"]);
+    assert.deepEqual(words({ appId: 5, lobby: 0, sockets: 0, p2p: 2 }), ["Ancien réseau Steam : 2 joueurs"]);
+  });
+
   it("tells a vote added without a version to come from the newest release, never from admin", async () => {
     // Releases and test builds among the answers kept: the newest release is 0.9.4, whatever the order they came in.
     vote(5, "aaaaaaaaaaaa", { app: "0.9.4" });

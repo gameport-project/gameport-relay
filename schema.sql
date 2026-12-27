@@ -20,9 +20,11 @@ CREATE TABLE IF NOT EXISTS vote_history (
   perf_seconds INTEGER,      -- seconds of play the hook could measure (session in focus, after its first minute): at least 180, else empty; sent only with the player's agreement
   perf_held INTEGER,         -- how many of those seconds reached the frame rate the screen asked for with few old frames shown again
   perf_target INTEGER,       -- that frame rate (72, 90, 120)
-  first_day TEXT             -- the day this line began (YYYY-MM-DD, UTC); `updated` moves forward when the same answer is renewed, this one does not; empty for the lines made before it existed (then `updated` stands in)
+  first_day TEXT,            -- the day this line began (YYYY-MM-DD, UTC); `updated` moves forward when the same answer is renewed, this one does not; empty for the lines made before it existed (then `updated` stands in)
+  steam_online TEXT          -- which of Steam's online functions the game was seen using in the run the answer is about (lobby, sockets, p2p, joined by commas); empty when none was seen or nothing was said, never a no (migration 0049)
 );
 CREATE INDEX IF NOT EXISTS vote_history_player ON vote_history (app_id, voter, id);
+CREATE INDEX IF NOT EXISTS vote_history_steam_online ON vote_history (app_id) WHERE steam_online IS NOT NULL;
 CREATE VIEW IF NOT EXISTS votes AS SELECT app_id, voter, verdict, app, game, device, offline, updated, fixed, fixed_in, voted_at, issues, model, codename, report_state, perf_seconds, perf_held, perf_target FROM vote_history WHERE id IN (SELECT MAX(id) FROM vote_history GROUP BY app_id, voter);
 
 -- The same for the test builds of the app (the /test routes): what they send never reaches the real totals.
@@ -46,9 +48,11 @@ CREATE TABLE IF NOT EXISTS vote_history_test (
   perf_seconds INTEGER,      -- seconds of play the hook could measure (session in focus, after its first minute): at least 180, else empty; sent only with the player's agreement
   perf_held INTEGER,         -- how many of those seconds reached the frame rate the screen asked for with few old frames shown again
   perf_target INTEGER,       -- that frame rate (72, 90, 120)
-  first_day TEXT             -- the day this line began (YYYY-MM-DD, UTC); `updated` moves forward when the same answer is renewed, this one does not; empty for the lines made before it existed (then `updated` stands in)
+  first_day TEXT,            -- the day this line began (YYYY-MM-DD, UTC); `updated` moves forward when the same answer is renewed, this one does not; empty for the lines made before it existed (then `updated` stands in)
+  steam_online TEXT          -- which of Steam's online functions the game was seen using in the run the answer is about (lobby, sockets, p2p, joined by commas); empty when none was seen or nothing was said, never a no (migration 0049)
 );
 CREATE INDEX IF NOT EXISTS vote_history_test_player ON vote_history_test (app_id, voter, id);
+CREATE INDEX IF NOT EXISTS vote_history_test_steam_online ON vote_history_test (app_id) WHERE steam_online IS NOT NULL;
 CREATE VIEW IF NOT EXISTS votes_test AS SELECT app_id, voter, verdict, app, game, device, offline, updated, fixed, fixed_in, voted_at, issues, model, codename, report_state, perf_seconds, perf_held, perf_target FROM vote_history_test WHERE id IN (SELECT MAX(id) FROM vote_history_test GROUP BY app_id, voter);
 
 -- The technical report a player's app sends after "it did not work" (a zip of facts and logs, redacted by the app). One per player and per game: a

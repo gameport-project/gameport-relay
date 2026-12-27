@@ -1,5 +1,6 @@
 // What the app may send, and how each part of it is checked before anything is kept.
 import type { IncomingVote, Row } from "../../shared/vote.ts";
+import { STEAM_ONLINE } from "../../shared/vote.ts";
 import { ISSUES, keptIssues } from "../services/issues.ts";
 import { vote } from "./vote.ts";
 import { report } from "./report.ts";
@@ -135,6 +136,9 @@ export function validate(message) {
   if (run) vote.run = run;
   // Whether the game carries Valve's Unreal plugin for the Steam Frame and GamePort offered it the plugin's extensions: a boolean, else left out (never a reason to lose the vote).
   if (typeof message.framePlugin === "boolean") vote.framePlugin = message.framePlugin;
+  // Which of Steam's online functions the game was seen using: the codes known here, else left out (never a reason to lose the vote). Nothing said means nothing is known, never a no.
+  const steamOnline = Array.isArray(message.steamOnline) ? STEAM_ONLINE.filter((code) => message.steamOnline.includes(code)) : [];
+  if (steamOnline.length) vote.steamOnline = steamOnline;
   // The arguments the game was started with when the player answered, and where they came from; absent for an older app, left out when not understood.
   const launch = cleanLaunch(message.launch);
   if (launch) vote.launch = launch;

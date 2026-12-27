@@ -88,6 +88,7 @@ function drawDetail() {
   // Set through the style object: a style attribute would be refused by the page's policy.
   if (g.banner || g.header) hero.style.backgroundImage = "url('" + (g.banner || g.header) + "')";
   panel.appendChild(hero);
+  panel.appendChild(steamOnlineLine(g.appid));
 
   // The table by model and the list of answers under it: a click in the table narrows the list to a brand, a model, or one answer of either.
   var modelsBox = el("div");

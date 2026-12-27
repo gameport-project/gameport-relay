@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { deviceLabel, deviceName } from "./src/server/services/device_names.ts";
+import { steamOnlineCounts } from "./src/server/db/steam-online.ts";
 import worker, { validate, voterHash } from "./src/server/worker.ts";
 
 const VOTER = "0123456789abcdef0123456789abcdef";
@@ -556,6 +557,47 @@ describe("the reports", () => {
     // A database that has not had the migration saves the answer without it.
     db.exec("DROP TABLE vote_features");
     assert.equal((await give({ framePlugin: true })).status, 204);
+  });
+
+  it("counts the players who saw a game use Steam's online functions: known codes only, a yes is never lost, and the answer never is either", async () => {
+    const give = (steamOnline, extra = {}) => worker.fetch(post(goodMessage({ appId: 2081470, ...(steamOnline === undefined ? {} : { steamOnline }), ...extra })), env);
+    const kept = () => db.prepare("SELECT steam_online FROM vote_history WHERE app_id = 2081470 ORDER BY id").all().map((row) => row.steam_online);
+    const counts = async (appId) => (await steamOnlineCounts(env, "votes", appId)).map((row) => ({ ...row }));
+    // Nothing said, or nothing known: nothing is kept.
+    for (const said of [undefined, [], ["voice", "Lobby", 1, null], "lobby", { lobby: true }, null]) assert.equal((await give(said)).status, 204);
+    assert.deepEqual([kept(), await counts()], [[null], []]);
+    assert.equal((await give(["p2p", "lobby", "lobby", "voice"])).status, 204);
+    assert.deepEqual(kept(), ["lobby,p2p"]);
+    // The same answer again, which renews the line: what it adds is added, and what it does not say stays.
+    await give(["sockets"]);
+    await give(undefined);
+    assert.deepEqual(kept(), ["lobby,sockets,p2p"]);
+    // Another answer of the same player is another line, and the player still counts once.
+    await give(["lobby"], { verdict: "fails" });
+    assert.deepEqual(kept(), ["lobby,sockets,p2p", "lobby"]);
+    await give(["lobby"], { voter: OTHER });
+    await give(["p2p"], { voter: OTHER, appId: 5 });
+    assert.deepEqual(await counts(2081470), [{ appId: 2081470, lobby: 2, sockets: 1, p2p: 1 }]);
+    assert.deepEqual(await counts(), [{ appId: 2081470, lobby: 2, sockets: 1, p2p: 1 }, { appId: 5, lobby: 0, sockets: 0, p2p: 1 }]);
+    assert.deepEqual(await counts(9), []);
+    // Nothing of it is in what the site and the totals are made from.
+    assert.throws(() => db.prepare("SELECT steam_online FROM votes").all());
+    assert.ok(!(await (await worker.fetch(get(), env)).text()).includes("sockets"));
+    // A database that has not had the migration saves the answer without it, and the migration can come after.
+    db = new DatabaseSync(":memory:");
+    db.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8").replaceAll(/CREATE INDEX IF NOT EXISTS \w+_steam_online [^\n]*\n/g, "").replaceAll(/(first_day TEXT),( +--[^\n]*)\n +steam_online TEXT[^\n]*\n\);/g, "$1$2\n);"));
+    env.DB = d1(db);
+    assert.throws(() => db.prepare("SELECT steam_online FROM vote_history").all());
+    assert.equal((await give(["lobby"], { appId: 6 })).status, 204);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM vote_history WHERE app_id = 6").get().n, 1);
+    assert.deepEqual(await counts(), []);
+    db.exec(readFileSync(new URL("./migrations/0049_steam_online.sql", import.meta.url), "utf8"));
+    await give(["lobby"], { appId: 6 });
+    assert.deepEqual(await counts(), [{ appId: 6, lobby: 1, sockets: 0, p2p: 0 }]);
+    // The count of the home reads the small index the migration makes, not the whole history.
+    const asked = [];
+    await steamOnlineCounts({ DB: { prepare: (sql) => (asked.push(sql), env.DB.prepare(sql)) } }, "votes");
+    assert.match(db.prepare(`EXPLAIN QUERY PLAN ${asked[0]}`).all().map((row) => row.detail).join(" "), /USING INDEX vote_history_steam_online/);
   });
 
   it("keeps the context of an answer (system, patch, space, settings, run), once per player and game, and never loses the answer for it", async () => {
@@ -1401,7 +1443,8 @@ describe("how steadily a game ran", () => {
   const beforeMigration = () => {
     const db = new DatabaseSync(":memory:");
     const schema = readFileSync(new URL("./schema.sql", import.meta.url), "utf8")
-      .replaceAll(/report_state TEXT,( +--[^\n]*)\n( +(?:perf_|first_day)[^\n]*\n)+\);/g, "report_state TEXT$1\n);")
+      .replaceAll(/CREATE INDEX IF NOT EXISTS \w+_steam_online [^\n]*\n/g, "")
+      .replaceAll(/report_state TEXT,( +--[^\n]*)\n( +(?:perf_|first_day|steam_online)[^\n]*\n)+\);/g, "report_state TEXT$1\n);")
       .replaceAll(", perf_seconds, perf_held, perf_target", "");
     db.exec(schema);
     return { db, env: { DB: d1(db), VOTER_SALT: "salt" } };
@@ -1508,7 +1551,7 @@ describe("how steadily a game ran", () => {
 describe("migration 0023, the day a line began", () => {
   it("adds the column to both histories and gives the lines their day as a best guess", () => {
     const db = new DatabaseSync(":memory:");
-    db.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8").replaceAll(/,( +--[^\n]*)\n +first_day TEXT[^\n]*\n\);/g, "$1\n);"));
+    db.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8").replaceAll(/CREATE INDEX IF NOT EXISTS \w+_steam_online [^\n]*\n/g, "").replaceAll(/,( +--[^\n]*)\n +first_day TEXT[^\n]*\n +steam_online TEXT[^\n]*\n\);/g, "$1\n);"));
     assert.throws(() => db.prepare("SELECT first_day FROM vote_history").all());
     db.exec("INSERT INTO vote_history (app_id, voter, verdict, app, device, updated) VALUES (5, 'aaaaaaaaaaaa', 'works', '0.9.4', 'quest', '2026-11-05')");
     db.exec("INSERT INTO vote_history_test (app_id, voter, verdict, app, device, updated) VALUES (5, 'aaaaaaaaaaaa', 'works', '0.9.4', 'quest', '2026-11-04')");

@@ -237,6 +237,7 @@ function showHome() {
     };
     grid.appendChild(card("Top games", [gameBars("Work best", "ok", data.topGames.working), gameBars("Fail the most", "bad", data.topGames.failing)]));
     grid.appendChild(smoothnessCard(mine));
+    if (data.steamOnline && data.steamOnline.length) grid.appendChild(steamOnlineCard(data.steamOnline));
 
     var vcard = el("section", { class: "gcard wide" });
     grid.appendChild(vcard);
