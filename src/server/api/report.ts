@@ -4,18 +4,29 @@ import { CHUNK_BYTES, LIBRARIES, MAX_LIBRARY_BYTES, MAX_REPORT_BYTES, PARTS, REP
 import { saveContact } from "../db/answers-write.ts";
 import { reply } from "./reply.ts";
 import { vote } from "./vote.ts";
-import { analyzeReport, readZip, summaryOf } from "../services/report-analysis.ts";
+import { WANTED, analyzeReport, readZip, summaryOf } from "../services/report-analysis.ts";
+import { ENGINE_FILES, engineOfReport } from "../services/report-engine.ts";
+import { saveReportEngine } from "../db/engines.ts";
 import { answerRequests } from "../db/requests.ts";
 
-/** Reads the report that was just saved and keeps what it found (the code of the main finding and the fingerprint) on its line. Never throws: a report without it is still a report. */
+/** Reads the report that was just saved and keeps what it found (the code of the main finding and the fingerprint) on its line, and the engine of the game. Never throws: a report without it is still a report. */
 async function keepFinding(env, table, appId, voter, bytes, verdict) {
+  let files: Record<string, string> = {};
   try {
-    const zip = await readZip(bytes);
+    const zip = await readZip(bytes, [...new Set([...WANTED, ...ENGINE_FILES])]);
+    files = zip.files;
     const { finding, fingerprint } = summaryOf(analyzeReport(zip.files, { verdict }));
     await env.DB.prepare(`UPDATE ${table} SET finding = ?, fingerprint = ? WHERE app_id = ? AND voter = ?`).bind(finding, fingerprint, appId, voter).run();
   } catch (error) {
     // A database without migration 0041, or a zip that cannot be read: the report stays as it is.
     console.log(JSON.stringify({ report: "finding-failed", error: String(error) }));
+  }
+  // Apart from the finding: neither is lost for the other.
+  try {
+    const { engine, build } = engineOfReport(files);
+    if (engine) await saveReportEngine(env, table, appId, build, engine);
+  } catch (error) {
+    console.log(JSON.stringify({ report: "engine-failed", error: String(error) }));
   }
 }
 

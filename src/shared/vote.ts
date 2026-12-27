@@ -1,3 +1,5 @@
+import type { Engine } from "./engine.ts";
+
 /** What the relay knows of an answer, in one place: the server's routes and, later, the console read the same shapes. */
 export type Verdict = "works" | "offline_only" | "fails";
 export type DeviceKind = "quest" | "pico" | "samsung" | "phone" | "tablet" | "other";
@@ -30,6 +32,7 @@ export interface IncomingVote {
   run?: Record<string, any>;
   framePlugin?: boolean;
   steamOnline?: string[];
+  engine?: Engine;
   launch?: Record<string, any>;
   context?: Record<string, any>;
   [other: string]: any;

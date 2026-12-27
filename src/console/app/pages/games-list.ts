@@ -81,7 +81,7 @@ function majority(c?: any) {
 /** The address says the set and what is open (/console/prod/1125240, /console/test/reports): a refresh, a copied link or a bookmark comes back to the same place. */
 /** The filters of the list, kept in this browser: a refresh finds them as they were left. */
 var FILTER_KEY = "gp-console-filters";
-var FILTER_FIELDS = ["device", "kind", "deal", "avail", "statuses", "onlyVoted", "noVotes", "onlyDemos", "hideDemos", "hideAdult", "onlyAdult", "mine", "notMine"];
+var FILTER_FIELDS = ["device", "engine", "kind", "deal", "avail", "statuses", "onlyVoted", "noVotes", "onlyDemos", "hideDemos", "hideAdult", "onlyAdult", "mine", "notMine"];
 function saveFilters() {
   var kept: any = {};
   FILTER_FIELDS.forEach(function (k?: any) { kept[k] = state[k]; });
@@ -209,6 +209,7 @@ function drawGames() {
   box.textContent = "";
   var shown = allGames().filter(function (g?: any) {
     if ((state.onlyVoted || state.device !== "all") && !deviceCounts(state.counts[g.appid])) return false;
+    if (engineFilterOn() && !engineMatches(state.gameEngines[g.appid], state.engine)) return false;
     if (state.mine && !mineSet[g.appid]) return false;
     if (state.notMine && mineSet[g.appid]) return false;
     if (state.onlyDemos && g.type !== "demo") return false;
@@ -284,6 +285,7 @@ var PRICES = CATALOG.replace("catalog.json", "prices");
 function drawActiveFilters() {
   var active: any[] = [];
   if (state.device !== "all") active.push([state.device.charAt(0).toUpperCase() + state.device.slice(1), function () { state.device = "all"; }]);
+  if (engineFilterOn()) active.push([engineText(state.engine), function () { state.engine = "all"; }]);
   if (state.notMine) active.push([L("Not mine", "Pas à moi"), function () { state.notMine = false; }]);
   if (state.avail !== "all") active.push([state.avail === "now" ? L("Available", "Disponibles") : state.avail === "soon" ? L("Soon", "À venir") : L("Removed", "Retirés"), function () { state.avail = "all"; }]);
   if (state.deal !== "all") active.push([state.deal === "best" ? L("Best deal", "Super promo") : state.deal === "free" ? L("Free", "Gratuit") : L("Sale", "Promo"), function () { state.deal = "all"; }]);
@@ -308,6 +310,7 @@ function drawActiveFilters() {
   count.hidden = !active.length;
   document.getElementById("filters").classList.toggle("on", active.length > 0);
   document.getElementById("device").value = state.device;
+  document.getElementById("engine").value = state.engine;
   var votes = document.getElementById("only");
   votes.setAttribute("aria-pressed", String(state.onlyVoted || state.noVotes));
   votes.classList.toggle("mine-not", !!state.noVotes);

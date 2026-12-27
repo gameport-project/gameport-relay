@@ -1708,6 +1708,95 @@ describe("the players", () => {
     assert.deepEqual(words({ appId: 5, lobby: 0, sockets: 0, p2p: 2 }), ["Ancien réseau Steam : 2 joueurs"]);
   });
 
+  it("shows the engine of a game by version, and filters the list by engine and major version", async () => {
+    const script = await (await ask("/console/prod")).text();
+    const source = script.slice(script.indexOf("var ENGINE_NAMES"), script.indexOf("window.addEventListener(\"resize\", enginePlace)"));
+    // A small page: what an element holds, what it listens to, and where the panel is.
+    const make = (tag, attrs = {}, kids = []) => {
+      const node = { tag, attrs: { ...attrs }, kids: kids.filter(Boolean), on: {}, style: {}, isConnected: true };
+      node.words = () => [node.attrs.text, ...node.kids.map((kid) => kid.words())].filter(Boolean).join(" | ");
+      return Object.assign(node, {
+        setAttribute: (name, value) => { node.attrs[name] = value; }, addEventListener: (name, act) => { node.on[name] = act; },
+        appendChild: (kid) => { node.kids.push(kid); kid.parent = node; }, remove: () => node.parent.kids.splice(node.parent.kids.indexOf(node), 1),
+        contains: (other) => other === node || node.kids.some((kid) => kid.contains(other)), focus: () => { doc.activeElement = node; },
+        getBoundingClientRect: () => (tag === "button" ? { left: 300, top: 90, bottom: 114, width: 110, height: 24 } : { left: 0, top: 0, width: 384, height: 500 }),
+      });
+    };
+    const menu = make("select");
+    Object.defineProperty(menu, "textContent", { set: () => { menu.kids = []; } });
+    const doc = { on: {}, body: make("body"), activeElement: null, addEventListener: (name, act) => { doc.on[name] = act; }, getElementById: () => menu };
+    const page = { env: "prod", engine: "all", gameEngines: null };
+    let answer;
+    let drawn = 0;
+    const [chipOf, history, choices, matches, text, load, filterOn] = new Function("L", "el", "iconSvg", "formatDay", "document", "window", "clearTimeout", "setTimeout", "state", "call", "drawGames", `${source}; return [engineChip, engineHistory, engineChoices, engineMatches, engineText, loadEngines, engineFilterOn];`)(
+      (en, fr) => fr, make, () => make("svg"), (day) => day, doc, { innerWidth: 400, innerHeight: 400 }, () => {}, (act) => act(), page, () => answer(), () => { drawn++; });
+    const seen = (build, version, day = "2026-12-01", more = {}) => ({ name: "unreal", build, version, source: "report", confirmed: true, current: false, firstSeen: day, lastSeen: "2026-12-05", ...more });
+    // Nothing when the engine is not known; else the current version alone, whatever else is known.
+    assert.deepEqual([chipOf([]), chipOf(undefined)], [null, null]);
+    assert.equal(chipOf([seen("", "", undefined, { current: true })]).words(), "Unreal");
+    const lines = [seen("9", "99.9", "2026-12-05", { source: "vote", confirmed: false }), seen("1.2", "5.8.4", "2026-12-05", { source: "vote,report", current: true }), seen("1.1", "5.8.4"), seen("1.0", "5.1.1"), seen("", "5.0.0")];
+    const chip = chipOf(lines);
+    assert.equal(chip.words(), "Unreal 5.8.4");
+    // One line for each version of the game, the change marked on the version that brought it, and nothing more said of a line that is not confirmed or has no place in time.
+    assert.deepEqual(history(lines).kids.map((row) => row.words()), [
+      "9 | Unreal 99.9 | Non confirmé | 2026-12-05 |  ·  | une seule réponse", "1.2 | Unreal 5.8.4 | 2026-12-05 |  ·  | réponses et rapports", "1.1 | Unreal 5.8.4 | Changé | 2026-12-01 → 2026-12-05 |  ·  | rapports",
+      "1.0 | Unreal 5.1.1 | 2026-12-01 → 2026-12-05 |  ·  | rapports", "Inconnue | Unreal 5.0.0 | 2026-12-01 → 2026-12-05 |  ·  | rapports",
+    ]);
+    assert.equal(history([seen("1.2", "5.8.4", "2026-12-05")]).kids[0].words(), "1.2 | Unreal 5.8.4 | 2026-12-05 |  ·  | rapports");
+    // The panel is a child of the body, inside a window of 400 by 400 with what does not fit left to scroll.
+    const mouse = { pointerType: "mouse" };
+    const open = () => doc.body.kids.length === 1;
+    chip.on.pointerenter({ pointerType: "touch" });
+    assert.equal(open(), false);
+    chip.on.pointerenter(mouse);
+    assert.deepEqual([open(), chip.attrs["aria-expanded"], doc.body.kids[0].style], [true, "true", { maxHeight: "270px", left: "8px", top: "122px" }]);
+    // It goes with the pointer, unless a click asked for it; then a click elsewhere, another on the chip or Escape closes it.
+    chip.on.pointerleave(mouse);
+    assert.deepEqual([open(), chip.attrs["aria-expanded"]], [false, "false"]);
+    chip.on.pointerenter(mouse);
+    chip.on.click({ detail: 1 });
+    chip.on.pointerleave(mouse);
+    assert.equal(open(), true);
+    doc.on.pointerdown({ target: doc.body.kids[0].kids[1] });
+    assert.equal(open(), true);
+    doc.on.pointerdown({ target: make("p") });
+    assert.equal(open(), false);
+    chip.on.click({ detail: 1 });
+    chip.on.click({ detail: 1 });
+    assert.equal(open(), false);
+    // From the keyboard the focus goes into the list, and comes back to the chip with Escape or Tab.
+    for (const key of ["Escape", "Tab"]) {
+      chip.on.click({ detail: 0 });
+      assert.equal(doc.activeElement, doc.body.kids[0].kids[1]);
+      doc.on.keydown({ key, preventDefault: () => {} });
+      assert.deepEqual([open(), doc.activeElement === chip], [false, true]);
+    }
+    // Another game drawn: the panel of the one before does not stay.
+    chip.on.click({ detail: 1 });
+    chipOf([]);
+    assert.equal(open(), false);
+    // A choice kept from before hides nothing until the engines are here, and is never lost: not by another set, not by a request that fails.
+    page.engine = "unreal 5.8";
+    answer = async () => ({ games: { 1: { name: "unreal", version: "5.8.4" } } });
+    const loading = load();
+    assert.deepEqual([filterOn(), menu.hidden], [false, true]);
+    await loading;
+    assert.deepEqual([filterOn(), menu.hidden, menu.kids.map((option) => option.attrs.value)], [true, false, ["all", "unreal", "unreal 5.8"]]);
+    for (const [next, on, values] of [[async () => { throw new Error("no network"); }, false, null], [async () => ({ games: {} }), false, null], [async () => ({ games: { 2: { name: "unity", version: "6000.2.1f1" } } }), true, ["all", "unity", "unity 6000.2", "unreal 5.8"]]]) {
+      answer = next;
+      await load();
+      assert.deepEqual([page.engine, filterOn(), menu.hidden], ["unreal 5.8", on, !on]);
+      if (values) assert.deepEqual(menu.kids.map((option) => option.attrs.value), values);
+    }
+    assert.equal(drawn, 4);
+    const games = { 1: { name: "unreal", version: "5.8.4" }, 2: { name: "unreal", version: "5.10.0" }, 3: { name: "unity", version: "6000.2.13f1" }, 4: { name: "unity", version: "" } };
+    assert.deepEqual(choices(games), ["unity", "unity 6000.2", "unreal", "unreal 5.10", "unreal 5.8"]);
+    assert.deepEqual([matches(games[1], "unreal"), matches(games[1], "unreal 5.8"), matches(games[2], "unreal 5.1"), matches(games[4], "unity 6000.2"), matches(undefined, "unity")], [true, true, false, false, false]);
+    assert.equal(text("unity 6000.2"), "Unity 6000.2");
+    assert.equal((await ask("/console/api/engines?env=prod")).status, 200);
+    assert.deepEqual((await (await ask("/console/api/votes?env=prod&appId=5")).json()).engines, []);
+  });
+
   it("tells a vote added without a version to come from the newest release, never from admin", async () => {
     // Releases and test builds among the answers kept: the newest release is 0.9.4, whatever the order they came in.
     vote(5, "aaaaaaaaaaaa", { app: "0.9.4" });

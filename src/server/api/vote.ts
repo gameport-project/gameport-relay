@@ -4,6 +4,7 @@ import { notifyVote } from "../services/notify.ts";
 import { MAX_BODY_BYTES, validate, voterHash } from "./input.ts";
 import { alignDevice, previousAnswer, recordVote, saveContact, saveContext, saveFeatures, saveLaunch, saveRunFigures, thisHour, upsert } from "../db/answers-write.ts";
 import { saveSteamOnline } from "../db/steam-online.ts";
+import { saveVoteEngine } from "../db/engines.ts";
 import { reply } from "./reply.ts";
 import { answerRequests } from "../db/requests.ts";
 
@@ -52,6 +53,7 @@ export async function vote(request, env, table, ctx) {
   await saveRunFigures(env, table, voter, checked);
   await saveFeatures(env, table, voter, checked);
   await saveSteamOnline(env, table, voter, checked);
+  await saveVoteEngine(env, table, voter, checked);
   await saveLaunch(env, table, voter, checked);
   await saveContext(env, table, voter, checked);
   if (checked.model) await alignDevice(env, table, voter, checked.device, checked.model, checked.codename);

@@ -27,6 +27,7 @@ const scripts = [
   "pages/version-and-device.ts",
   "pages/advice.ts",
   "pages/steam-online.ts",
+  "pages/engine.ts",
   "pages/home.ts",
   "pages/player.ts",
   "pages/players.ts",

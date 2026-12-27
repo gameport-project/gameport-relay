@@ -8,6 +8,7 @@ function loadVotes() {
     state.synth = data.synth;
     state.advice = data.advice || [];
     state.steamOnline = data.steamOnline || [];
+    state.engines = data.engines || [];
     state.launches = data.launches || [];
     state.deviceChoices = data.deviceChoices || [];
     drawDetail();

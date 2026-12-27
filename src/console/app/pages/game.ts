@@ -72,7 +72,8 @@ function drawDetail() {
   panel.textContent = "";
   var hero = el("div", { class: "hero" }, [el("div", {}, [
     el("h2", { text: g.name }),
-    el("div", { class: "meta", text: (g.extra ? L("Not in the catalog", "Pas dans le catalogue") + (g.type ? " · " + g.type : "") : (g.vr ? "VR" : "Flat")) + " · App " + g.appid + (g.installable || g.extra ? "" : g.delisted ? goneLong(g) : L(" · not published yet", " · pas encore publié")) + (g.why ? L(" · name unknown: ", " · nom inconnu : ") + g.why : "") }),
+    // Beside what the game is: the engine it is made with, a fact and not a link.
+    el("div", { class: "hero-facts" }, [el("div", { class: "meta", text: (g.extra ? L("Not in the catalog", "Pas dans le catalogue") + (g.type ? " · " + g.type : "") : (g.vr ? "VR" : "Flat")) + " · App " + g.appid + (g.installable || g.extra ? "" : g.delisted ? goneLong(g) : L(" · not published yet", " · pas encore publié")) + (g.why ? L(" · name unknown: ", " · nom inconnu : ") + g.why : "") }), engineChip(state.engines)]),
   ])]);
   // On the image: the button of the list "My games", and the history of the price (in euros, for the developer).
   hero.appendChild(mineButton(g.appid));

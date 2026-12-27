@@ -10,7 +10,7 @@ const versionOf = (text) => {
 const olderThan = (v, ref) => Boolean(v) && (v[0] - ref[0] || v[1] - ref[1] || v[2] - ref[2]) < 0;
 
 /** The files of a report that the rules read, and the most of each one that is taken (the logs are long, the end and the start are what matter). */
-const WANTED = [
+export const WANTED = [
   "report.json", "diagnosis.txt", "log-digest.txt", "game-log.txt", "game-log-start.txt", "missing-native.txt", "last-exits.txt", "install.txt", "description.txt",
   "crash-forensics.txt", "ticket-events.txt", "game-own-log.txt", "game-own-log-prev.txt", "previous-run-log-digest.txt", "crash-summary.txt", "ticket-trace.txt", "frame-counters.txt", "app-state-timeline.txt", "package-state.txt", "diag-network-state.txt", "controller-usage.txt",
 ];

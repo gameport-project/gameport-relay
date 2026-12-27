@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS vote_history (
   issues  TEXT,              -- what the player ticked as going wrong, codes from a fixed list joined by commas (no_sound,slow); empty for "works" and for a player who ticked nothing
   model   TEXT,              -- what the device calls itself (Build.MODEL, a short plain name): the kind of device above stays the family; empty for the votes saved before it existed
   codename TEXT,             -- the codename of the device (Build.DEVICE), same rules
+  engine TEXT,               -- the engine of the game and its version as the answer says them ("unreal 5.8.4"); empty when it does not
   report_state TEXT,         -- what became of the report the app sent just before the answer: sent, waiting, refused or none; empty for the answers saved before it existed, and for "it worked"
   perf_seconds INTEGER,      -- seconds of play the hook could measure (session in focus, after its first minute): at least 180, else empty; sent only with the player's agreement
   perf_held INTEGER,         -- how many of those seconds reached the frame rate the screen asked for with few old frames shown again
@@ -44,6 +45,7 @@ CREATE TABLE IF NOT EXISTS vote_history_test (
   issues  TEXT,              -- what the player ticked as going wrong, codes from a fixed list joined by commas (no_sound,slow); empty for "works" and for a player who ticked nothing
   model   TEXT,              -- what the device calls itself (Build.MODEL, a short plain name): the kind of device above stays the family; empty for the votes saved before it existed
   codename TEXT,             -- the codename of the device (Build.DEVICE), same rules
+  engine TEXT,               -- the engine of the game and its version as the answer says them ("unreal 5.8.4"); empty when it does not
   report_state TEXT,         -- what became of the report the app sent just before the answer: sent, waiting, refused or none; empty for the answers saved before it existed, and for "it worked"
   perf_seconds INTEGER,      -- seconds of play the hook could measure (session in focus, after its first minute): at least 180, else empty; sent only with the player's agreement
   perf_held INTEGER,         -- how many of those seconds reached the frame rate the screen asked for with few old frames shown again
@@ -605,4 +607,26 @@ CREATE TABLE IF NOT EXISTS official_client_alerts (
   day   TEXT NOT NULL,
   build TEXT NOT NULL,
   PRIMARY KEY (env, day, build)
+) WITHOUT ROWID;
+-- The engine a game is made with and its version. Two places, both read by the console only:
+-- `game_engines` holds what the reports show, one line for a game, a build of the game and a version of the engine: a game changes engine version with an update, so nothing is overwritten.
+-- `build` is the version name of the game, empty when it is not known; `version` is empty when only the engine is known; `first_seen` and `last_seen` are days (UTC). Nothing about a player.
+-- `vote_history.engine` holds what an answer says ("unreal 5.8.4"), on the line of the answer: different players are counted from there, and nothing more is kept about them.
+CREATE TABLE IF NOT EXISTS game_engines (
+  app_id     INTEGER NOT NULL,
+  build      TEXT    NOT NULL,
+  engine     TEXT    NOT NULL,
+  version    TEXT    NOT NULL,
+  first_seen TEXT    NOT NULL,
+  last_seen  TEXT    NOT NULL,
+  PRIMARY KEY (app_id, build, engine, version)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS game_engines_test (
+  app_id     INTEGER NOT NULL,
+  build      TEXT    NOT NULL,
+  engine     TEXT    NOT NULL,
+  version    TEXT    NOT NULL,
+  first_seen TEXT    NOT NULL,
+  last_seen  TEXT    NOT NULL,
+  PRIMARY KEY (app_id, build, engine, version)
 ) WITHOUT ROWID;

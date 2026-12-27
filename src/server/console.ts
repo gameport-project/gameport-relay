@@ -12,6 +12,7 @@ import { deviceGroup, newestReleaseOf, version } from "./routes/versions-and-dev
 import { listIncompatible, removeIncompatible, removeReason, setIncompatible, setReason } from "./routes/incompatible.ts";
 import { listNotices, removeNotice, setNotice } from "./routes/notices.ts";
 import { listDefaults, listWorkarounds, removeWorkaround, saveWorkaround, setDefault, setGameWorkaround } from "./routes/game-settings.ts";
+import { listEngines } from "./routes/engines.ts";
 import { listOfficialClient } from "./routes/official-client.ts";
 import { cancelRequest, createRequest, listRequests } from "./routes/requests.ts";
 import { copyToTest } from "./routes/copy-to-test.ts";
@@ -58,6 +59,7 @@ export async function handleConsole(request, env, ctx) {
     if (url.pathname === "/console/api/workarounds") return request.method === "GET" ? await listWorkarounds(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/game-defaults") return request.method === "GET" ? await listDefaults(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/official-client") return request.method === "GET" ? await listOfficialClient(url, env) : json(405, { error: "use GET" });
+    if (url.pathname === "/console/api/engines") return request.method === "GET" ? await listEngines(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/players") return request.method === "GET" ? await playersList(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/player") return request.method === "GET" ? await player(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/version") return request.method === "GET" ? await version(url, env) : json(405, { error: "use GET" });
