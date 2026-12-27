@@ -1,5 +1,5 @@
 -- Which of Steam's own online functions the reports show, one line for a player, a game, a build of the game and a function (lobby, sockets, p2p). Read by the console only.
--- `voter` is the short salted hash the answers and the reports already hold: it is what counts once a player who answered and sent a report. A report goes after 30 days, these lines stay.
+-- `voter` is the short salted hash the answers and the reports already hold: it is what counts once a player who answered and sent a report. It is emptied when the report is gone (too old, or removed), and the lines stay without it.
 -- `build` is the version name of the game in the report, empty when it is not known: nothing is written on an answer, which may be about another version.
 -- Only a yes is kept, never a no. `first_seen` and `last_seen` are days (UTC).
 -- Run it with: npx wrangler d1 execute gameport-votes --remote --file=migrations/0051_steam_online_reports.sql (running it again changes nothing)

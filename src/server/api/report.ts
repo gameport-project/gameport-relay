@@ -8,7 +8,7 @@ import { WANTED, analyzeReport, readZip, summaryOf } from "../services/report-an
 import { ENGINE_FILES, buildOfReport, engineOfReport } from "../services/report-engine.ts";
 import { STEAM_CALLS_FILE, steamOnlineOfReport } from "../services/report-steam-online.ts";
 import { saveReportEngine } from "../db/engines.ts";
-import { saveReportSteamOnline } from "../db/steam-online.ts";
+import { saveReportSteamOnline, unnameSteamOnline } from "../db/steam-online.ts";
 import { answerRequests } from "../db/requests.ts";
 
 /** Reads the report that was just saved and keeps what it found (the code of the main finding and the fingerprint) on its line, the engine of the game, and Steam's online functions it used. Never throws: a report without it is still a report. */
@@ -92,6 +92,8 @@ export async function report(request, env, table, ctx) {
     } catch {
       // Nothing more can be done here.
     }
+    // The report it replaced is gone with it.
+    if (!library) await unnameSteamOnline(env, table);
     return reply(500, { error: "not saved" });
   }
   if (library) {
@@ -130,6 +132,8 @@ export async function report(request, env, table, ctx) {
     } catch {
       // No model to tell.
     }
+    // The reports too old have just gone: what they showed of Steam no longer names its player.
+    await unnameSteamOnline(env, table);
     // The developer's message to this player for this game is answered by this report.
     await answerRequests(env, table === "reports" ? "votes" : "votes_test", voter, meta.appId);
     const analysis = keepFinding(env, table, meta.appId, voter, bytes, answer);

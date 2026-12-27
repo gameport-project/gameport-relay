@@ -634,7 +634,7 @@ CREATE TABLE IF NOT EXISTS game_engines_test (
 ) WITHOUT ROWID;
 
 -- Which of Steam's own online functions the reports show (see migration 0051), one line for a player, a game, a build of the game and a function: only what was seen, read by the console only.
--- `voter` is the same short salted hash as in the answers, so a player who answered and sent a report counts once; `build` is empty when it is not known; the days are UTC.
+-- `voter` is the same short salted hash as in the answers, so a player who answered and sent a report counts once; it is emptied when the report of the player for the game is gone, so the hash never stays longer than the report; `build` is empty when it is not known; the days are UTC.
 CREATE TABLE IF NOT EXISTS steam_online_reports (
   app_id     INTEGER NOT NULL,
   voter      TEXT    NOT NULL,

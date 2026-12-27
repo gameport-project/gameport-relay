@@ -13,6 +13,7 @@ const HOUR = 3_600_000;
 
 function d1(db, counter) {
   return {
+    batch: async (statements) => { const done = []; for (const one of statements) done.push(await one.run()); return done; },
     prepare(sql) {
       if (counter) counter.n++;
       const statement = db.prepare(sql);

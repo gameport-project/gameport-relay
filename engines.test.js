@@ -16,6 +16,7 @@ const TODAY = new Date().toISOString().slice(0, 10);
 
 function d1(db) {
   return {
+    batch: async (statements) => { const done = []; for (const one of statements) done.push(await one.run()); return done; },
     prepare(sql) {
       const statement = db.prepare(sql);
       const all = (args) => ({ results: statement.all(...args).map((row) => ({ ...row })) });

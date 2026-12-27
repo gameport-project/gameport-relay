@@ -17,6 +17,7 @@ const VOTER = "0123456789abcdef0123456789abcdef";
 /** The D1 interface over SQLite, as in worker.test.js. */
 function d1(db) {
   return {
+    batch: async (statements) => { const done = []; for (const one of statements) done.push(await one.run()); return done; },
     prepare(sql) {
       const statement = db.prepare(sql);
       const all = (args) => ({ results: statement.all(...args).map((row) => ({ ...row })) });

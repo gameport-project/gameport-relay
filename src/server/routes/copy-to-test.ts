@@ -1,5 +1,6 @@
 // The test set made a copy of production.
 import { SELECT, json, log } from "../console/common.ts";
+import { unnameSteamOnline } from "../db/steam-online.ts";
 import { player } from "./players.ts";
 
 // What the copy of the production data into the test set takes: the tables whose lines are told apart by a key of their own (a line of the test set with the same key is kept)
@@ -8,7 +9,7 @@ import { player } from "./players.ts";
 const COPY_KEYED = ["incompatible_reasons", "incompatible", "game_notices", "game_defaults", "workarounds", "game_workarounds", "player_labels", "player_contacts", "controller_feedback", "vote_features", "vote_context", "game_engines", "steam_online_reports"];
 const COPY_LINES = ["vote_history", "controller_feedback_history", "run_figures", "vote_launch"];
 
-/** Adds to the test set everything the production holds about the games and the players. Nothing of the test set is removed or changed, and doing it again adds only what is new. */
+/** Adds to the test set everything the production holds about the games and the players. Nothing of the test set is removed or changed, and doing it again adds only what is new. What the reports showed comes without its player: the reports are not copied. */
 export async function copyToTest(_message, env, _table, environment) {
   if (environment !== "test") return json(400, { error: "only into the test set" });
   const columnsOf = async (table) => (await env.DB.prepare(`PRAGMA table_info(${table})`).all()).results.map((column) => column.name);
@@ -43,6 +44,7 @@ export async function copyToTest(_message, env, _table, environment) {
       await run(table, `INSERT INTO ${table}_test (${columns.join(", ")}) SELECT ${columns.join(", ")} FROM ${table} WHERE (app_id, voter) NOT IN (SELECT app_id, voter FROM ${table}_test) ORDER BY id`);
     });
   }
+  await unnameSteamOnline(env, "reports_test");
   log("copy-to-test", { added, skipped });
   return json(200, { added, skipped });
 }

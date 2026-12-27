@@ -3,9 +3,10 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, it } from "node:test";
 import worker from "./src/server/worker.ts";
-import { MAX_PLAYER_BUILDS, saveReportSteamOnline, steamOnlineBuilds, steamOnlineCounts } from "./src/server/db/steam-online.ts";
+import { MAX_PLAYER_BUILDS, MAX_UNNAMED_LINES, saveReportSteamOnline, steamOnlineBuilds, steamOnlineCounts, unnameSteamOnline } from "./src/server/db/steam-online.ts";
 import { enginesOf } from "./src/server/db/engines.ts";
 import { copyToTest } from "./src/server/routes/copy-to-test.ts";
+import { purgeReports, removeReport } from "./src/server/routes/reports.ts";
 import { remove } from "./src/server/routes/votes.ts";
 import { steamOnlineOfReport } from "./src/server/services/report-steam-online.ts";
 import { gather, statements } from "./scripts/backfill_steam_online.mjs";
@@ -18,6 +19,7 @@ const TODAY = new Date().toISOString().slice(0, 10);
 
 function d1(db) {
   return {
+    batch: async (statements) => { const done = []; for (const one of statements) done.push(await one.run()); return done; },
     prepare(sql) {
       const statement = db.prepare(sql);
       const all = (args) => ({ results: statement.all(...args).map((row) => ({ ...row })) });
@@ -138,14 +140,119 @@ describe("what a report shows of Steam's online functions", () => {
     db.exec("INSERT INTO steam_online_reports VALUES (6, 'a', '1.0', 'lobby', '2026-01-05', '2026-01-05')");
     await saveReportSteamOnline(env, "reports", 6, "a", "1.0", ["lobby"]);
     assert.deepEqual({ ...db.prepare("SELECT first_seen, last_seen FROM steam_online_reports WHERE app_id = 6").get() }, { first_seen: "2026-01-05", last_seen: TODAY });
+    // One that names the build not seen for the longest, or any other, is kept however many came the same day.
+    for (let n = 0; n < MAX_PLAYER_BUILDS + 3; n++) {
+      await saveReportSteamOnline(env, "reports", 8, "a", `z${n}`, ["lobby"]);
+      assert.equal(db.prepare("SELECT COUNT(*) AS n FROM steam_online_reports WHERE app_id = 8 AND build = ?").get(`z${n}`).n, 1);
+    }
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM steam_online_reports WHERE app_id = 8").get().n, MAX_PLAYER_BUILDS);
+    db.exec("DELETE FROM steam_online_reports WHERE app_id = 8");
     await copyToTest({}, env, "votes_test", "test");
     assert.deepEqual(kept("steam_online_reports_test"), kept());
     await vote();
     const { voter } = db.prepare("SELECT voter FROM vote_history").get();
     await report(LOBBY);
+    db.exec("DELETE FROM steam_online_reports WHERE build <> '0.4.4'");
     const before = kept().length;
     assert.equal((await remove({ appId: 5, voter }, env, "votes", "prod")).status, 200);
     assert.deepEqual([db.prepare("SELECT COUNT(*) AS n FROM steam_online_reports WHERE voter = ?").get(voter).n, before - kept().length], [0, 1]);
+  });
+});
+
+describe("once a report is gone", () => {
+  const voters = () => db.prepare("SELECT app_id, voter <> '' AS named, build, code, first_seen, last_seen FROM steam_online_reports ORDER BY app_id, named, build, code").all().map((row) => Object.values(row).join(" "));
+  const idOf = (appId = 5) => db.prepare("SELECT MAX(id) AS id FROM reports WHERE app_id = ?").get(appId).id;
+
+  it("removed by hand, what it showed stays with its days, without its player, and the lines of several become one", async () => {
+    await report({ ...LOBBY, "report.json": META({ "game.versionName": "0.4.3" }) });
+    await report(LOBBY);
+    await report(LOBBY, { voter: TWO });
+    await report(LOBBY, { appId: 6 });
+    db.exec("UPDATE steam_online_reports SET first_seen = '2026-01-02', last_seen = '2026-01-03'");
+    db.exec("UPDATE steam_online_reports SET last_seen = '2026-01-09' WHERE app_id = 5 AND voter = (SELECT voter FROM reports WHERE app_id = 5 ORDER BY id DESC LIMIT 1)");
+    // The first player: nothing of theirs is left for this game, the other player and the other game are as they were.
+    const { voter } = db.prepare("SELECT voter FROM reports WHERE app_id = 5 ORDER BY id LIMIT 1").get();
+    assert.equal((await removeReport({ id: db.prepare("SELECT MIN(id) AS id FROM reports WHERE app_id = 5").get().id }, env, "votes", "prod")).status, 200);
+    assert.deepEqual(voters(), ["5 0 0.4.3 lobby 2026-01-02 2026-01-03", "5 0 0.4.4 lobby 2026-01-02 2026-01-03", "5 1 0.4.4 lobby 2026-01-02 2026-01-09", "6 1 0.4.4 lobby 2026-01-02 2026-01-03"]);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM steam_online_reports WHERE app_id = 5 AND voter = ?").get(voter).n, 0);
+    assert.deepEqual(await counts(), [[5, 1, 0, 0], [6, 1, 0, 0]]);
+    // Libraries with the same number are not a report: the line of the other player keeps its hash.
+    db.prepare("INSERT INTO libraries (id, app_id, voter, app, device, size, data, updated) SELECT id, app_id, voter, app, device, size, data, updated FROM reports").run();
+    await removeReport({ id: idOf(), kind: "libraries" }, env, "votes", "prod");
+    assert.equal(voters()[2], "5 1 0.4.4 lobby 2026-01-02 2026-01-09");
+    // The other report too: one line for a build, with the days of both, and still one player at least.
+    await removeReport({ id: idOf() }, env, "votes", "prod");
+    assert.deepEqual([voters().slice(0, 2), await counts()], [["5 0 0.4.3 lobby 2026-01-02 2026-01-03", "5 0 0.4.4 lobby 2026-01-02 2026-01-09"], [[6, 1, 0, 0], [5, 1, 0, 0]]]);
+    // The same player answers: counted once.
+    await vote({ steamOnline: ["lobby"] });
+    assert.deepEqual((await counts()).find(([appId]) => appId === 5), [5, 1, 0, 0]);
+    // Without the table, a report is removed all the same.
+    db.exec("DROP TABLE steam_online_reports");
+    assert.equal((await removeReport({ id: idOf(6) }, env, "votes", "prod")).status, 200);
+  });
+
+  it("too old, its lines lose their player, become one, and never count anyone twice", async () => {
+    await report(LOBBY);
+    await report(LOBBY, { voter: TWO });
+    db.exec("UPDATE steam_online_reports SET first_seen = '2026-01-02', last_seen = '2026-01-03'; UPDATE reports SET updated = '2026-01-03T10:00:00Z'");
+    db.exec("UPDATE steam_online_reports SET first_seen = '2026-01-01' WHERE voter = (SELECT MAX(voter) FROM steam_online_reports)");
+    assert.deepEqual(await counts(), [[5, 2, 0, 0]]);
+    // Any report that arrives takes the old ones away.
+    await report({ "report.json": META() }, { appId: 9 });
+    assert.deepEqual([voters(), await counts(), await builds()], [["5 0 0.4.4 lobby 2026-01-01 2026-01-03"], [[5, 1, 0, 0]], { lobby: ["0.4.4 report"] }]);
+    // The same player again, in an answer and a report: one player, not two.
+    await vote({ steamOnline: ["lobby", "p2p"] });
+    await report(LOBBY);
+    assert.deepEqual([voters().length, await counts()], [2, [[5, 1, 0, 1]]]);
+    // That report removed: its line joins the one that names nobody, with its days.
+    await removeReport({ id: idOf() }, env, "votes", "prod");
+    assert.deepEqual(voters(), [`5 0 0.4.4 lobby 2026-01-01 ${TODAY}`]);
+  });
+
+  it("cleaned by age from the console, its lines lose their player too, and those of the reports that stay do not", async () => {
+    await report(LOBBY);
+    await report(LOBBY, { appId: 6 });
+    db.exec("UPDATE reports SET updated = '2026-01-03T10:00:00Z' WHERE app_id = 5");
+    await purgeReports({ days: 7 }, env, "votes", "prod");
+    assert.equal(voters().filter((line) => line.split(" ")[1] === "1").length, 2);
+    await purgeReports({ days: 7, confirm: true }, env, "votes", "prod");
+    assert.deepEqual(voters().map((line) => line.slice(0, 3)), ["5 0", "6 1"]);
+    // Again: nothing changes. Without the table: nothing fails.
+    const before = voters();
+    await unnameSteamOnline(env, "reports");
+    assert.deepEqual(voters(), before);
+    db.exec("DROP TABLE steam_online_reports");
+    await unnameSteamOnline(env, "reports");
+  });
+
+  it("replaced by one that could not be saved, its lines lose their player as well", async () => {
+    await report(LOBBY);
+    await report(LOBBY, { voter: TWO });
+    // A large report needs the table of the parts: without it, it fails once the earlier one is replaced.
+    db.exec("DROP TABLE report_parts");
+    const large = zip({ "report.json": { text: META() }, "big.txt": { text: "x".repeat(700_000) } });
+    assert.equal((await worker.fetch(new Request(`${ORIGIN}/report?appId=5&app=0.10.0&device=quest&voter=${ONE}`, { method: "POST", body: large }), env)).status, 500);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM reports").get().n, 1);
+    assert.deepEqual(voters(), [`5 0 0.4.4 lobby ${TODAY} ${TODAY}`, `5 1 0.4.4 lobby ${TODAY} ${TODAY}`]);
+    assert.deepEqual(await counts(), [[5, 1, 0, 0]]);
+  });
+
+  it("copied into the test set, where no report follows, its lines come without their player, and those of the test set keep theirs", async () => {
+    await report(LOBBY);
+    await report(LOBBY, { voter: TWO });
+    await report(LOBBY, { appId: 6, path: "/test/report" });
+    const both = () => ["steam_online_reports", "steam_online_reports_test"].map((name) => db.prepare(`SELECT app_id, voter <> '' AS named FROM ${name} ORDER BY app_id`).all().map((row) => Object.values(row).join(" ")));
+    for (let n = 0; n < 2; n++) {
+      await copyToTest({}, env, "votes_test", "test");
+      assert.deepEqual(both(), [["5 1", "5 1"], ["5 0", "6 1"]]);
+    }
+  });
+
+  it("keeps so many lines without a player for a game and a function", async () => {
+    for (let n = 0; n < MAX_UNNAMED_LINES + 5; n++) db.prepare("INSERT INTO steam_online_reports VALUES (5, ?, ?, 'lobby', ?, ?)").run(`v${n}`, `1.${n}`, "2026-01-01", `2026-0${1 + Math.floor(n / 28)}-${String(1 + (n % 28)).padStart(2, "0")}`);
+    db.exec("INSERT INTO steam_online_reports VALUES (5, 'v', '1.0', 'p2p', '2025-01-01', '2025-01-01')");
+    await unnameSteamOnline(env, "reports");
+    assert.deepEqual([kept().length, kept().includes("5 1.4 lobby"), kept().includes("5 1.5 lobby"), kept().includes("5 1.0 p2p")], [MAX_UNNAMED_LINES + 1, false, true, true]);
   });
 });
 

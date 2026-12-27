@@ -5,7 +5,11 @@ import { compareNumbers } from "./engines.ts";
 
 /** The table of what the reports show, by the table of the answers and of the reports of a set. The names come from here and from nowhere else. */
 export const STEAM_ONLINE_TABLES = { votes: "steam_online_reports", votes_test: "steam_online_reports_test", reports: "steam_online_reports", reports_test: "steam_online_reports_test" };
-/** The most builds of a game kept from the reports of one player: past it, the ones not seen for the longest go. */
+/** The player of a line whose report is gone: it no longer says who it came from. */
+const NOBODY = "";
+/** The most lines of a game and a function kept once their reports are gone: past it, the ones not seen for the longest go. */
+export const MAX_UNNAMED_LINES = 60;
+/** The most builds of a game kept from the reports of one player: past it, the ones not seen for the longest go, never the one just received. */
 export const MAX_PLAYER_BUILDS = 20;
 
 /** What a line that is there already becomes: its days widen, nothing else changes. */
@@ -19,8 +23,29 @@ export async function saveReportSteamOnline(env, reports, appId: number, voter: 
   for (const code of STEAM_ONLINE.filter((one) => codes.includes(one))) {
     await env.DB.prepare(`INSERT INTO ${table} (app_id, voter, build, code, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?) ${STEAM_ONLINE_AGAIN}`).bind(appId, voter, build, code, today, today).run();
   }
-  await env.DB.prepare(`DELETE FROM ${table} WHERE app_id = ? AND voter = ? AND build NOT IN (SELECT build FROM ${table} WHERE app_id = ? AND voter = ? GROUP BY build ORDER BY MAX(last_seen) DESC LIMIT ${MAX_PLAYER_BUILDS})`)
-    .bind(appId, voter, appId, voter).run();
+  await env.DB.prepare(`DELETE FROM ${table} WHERE app_id = ? AND voter = ? AND build <> ? AND build NOT IN (SELECT build FROM ${table} WHERE app_id = ? AND voter = ? AND build <> ? GROUP BY build ORDER BY MAX(last_seen) DESC LIMIT ${MAX_PLAYER_BUILDS - 1})`)
+    .bind(appId, voter, build, appId, voter, build).run();
+}
+
+/**
+ * Takes the player off every line whose report is gone, too old or removed by hand: the game, the build, the function and the days stay, those of several players become one line. The hash of a player is never
+ * kept here longer than their report. Never throws: the reports are gone already, and the next one that arrives does it again.
+ */
+export async function unnameSteamOnline(env, reports) {
+  const table = STEAM_ONLINE_TABLES[reports];
+  const gone = `voter <> '${NOBODY}' AND NOT EXISTS (SELECT 1 FROM ${reports} AS kept WHERE kept.app_id = ${table}.app_id AND kept.voter = ${table}.voter)`;
+  try {
+    // Together: a line is not lost between the two.
+    await env.DB.batch([
+      env.DB.prepare(`INSERT INTO ${table} (app_id, voter, build, code, first_seen, last_seen) SELECT app_id, '${NOBODY}', build, code, MIN(first_seen), MAX(last_seen) FROM ${table} WHERE ${gone} GROUP BY app_id, build, code ${STEAM_ONLINE_AGAIN}`),
+      env.DB.prepare(`DELETE FROM ${table} WHERE ${gone}`),
+      env.DB.prepare(`DELETE FROM ${table} WHERE voter = '${NOBODY}' AND (app_id, build, code) IN (SELECT app_id, build, code FROM (SELECT app_id, build, code, ROW_NUMBER() OVER (PARTITION BY app_id, code ORDER BY last_seen DESC, first_seen DESC) AS place
+        FROM ${table} WHERE voter = '${NOBODY}') WHERE place > ${MAX_UNNAMED_LINES})`),
+    ]);
+  } catch (error) {
+    // A database without migration 0051 has nothing of what the reports show.
+    if (!/no such table/i.test(String(error))) console.log(JSON.stringify({ steamOnline: "unname-failed", error: String(error) }));
+  }
 }
 
 /**
@@ -59,10 +84,16 @@ async function readSaid(env, table, appId: number | null, sqlOf: (lines: string)
   return [];
 }
 
-/** For each game (only [appId] when given) with at least one yes: how many different players gave one for each function, in an answer (whatever it was) or in a report. Empty before the migrations. */
+/**
+ * For each game (only [appId] when given) with at least one yes: how many different players are known to have given one for each function, in an answer (whatever it was) or in a report. A line
+ * that no longer names its player may be of one already counted: it makes the count one when nobody else is known, and never adds to it. Empty before the migrations.
+ */
 export async function steamOnlineCounts(env, table, appId: number | null = null) {
-  const counts = STEAM_ONLINE.map((code) => `COUNT(DISTINCT CASE WHEN instr(',' || said || ',', ',${code},') > 0 THEN voter END) AS ${code}`).join(", ");
-  return readSaid(env, table, appId, (lines) => `SELECT app_id AS appId, ${counts} FROM (${lines}) GROUP BY app_id ORDER BY COUNT(DISTINCT voter) DESC, app_id`);
+  const counts = STEAM_ONLINE.map((code) => {
+    const yes = `instr(',' || said || ',', ',${code},') > 0`;
+    return `MAX(COUNT(DISTINCT CASE WHEN ${yes} THEN NULLIF(voter, '${NOBODY}') END), MAX(${yes})) AS ${code}`;
+  }).join(", ");
+  return readSaid(env, table, appId, (lines) => `SELECT app_id AS appId, ${counts} FROM (${lines}) GROUP BY app_id ORDER BY COUNT(DISTINCT NULLIF(voter, '${NOBODY}')) DESC, app_id`);
 }
 
 /** The most builds of a game told for one function: the newest ones. */

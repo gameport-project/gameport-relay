@@ -1,5 +1,6 @@
 // The problem reports: listed, marked as handled, downloaded, removed.
 import { FILE_TABLES, forgetFiles, hasFiles } from "../db/game-files.ts";
+import { unnameSteamOnline } from "../db/steam-online.ts";
 import { deviceName as nameOf } from "../services/device_names.ts";
 import { deviceName, readReport } from "../worker.ts";
 import { CONTACT_TABLES, KINDS, LABEL_TABLES, LIBRARY_TABLES, MAX_REPORTS_LISTED, MAX_REPORTS_PAGE, PART_TABLES, PURGE_DAYS, REPORTS_PAGE, REPORT_TABLES, SELECT, VOTE_OF_REPORTS, json, log, validId, zipTable } from "../console/common.ts";
@@ -111,7 +112,7 @@ export async function handleReport(message, env, _table, environment) {
   return json(200, { ok: true });
 }
 
-/** Removes one report, or the libraries of one player, with the parts of its zip. There is no way back. */
+/** Removes one report, or the libraries of one player, with the parts of its zip. There is no way back. What a report showed of Steam's functions stays, without its player. */
 export async function removeReport(message, env, _table, environment) {
   const kind = message.kind ?? "report";
   const table = KINDS.includes(kind) ? zipTable(environment, kind) : null;
@@ -120,6 +121,7 @@ export async function removeReport(message, env, _table, environment) {
   const [row] = (await env.DB.prepare(`SELECT id, app_id AS appId FROM ${table} WHERE id = ?`).bind(message.id).all()).results;
   if (!row) return json(404, { error: "no such report" });
   await forget(env, table, "id = ?", [message.id]);
+  await unnameSteamOnline(env, REPORT_TABLES[environment]);
   log("report-remove", { env: environment, kind, id: message.id, appId: row.appId });
   return json(200, { ok: true });
 }
@@ -141,7 +143,7 @@ const dayBefore = (days, now = new Date()) => new Date(now.getTime() - days * 86
 
 /**
  * Removes every report and every library sent more than [days] days ago (7, 14 or 30), in one set. Without `confirm` it only counts them, so the console can say how many before it asks.
- * The answers are not touched.
+ * The answers are not touched, and what the reports showed of Steam's functions stays, without its player.
  */
 export async function purgeReports(message, env, _table, environment) {
   if (!PURGE_DAYS.has(message.days)) return json(400, { error: "bad days" });
@@ -159,6 +161,7 @@ export async function purgeReports(message, env, _table, environment) {
   const count = (Object.values(counts) as number[]).reduce((sum, n) => sum + n, 0);
   if (message.confirm !== true) return json(200, { ok: true, count, removed: false });
   for (const table of tables) if (counts[table] > 0) await forget(env, table, "updated < ?", [cutoff]);
+  await unnameSteamOnline(env, REPORT_TABLES[environment]);
   log("report-purge", { env: environment, days: message.days, count });
   return json(200, { ok: true, count, removed: true });
 }

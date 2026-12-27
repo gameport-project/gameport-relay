@@ -17,6 +17,7 @@ const get = (path = "/summary", method = "GET") => new Request(`https://relay.ex
 /** The D1 interface (prepare / bind / run / all) over SQLite, which is what D1 is: the tests run the real SQL of the relay. */
 function d1(db) {
   return {
+    batch: async (statements) => { const done = []; for (const one of statements) done.push(await one.run()); return done; },
     prepare(sql) {
       const statement = db.prepare(sql);
       const all = (args) => ({ results: statement.all(...args).map((row) => ({ ...row })) });
