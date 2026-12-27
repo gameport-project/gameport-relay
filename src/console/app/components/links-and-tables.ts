@@ -1,15 +1,18 @@
 function perfPill(v?: any) {
   var run = v.run || {};
-  if (!v.perfSeconds && !run.fpsMedian && !run.drawnW) return document.createTextNode("");
+  // The image drawn as the mark and the tooltip tell it: a size that is not to be trusted is left out here too.
+  var drawn = sizeOf(run, v.deviceName).drawn;
+  if (!v.perfSeconds && !run.fpsMedian && !drawn) return document.createTextNode("");
   var held = v.perfSeconds ? Math.round(100 * v.perfHeld / v.perfSeconds) : null;
   var target = v.perfTarget || run.fpsTarget || 0;
   var share = lineRatio(v);
   var level = share === null ? "none" : perfLevel(share);
   var shown = run.fpsMedian ? shownFps(run, run.fpsMedian) + " fps" : held !== null ? held + " %" : "";
   var parts = [iconSvg(ICON_GAUGE, 22, "ico-perf-" + level), el("span", { class: "perf-fps", text: shown })];
-  if (run.drawnW) parts.push(el("span", { class: "perf-size", text: run.drawnW + "×" + run.drawnH }));
-  var summary = [shown, run.drawnW ? run.drawnW + " x " + run.drawnH : "", share === null ? "" : share + " % " + (run.fpsMedian && target ? L("of the target", "de la cible") : L("of the time at target", "du temps à la cible"))].filter(Boolean).join(", ");
+  if (drawn) parts.push(el("span", { class: "perf-size", text: drawn.replace("x", "×") }));
+  var summary = [shown, drawn ? drawn.replace("x", " x ") : "", share === null ? "" : share + " % " + (run.fpsMedian && target ? L("of the target", "de la cible") : L("of the time at target", "du temps à la cible"))].filter(Boolean).join(", ");
   var badge = el("span", { class: "perf-badge", tabindex: "0", "data-tip": summary, "aria-label": summary }, parts);
+  badge.again = function () { return perfPill(v); };
   badge.tipRich = function () { return perfTip(v, run, share, held, target, level); };
   return badge;
 }

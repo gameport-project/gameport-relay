@@ -303,7 +303,7 @@ describe("reading the votes", () => {
     const refs = { "Meta Quest 3": { w: 1680, h: 1760 }, "Meta Quest 3S": { w: 1680, h: 1760 } };
     const context = { LANG: "en", el, iconSvg: () => el("svg"), ICON_SIZE: [], ICON_SHARP: [], perfRefs: refs, perfFile: {} };
     vm.createContext(context);
-    vm.runInContext(["L", "sizeOf", "readSize", "screenShare", "pixelsText", "signedPercent", "imageStep", "chosenStep", "strong", "muted", "sharpeningText", "perfImageRow"].map(grab).join("\n"), context);
+    vm.runInContext(["L", "sizeOf", "readSize", "readDrawn", "screenShare", "pixelsText", "signedPercent", "imageStep", "chosenStep", "strong", "muted", "sharpeningText", "perfImageRow"].map(grab).join("\n"), context);
     const row = (run, device) => text(context.perfImageRow(run, { deviceName: device }));
     // The game agrees to what it is given, and the system lowered it: not the player, and not the game.
     assert.match(row({ sizeMode: "default", drawnW: 1512, drawnH: 1584, recommendedW: 1512, recommendedH: 1584 }, "Meta Quest 3S"), /System - 10 %.*Player unchanged.*Game nothing added/);
@@ -338,6 +338,15 @@ describe("reading the votes", () => {
     context.perfFile = JSON.parse(readFileSync(new URL("./device_resolutions.json", import.meta.url), "utf8"));
     assert.match(row(reset, "Meta Quest 2"), /Player chosen: 200 % of the screen 254 % of the advised size Game nothing added.*changed by the player/);
     assert.equal(tone(reset, "Meta Quest 2"), "st-up");
+    // The multiplier of the game is told against what it was given, and the image as a share of the screen; an image that is not that of one eye says nothing of the game.
+    assert.match(row({ ...reset, drawnW: 3480, drawnH: 3648 }, "Meta Quest 2"), /3480 × 3648 shown by the game, 190 % of the screen .*chosen: 200 % of the screen .*Game - 5 % × 0\.95 the size given/);
+    assert.match(row({ sizeMode: "default", drawnW: 1368, drawnH: 1506, recommendedW: 1440, recommendedH: 1584 }, "Meta Quest 2"), /shown by the game, 77 % of the screen .*Player unchanged Game - 5 % × 0\.95 the advised size/);
+    assert.ok(!/% of the screen .*Player/.test(row(reset, "Meta Quest 2")), "drawn as given: the share is told once");
+    const both = row({ ...reset, drawnW: 7328 }, "Meta Quest 2");
+    assert.ok(!/Game|7328/.test(both) && /^Image size shown not known /.test(both), both);
+    // Nothing to compare it with (no size given, no known screen): it may be the image of both eyes, so it is not told.
+    assert.ok(!/3664/.test(row({ sizeMode: "custom", sizePercent: 100, drawnW: 3664, drawnH: 1920, recommendedW: 1440, recommendedH: 1584 }, "XR-1234")));
+    assert.ok(!/3664/.test(row({ sizeMode: "default", drawnW: 3664, drawnH: 1920 }, "XR-1234")));
     assert.equal(tone(square(70, 1512, 1504), "Pico 4"), "st-ok");
     assert.equal(tone(square(100, 2160, 1504, { givenW: undefined }), "Pico 4"), "", "nothing is said of a size that is not known");
     context.perfFile = {};
@@ -416,7 +425,7 @@ describe("reading the votes", () => {
       allGames: () => [], resolveName() {}, gameCover: () => node("cover"), gameLink: (id) => node("a", { text: "game " + id }),
     };
     vm.createContext(context);
-    const names = ["L", "shownFps", "perfMatches", "perfKindName", "sizeOf", "readSize", "screenShare", "pixelsText", "perfMark", "perfMarks", "perfSizeMark", "perfReferences", "median", "lineRatio", "perfLevel", "perfBar", "perfMid", "lowText", "perfWhere", "perfRates", "perfResolution", "perfSetting", "sharpeningText", "perfLine", "perfPill", "perfChangedChip", "perfGames", "perfGameRow", "perfAggregate", "perfGroupRow", "drawPerformance", "strong", "muted", "signedPercent", "perfReferenceCard"];
+    const names = ["L", "shownFps", "perfMatches", "perfKindName", "sizeOf", "readSize", "readDrawn", "screenShare", "pixelsText", "perfMark", "perfMarks", "perfDrawn", "perfSizeMark", "perfReferences", "median", "lineRatio", "perfLevel", "perfBar", "perfMid", "lowText", "perfWhere", "perfRates", "perfResolution", "perfSetting", "sharpeningText", "perfLine", "perfPill", "perfChangedChip", "perfGames", "perfGameRow", "perfAggregate", "perfGroupRow", "drawPerformance", "strong", "muted", "signedPercent", "perfReferenceCard"];
     vm.runInContext(`var perfRefs = {}; var perfFile = {};\n${script.match(/var KIND_ALL = [^;]+;/)[0]}\n${script.match(/var PERF_KIND_FR = [^;]+;/)[0]}\n${names.map(grab).join("\n")}\nfunction perfTip() { return null; }`, context);
     const line = (appId, deviceName, device, target, median, low, updated, mode = "default", extra = {}) => ({ appId, deviceName, device, perfTarget: target, perfSeconds: 600, perfHeld: 500, updated, run: { fpsMedian: median, fpsLow: low, fpsTarget: target, sizeMode: mode, recommendedW: 1680, recommendedH: 1760, ...extra } });
     // A game with space warp hands over half of the frames: 36 of 72 is the full rate, not half of it.
@@ -436,6 +445,11 @@ describe("reading the votes", () => {
     vm.runInContext("drawPerformance()", context);
     const byDevice = summaries(drawn);
     assert.ok(byDevice[0].startsWith("Tous les Quest") && byDevice.some((row) => row.startsWith("Meta Quest 3S")) && byDevice.some((row) => row.startsWith("Tous les Pico")));
+    // The badge tells the image drawn only when the mark and the tooltip do: neither an image of both eyes nor one nothing is compared with, and no gap in its words then.
+    const badge = (run) => { const b = context.perfPill({ deviceName: "Meta Quest 2", perfTarget: 72, perfSeconds: 600, perfHeld: 500, run: { fpsMedian: 72, fpsTarget: 72, recommendedW: 1440, recommendedH: 1584, ...run } }); return [b.kids.map(text).join("|"), b.attrs["aria-label"]]; };
+    assert.deepEqual(badge({ drawnW: 1368, drawnH: 1506 }), ["|72 fps|1368×1506", "72 fps, 1368 x 1506, 100 % de la cible"]);
+    for (const run of [{ drawnW: 7328, drawnH: 3840, givenW: 3664, givenH: 3840 }, { drawnW: 3664, drawnH: 1920, recommendedW: undefined }, {}]) assert.deepEqual(badge(run), ["|72 fps", "72 fps, 100 % de la cible"]);
+    assert.equal(context.perfPill({ deviceName: "XR", run: { drawnW: 3664, drawnH: 1920 } }).attrs.text, "", "nothing left to tell: no badge");
     // The kind is read over its players: 100 % and 83 % make 92 %.
     assert.match(byDevice[0], /92 %/);
     assert.ok(byDevice.some((row) => row.includes("85 % de l'écran")));
@@ -463,6 +477,28 @@ describe("reading the votes", () => {
     // An answer that says "default" for a run given another size is not in the group of the default ones, and is that of the players who chose it.
     const screens = { "Pico 4": { width: 1504, height: 1504, screen: { width: 2160, height: 2160 } } };
     assert.deepEqual(groups([plain, run("Pico 4", "default", undefined, 2160, 1504), run("Pico 4", "custom", 100, 2160, 1504)], screens).map((g) => g.slice(1)), [["Resolution unchanged", 1], ["Resolution at 100 % of the screen (player), larger than the default", 2]]);
+    // What the game drew stands beside the choice when it is another size, never changes the groups, and is never made up.
+    const quest = { "Meta Quest 2": { width: 1440, height: 1584, screen: { width: 1832, height: 1920 } } };
+    const drew = (w, h, given) => ({ ...run("Meta Quest 2", given ? "custom" : "default"), run: { fpsMedian: 72, fpsTarget: 72, sizeMode: given ? "custom" : "default", sizePercent: given ? 200 : undefined, ...(given ? { givenW: 3664, givenH: 3840 } : {}), recommendedW: 1440, recommendedH: 1584, drawnW: w, drawnH: h } });
+    const said = (...lines) => groups(lines, quest).map((g) => g[1]);
+    const chose = "Resolution at 200 % of the screen (player), larger than the default";
+    assert.deepEqual(said(drew(3664, 3840, true)), [chose], "drawn as given: one figure");
+    assert.deepEqual(said(drew(3640, 3816, true)), [chose], "within 3 %");
+    assert.deepEqual(said(drew(3480, 3648, true)), [chose + ", shown by the game at 190 % of the screen"]);
+    assert.deepEqual(said(drew(undefined, undefined, true)), [chose]);
+    assert.deepEqual(said(drew(1368, 1506)), ["Resolution unchanged, shown by the game at 77 % of the screen"]);
+    assert.deepEqual(said(drew(undefined, undefined)), ["Resolution unchanged"]);
+    for (const [w, h] of [[7328, 3840], [512, 512]]) assert.deepEqual(said(drew(w, h, true)), [chose], "two eyes in one image, or a loading picture, are not the image of an eye");
+    assert.deepEqual(groups([drew(3664, 3840, true), drew(3480, 3648, true), drew(undefined, undefined, true)], quest), [["Meta Quest 2", chose + ", shown by the game at 190–200 % of the screen (measured on 2 of 3 runs)", 3]]);
+    assert.deepEqual(groups([drew(1368, 1506)]).map((g) => g[1]), ["Resolution unchanged"], "no share without the screen of the device");
+    // On a screen that is not known, the choice and the size given tell the share drawn; without the choice the label says nothing more, and an image nothing is compared with is not told.
+    const unknown = (w, h, given, percent = 200) => ({ ...drew(w, h, true), deviceName: "XR", run: { ...drew(w, h, true).run, sizePercent: percent, ...(given ? {} : { givenW: undefined, givenH: undefined }) } });
+    assert.deepEqual(groups([unknown(3480, 3648, true)]).map((g) => g[1]), [chose + ", shown by the game at 190 % of the screen"]);
+    assert.deepEqual(groups([unknown(3664, 3840, true)]).map((g) => g[1]), [chose]);
+    assert.ok(!/shown/.test(groups([unknown(3664, 1920, false)])[0][1]));
+    context.LANG = "fr";
+    assert.deepEqual(said(drew(1368, 1506)), ["Résolution inchangée, affichée par le jeu à 77 % de l'écran"]);
+    context.LANG = "en";
     // One name, two advised sizes: the same size given is the same setting, another one is not, and neither are two sizes each advised to its own device when the name has no reference.
     assert.deepEqual(groups([run("XR", "custom", 100, 2160, 1504), run("XR", "custom", 100, 2160, 1920)]).map((g) => g[2]), [2]);
     assert.deepEqual(groups([run("XR", "custom", 100, 2160, 1504), run("XR", "custom", 100, 2560, 1920)]).map((g) => g[2]), [1, 1]);
@@ -1188,7 +1224,7 @@ describe("the measured runs of the console", () => {
     };
     const context = { LANG: "en", perfFile: {} };
     vm.createContext(context);
-    vm.runInContext(["perfReferences", "sizeOf", "readSize", "screenShare"].map(grab).join("\n") + "\nvar perfRefs = {};", context);
+    vm.runInContext(["perfReferences", "sizeOf", "readSize", "readDrawn", "screenShare"].map(grab).join("\n") + "\nvar perfRefs = {};", context);
     const line = (deviceName, mode, w, h, recW, recH) => ({ deviceName, run: { sizeMode: mode, drawnW: w, drawnH: h, recommendedW: recW, recommendedH: recH } });
     const lines = [line("Quest 3", "default", 1680, 1760, 1680, 1760), line("Quest 3", "default", 1680, 1760, 1680, 1760), line("Quest 3", "default", 1200, 1300, 1680, 1760), line("Quest 3S", "default", 1680, 1760, 1680, 1760)];
     context.perfRefs = context.perfReferences(lines, {});

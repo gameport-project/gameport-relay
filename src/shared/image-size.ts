@@ -20,6 +20,8 @@ export function screenShare(run?: any, screen?: any) {
  * [given] is the size given ("3664x3840"), empty when it is not known. [pixels] is the size that tells two groups apart, so that two devices of one name are not read as the same setting with
  * different images. [way] is 1 for an image larger than the default one, -1 smaller, 0 the same, null when it cannot be told. [ref] is the reference used, if any: the size the
  * device recommends with nothing touching it. [screen] is the screen of the device for one eye, when it is known.
+ *
+ * What the game drew is read apart (see [readDrawn]), and never changes the rest: [drawn] ("1368x1506"), [drawnShare], [times] and [asGiven].
  */
 export function readSize(run?: any, ref?: any, screen?: any) {
   var declared = run.sizeMode || "unknown";
@@ -42,5 +44,31 @@ export function readSize(run?: any, ref?: any, screen?: any) {
     if (declared === "custom") size.mode = "default";
     else if (declared === "optimizer") { size.optimizerActive = !!(ref && pixels); size.mode = size.optimizerActive ? "default" : "unverified"; }
   }
-  return size;
+  // A choice with no size given known has nothing the image drawn can be compared with.
+  var base = given ? { w: run.givenW, h: run.givenH } : size.mode !== "custom" && pixels ? { w: run.recommendedW, h: run.recommendedH } : null;
+  var read: any = Object.assign(size, readDrawn(run, base, screen));
+  // The screen is not known, but the size given is, and the share of the screen it was chosen as: the image drawn is that share times what the game did to it.
+  if (!read.drawnShare && read.drawn && given && read.chosen) read.drawnShare = Math.round(read.chosen * read.times);
+  return read;
+}
+
+/**
+ * The image a game drew, as the layer of GamePort measured it: the part of the texture that one eye shows (so neither a texture that holds both eyes nor a texture array doubles it), on the
+ * first frame it checked. An image drawn later at another size, or a foveation inside the image, is not in that figure.
+ *
+ * [drawn] is that size in pixels, [drawnShare] what it is of the screen of the device in percent (the mean of its two sides: an image and a screen seldom have the same shape), 0 when the screen is
+ * not known (a choice then tells it, see [readSize]), [times] by how much the game multiplied the size it was given, or advised when it was given none ([base]), and [asGiven] whether it is that very size, within 3 % in pixels. A size
+ * that is not measured, or that does not look like the image of one eye (another shape, or far smaller than what was asked: a loading picture), gives nothing, and neither does one that
+ * nothing can be compared with.
+ */
+export function readDrawn(run?: any, base?: any, screen?: any) {
+  var none = { drawn: "", drawnShare: 0, times: 0, asGiven: false };
+  if (!run.drawnW || !run.drawnH) return none;
+  var against = base || (screen ? { w: screen.width, h: screen.height } : null);
+  if (!against) return none;
+  var shape = run.drawnW / run.drawnH / (against.w / against.h);
+  if (shape > 1.5 || shape < 1 / 1.5 || run.drawnW * run.drawnH < 0.1 * against.w * against.h) return none;
+  var sides = function (w?: any, h?: any) { return Math.sqrt((run.drawnW / w) * (run.drawnH / h)); };
+  var times = base ? sides(base.w, base.h) : 0;
+  return { drawn: run.drawnW + "x" + run.drawnH, drawnShare: screen ? Math.round(100 * sides(screen.width, screen.height)) : 0, times: times, asGiven: times * times >= 0.97 && times * times <= 1.03 };
 }
