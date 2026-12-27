@@ -69,11 +69,12 @@ function goneLong(g?: any) {
 function drawDetail() {
   var g = state.current;
   var panel = document.getElementById("detail");
+  factClose();
   panel.textContent = "";
   var hero = el("div", { class: "hero" }, [el("div", {}, [
     el("h2", { text: g.name }),
-    // Beside what the game is: the engine it is made with, a fact and not a link.
-    el("div", { class: "hero-facts" }, [el("div", { class: "meta", text: (g.extra ? L("Not in the catalog", "Pas dans le catalogue") + (g.type ? " · " + g.type : "") : (g.vr ? "VR" : "Flat")) + " · App " + g.appid + (g.installable || g.extra ? "" : g.delisted ? goneLong(g) : L(" · not published yet", " · pas encore publié")) + (g.why ? L(" · name unknown: ", " · nom inconnu : ") + g.why : "") }), engineChip(state.engines)]),
+    // Beside what the game is: the engine it is made with and Steam's online functions it uses, facts and not links.
+    el("div", { class: "hero-facts" }, [el("div", { class: "meta", text: (g.extra ? L("Not in the catalog", "Pas dans le catalogue") + (g.type ? " · " + g.type : "") : (g.vr ? "VR" : "Flat")) + " · App " + g.appid + (g.installable || g.extra ? "" : g.delisted ? goneLong(g) : L(" · not published yet", " · pas encore publié")) + (g.why ? L(" · name unknown: ", " · nom inconnu : ") + g.why : "") }), el("div", { class: "fact-chips" }, [engineChip(state.engines), steamOnlineChip((state.steamOnline || []).filter(function (r?: any) { return r.appId === g.appid; })[0])])]),
   ])]);
   // On the image: the button of the list "My games", and the history of the price (in euros, for the developer).
   hero.appendChild(mineButton(g.appid));
@@ -89,7 +90,6 @@ function drawDetail() {
   // Set through the style object: a style attribute would be refused by the page's policy.
   if (g.banner || g.header) hero.style.backgroundImage = "url('" + (g.banner || g.header) + "')";
   panel.appendChild(hero);
-  panel.appendChild(steamOnlineLine(g.appid));
 
   // The table by model and the list of answers under it: a click in the table narrows the list to a brand, a model, or one answer of either.
   var modelsBox = el("div");

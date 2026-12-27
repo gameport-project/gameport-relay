@@ -5,7 +5,7 @@ import { player } from "./players.ts";
 // What the copy of the production data into the test set takes: the tables whose lines are told apart by a key of their own (a line of the test set with the same key is kept)
 // and the ones that only grow (the lines of a player for a game come together, and only when the test set has none of that player for that game: what the test set holds is never
 // passed over by a copied line, and a second copy adds only the new players and games). Never the reports nor the libraries the players sent.
-const COPY_KEYED = ["incompatible_reasons", "incompatible", "game_notices", "game_defaults", "workarounds", "game_workarounds", "player_labels", "player_contacts", "controller_feedback", "vote_features", "vote_context", "game_engines"];
+const COPY_KEYED = ["incompatible_reasons", "incompatible", "game_notices", "game_defaults", "workarounds", "game_workarounds", "player_labels", "player_contacts", "controller_feedback", "vote_features", "vote_context", "game_engines", "steam_online_reports"];
 const COPY_LINES = ["vote_history", "controller_feedback_history", "run_figures", "vote_launch"];
 
 /** Adds to the test set everything the production holds about the games and the players. Nothing of the test set is removed or changed, and doing it again adds only what is new. */

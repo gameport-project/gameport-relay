@@ -20,6 +20,7 @@ document.getElementById("device").addEventListener("change", function () {
   drawGames();
   if (state.view === "game" && state.current) drawDetail();
 });
+document.getElementById("steam-only").addEventListener("click", function () { state.steamOnly = !state.steamOnly; drawGames(); });
 document.getElementById("engine").addEventListener("change", function () { state.engine = this.value; drawGames(); });
 document.getElementById("games-toggle").addEventListener("click", function () {
   var open = !document.body.classList.contains("games-open");

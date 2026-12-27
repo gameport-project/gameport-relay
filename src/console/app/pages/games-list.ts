@@ -81,7 +81,7 @@ function majority(c?: any) {
 /** The address says the set and what is open (/console/prod/1125240, /console/test/reports): a refresh, a copied link or a bookmark comes back to the same place. */
 /** The filters of the list, kept in this browser: a refresh finds them as they were left. */
 var FILTER_KEY = "gp-console-filters";
-var FILTER_FIELDS = ["device", "engine", "kind", "deal", "avail", "statuses", "onlyVoted", "noVotes", "onlyDemos", "hideDemos", "hideAdult", "onlyAdult", "mine", "notMine"];
+var FILTER_FIELDS = ["device", "engine", "steamOnly", "kind", "deal", "avail", "statuses", "onlyVoted", "noVotes", "onlyDemos", "hideDemos", "hideAdult", "onlyAdult", "mine", "notMine"];
 function saveFilters() {
   var kept: any = {};
   FILTER_FIELDS.forEach(function (k?: any) { kept[k] = state[k]; });
@@ -210,6 +210,7 @@ function drawGames() {
   var shown = allGames().filter(function (g?: any) {
     if ((state.onlyVoted || state.device !== "all") && !deviceCounts(state.counts[g.appid])) return false;
     if (engineFilterOn() && !engineMatches(state.gameEngines[g.appid], state.engine)) return false;
+    if (steamFilterOn() && !state.steamGames[g.appid]) return false;
     if (state.mine && !mineSet[g.appid]) return false;
     if (state.notMine && mineSet[g.appid]) return false;
     if (state.onlyDemos && g.type !== "demo") return false;
@@ -240,7 +241,7 @@ function drawGames() {
     var thumb = g.cover ? el("img", { src: g.cover, alt: "", loading: "lazy" }) : el("span");
     box.appendChild(el("button", { type: "button", class: "game", "aria-pressed": String(state.current && state.current.appid === g.appid), onclick: function () { state.current = g; state.view = "game"; drawGames(); loadVotes(); setGamesOpen(false); window.scrollTo(0, 0); } }, [
       el("span", { class: "cover" }, [thumb, !state.mine && mineSet[g.appid] ? el("span", { class: "owned", title: L("In my games", "Dans mes jeux") }, [iconSvg(ICON_HANDLED, 11, "")]) : null]),
-      el("span", { class: "t" }, [el("b", { text: g.name }), el("small", {}, [document.createTextNode(g.extra ? (g.type || "not in the catalog") : (g.vr ? "VR" : "Flat") + (g.installable ? "" : g.delisted ? goneShort(g) : L(" · soon", " · bientôt"))), saleTag(g.appid, g.type)])]),
+      el("span", { class: "t" }, [el("b", { text: g.name }), el("small", {}, [document.createTextNode(g.extra ? (g.type || "not in the catalog") : (g.vr ? "VR" : "Flat") + (g.installable ? "" : g.delisted ? goneShort(g) : L(" · soon", " · bientôt"))), saleTag(g.appid, g.type), steamOnlineMark(g.appid)])]),
       state.incompat[g.appid] ? el("span", { class: "n n-fails", text: "✕", title: "Incompatible" }) : null,
       state.waiting[g.appid] ? el("span", { class: "wait", title: state.waiting[g.appid] + L(" report(s) to handle", " rapport(s) à traiter") }) : null,
       n ? el("span", { class: "n n-" + majority(n), text: String(n.total) }) : null,
@@ -286,6 +287,7 @@ function drawActiveFilters() {
   var active: any[] = [];
   if (state.device !== "all") active.push([state.device.charAt(0).toUpperCase() + state.device.slice(1), function () { state.device = "all"; }]);
   if (engineFilterOn()) active.push([engineText(state.engine), function () { state.engine = "all"; }]);
+  if (steamFilterOn()) active.push([L("Uses Steam online", "Utilise Steam en ligne"), function () { state.steamOnly = false; }]);
   if (state.notMine) active.push([L("Not mine", "Pas à moi"), function () { state.notMine = false; }]);
   if (state.avail !== "all") active.push([state.avail === "now" ? L("Available", "Disponibles") : state.avail === "soon" ? L("Soon", "À venir") : L("Removed", "Retirés"), function () { state.avail = "all"; }]);
   if (state.deal !== "all") active.push([state.deal === "best" ? L("Best deal", "Super promo") : state.deal === "free" ? L("Free", "Gratuit") : L("Sale", "Promo"), function () { state.deal = "all"; }]);
@@ -311,6 +313,7 @@ function drawActiveFilters() {
   document.getElementById("filters").classList.toggle("on", active.length > 0);
   document.getElementById("device").value = state.device;
   document.getElementById("engine").value = state.engine;
+  document.getElementById("steam-only").setAttribute("aria-pressed", String(!!state.steamOnly));
   var votes = document.getElementById("only");
   votes.setAttribute("aria-pressed", String(state.onlyVoted || state.noVotes));
   votes.classList.toggle("mine-not", !!state.noVotes);

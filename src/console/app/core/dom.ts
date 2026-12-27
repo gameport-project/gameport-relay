@@ -69,7 +69,7 @@ function setEnv(env?: any) {
   loadIncompatible();
   loadDefaults();
   loadNotices();
-  loadEngines();
+  state.enginesRead = loadEngines();
   loadCounts().then(function () {
     drawGames();
     if (state.view === "reports") showLatestReports();

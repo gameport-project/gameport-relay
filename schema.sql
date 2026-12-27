@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS vote_history (
 );
 CREATE INDEX IF NOT EXISTS vote_history_player ON vote_history (app_id, voter, id);
 CREATE INDEX IF NOT EXISTS vote_history_steam_online ON vote_history (app_id) WHERE steam_online IS NOT NULL;
+CREATE INDEX IF NOT EXISTS vote_history_engine ON vote_history (app_id) WHERE engine IS NOT NULL;
 CREATE VIEW IF NOT EXISTS votes AS SELECT app_id, voter, verdict, app, game, device, offline, updated, fixed, fixed_in, voted_at, issues, model, codename, report_state, perf_seconds, perf_held, perf_target FROM vote_history WHERE id IN (SELECT MAX(id) FROM vote_history GROUP BY app_id, voter);
 
 -- The same for the test builds of the app (the /test routes): what they send never reaches the real totals.
@@ -55,6 +56,7 @@ CREATE TABLE IF NOT EXISTS vote_history_test (
 );
 CREATE INDEX IF NOT EXISTS vote_history_test_player ON vote_history_test (app_id, voter, id);
 CREATE INDEX IF NOT EXISTS vote_history_test_steam_online ON vote_history_test (app_id) WHERE steam_online IS NOT NULL;
+CREATE INDEX IF NOT EXISTS vote_history_test_engine ON vote_history_test (app_id) WHERE engine IS NOT NULL;
 CREATE VIEW IF NOT EXISTS votes_test AS SELECT app_id, voter, verdict, app, game, device, offline, updated, fixed, fixed_in, voted_at, issues, model, codename, report_state, perf_seconds, perf_held, perf_target FROM vote_history_test WHERE id IN (SELECT MAX(id) FROM vote_history_test GROUP BY app_id, voter);
 
 -- The technical report a player's app sends after "it did not work" (a zip of facts and logs, redacted by the app). One per player and per game: a
@@ -629,4 +631,25 @@ CREATE TABLE IF NOT EXISTS game_engines_test (
   first_seen TEXT    NOT NULL,
   last_seen  TEXT    NOT NULL,
   PRIMARY KEY (app_id, build, engine, version)
+) WITHOUT ROWID;
+
+-- Which of Steam's own online functions the reports show (see migration 0051), one line for a player, a game, a build of the game and a function: only what was seen, read by the console only.
+-- `voter` is the same short salted hash as in the answers, so a player who answered and sent a report counts once; `build` is empty when it is not known; the days are UTC.
+CREATE TABLE IF NOT EXISTS steam_online_reports (
+  app_id     INTEGER NOT NULL,
+  voter      TEXT    NOT NULL,
+  build      TEXT    NOT NULL,
+  code       TEXT    NOT NULL,
+  first_seen TEXT    NOT NULL,
+  last_seen  TEXT    NOT NULL,
+  PRIMARY KEY (app_id, voter, build, code)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS steam_online_reports_test (
+  app_id     INTEGER NOT NULL,
+  voter      TEXT    NOT NULL,
+  build      TEXT    NOT NULL,
+  code       TEXT    NOT NULL,
+  first_seen TEXT    NOT NULL,
+  last_seen  TEXT    NOT NULL,
+  PRIMARY KEY (app_id, voter, build, code)
 ) WITHOUT ROWID;

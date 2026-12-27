@@ -38,24 +38,32 @@ function engineChoices(games?: any) {
 /** Whether the list is narrowed to an engine: a choice waits, and hides nothing, as long as the engines of the set are not known. */
 function engineFilterOn() { return state.engine !== "all" && !!state.gameEngines; }
 
-/** Reads the engines of the games of the set, and fills the filter. The choice is kept whatever comes back: it counts again as soon as the engines are known. */
+/** Reads what the list shows of the games of the set, their engine and Steam's online functions, and fills the filters. A choice is kept whatever comes back: it counts again as soon as they are known. */
 function loadEngines() {
   var env = state.env;
   state.gameEngines = null;
+  state.steamGames = null;
   document.getElementById("engine").hidden = true;
+  document.getElementById("steam-only").hidden = true;
   return call("/console/api/engines?env=" + env).catch(function () { return { games: {} }; }).then(function (data?: any) {
     if (env !== state.env) return;
+    if ((data.steamOnline || []).length) {
+      state.steamGames = {};
+      data.steamOnline.forEach(function (row?: any) { state.steamGames[row.appId] = row; });
+      document.getElementById("steam-only").hidden = false;
+    }
     var games = data.games || {};
     var choices = engineChoices(games);
-    if (!choices.length) { drawGames(); return; }
-    state.gameEngines = games;
-    // A choice no game of this set has: it stays in the list, so it can be seen and changed.
-    if (state.engine !== "all" && choices.indexOf(state.engine) < 0) choices.push(state.engine);
-    var select = document.getElementById("engine");
-    select.textContent = "";
-    select.appendChild(el("option", { value: "all", text: "All engines" }));
-    choices.forEach(function (choice?: any) { select.appendChild(el("option", { value: choice, text: (choice.indexOf(" ") < 0 ? "" : "\u00a0\u00a0") + engineText(choice) })); });
-    select.hidden = false;
+    if (choices.length) {
+      state.gameEngines = games;
+      // A choice no game of this set has: it stays in the list, so it can be seen and changed.
+      if (state.engine !== "all" && choices.indexOf(state.engine) < 0) choices.push(state.engine);
+      var select = document.getElementById("engine");
+      select.textContent = "";
+      select.appendChild(el("option", { value: "all", text: "All engines" }));
+      choices.forEach(function (choice?: any) { select.appendChild(el("option", { value: choice, text: (choice.indexOf(" ") < 0 ? "" : "\u00a0\u00a0") + engineText(choice) })); });
+      select.hidden = false;
+    }
     drawGames();
   });
 }
@@ -65,111 +73,84 @@ var ICON_ENGINE = ["M12 3l8 4.5v9L12 21l-8-4.5v-9z", "M4 7.5l8 4.5 8-4.5", "M12 
 /** An engine and its version as they are shown: "Unreal 5.8.4", or "Unreal" when the version is not known. */
 function engineFull(line?: any) { return engineText(line.name + (line.version ? " " + line.version : "")); }
 
-/** Whether a line (the newest first) came with another engine or version than the build before it. Only between confirmed lines that name their build: nothing is said of the others. */
-function engineChanged(lines?: any, i?: any) {
-  if (!lines[i].build || !lines[i].confirmed) return false;
-  var before = lines.slice(i + 1).filter(function (line?: any) { return line.build && line.confirmed; })[0];
-  return !!before && engineFull(lines[i]) !== engineFull(before);
+/**
+ * The history of the engine of a game as the points of a timeline, the newest first: {lines, confirmed, known}, one for each run of versions of the game with the same engine and version.
+ * [lines] come the newest version first, those that name none last. What is not confirmed never cuts a run in two: it joins the one that says the same beside it, or has a point of its own.
+ * A line that names no version of the game goes with the same engine, the nearest in time, else where its days put it: it changes nothing of what is said of the others.
+ */
+function engineRuns(lines?: any) {
+  var runs: any[] = [];
+  var named = lines.filter(function (line?: any) { return line.build; });
+  var alike = function (a?: any, b?: any) { return !!a && !!b && engineFull(a) === engineFull(b); };
+  var start = function (line?: any, at?: any) { var run = { lines: [line], confirmed: line.confirmed, known: !!line.build }; runs.splice(at, 0, run); return run; };
+  var open: any = null; // The run of confirmed lines being filled.
+  named.forEach(function (line?: any, i?: any) {
+    if (line.confirmed) {
+      if (open && alike(open.lines[0], line)) open.lines.push(line); else open = start(line, runs.length);
+      return;
+    }
+    var next = named.slice(i + 1).filter(function (one?: any) { return one.confirmed; })[0];
+    if (open && alike(open.lines[0], line)) { open.lines.push(line); return; }
+    if (alike(next, line)) { open = start(line, runs.length); open.confirmed = true; return; }
+    // Inside a run that goes on after it: just above that run.
+    var at = open && alike(open.lines[0], next) ? runs.indexOf(open) : runs.length;
+    var above = runs[at - 1];
+    if (above && !above.confirmed && alike(above.lines[0], line)) above.lines.push(line); else start(line, at);
+  });
+  lines.filter(function (line?: any) { return !line.build; }).forEach(function (line?: any) {
+    var away = function (run?: any) { var span = factSpan(run.lines); return Math.max(0, Date.parse(span.firstSeen) - Date.parse(line.lastSeen), Date.parse(line.firstSeen) - Date.parse(span.lastSeen)); };
+    var same = runs.filter(function (run?: any) { return alike(run.lines[0], line) && (run.confirmed || !line.confirmed); }).sort(function (a?: any, b?: any) { return away(a) - away(b); })[0];
+    if (same) { same.lines.push(line); return; }
+    var older = runs.filter(function (run?: any) { return factSpan(run.lines).lastSeen < line.lastSeen; })[0];
+    start(line, older ? runs.indexOf(older) : runs.length);
+  });
+  return runs;
 }
 
-/** The history of the engine of a game: one line for each version of the game, the newest first, with the days it was seen and where it is known from. */
+/**
+ * What is said of a point, from the confirmed ones that name a version of the game, the newest first: "back" when its engine and version were there before another one, "changed" for the
+ * latest change, and for an earlier one only when it is another engine or major version. Every point is a change: saying it of all would say nothing. Empty for the others.
+ */
+function engineMark(runs?: any, run?: any) {
+  var sure = runs.filter(function (one?: any) { return one.confirmed && one.known; });
+  var at = sure.indexOf(run);
+  if (at < 0 || at === sure.length - 1) return "";
+  var now = run.lines[0];
+  var before = sure[at + 1].lines[0];
+  if (sure.slice(at + 2).some(function (one?: any) { return engineFull(one.lines[0]) === engineFull(now); })) return "back";
+  return at === 0 || before.name !== now.name || engineMajor(before.version) !== engineMajor(now.version) ? "changed" : "";
+}
+
+/** The timeline of the engine of a game: a point for each engine and version, with the versions of the game it was seen in and its days. */
 function engineHistory(lines?: any) {
-  var from = { vote: L("answers", "réponses"), report: L("reports", "rapports"), "vote,report": L("answers and reports", "réponses et rapports") };
-  return el("div", { class: "eng-list", tabindex: "-1" }, lines.map(function (line?: any, i?: any) {
-    var days = line.firstSeen === line.lastSeen ? formatDay(line.lastSeen) : formatDay(line.firstSeen) + " → " + formatDay(line.lastSeen);
-    return el("div", { class: "eng-row" + (line.current ? " is-now" : "") + (line.confirmed ? "" : " is-unsure") }, [
-      el("b", { class: "eng-build" + (line.build ? "" : " is-unknown"), text: line.build || L("Not known", "Inconnue") }),
-      el("div", { class: "eng-what" }, [
+  var runs = engineRuns(lines);
+  return runs.map(function (run?: any) {
+    var now = run.lines.some(function (line?: any) { return line.current; });
+    var mark = engineMark(runs, run);
+    // The days of a confirmed point are those of what confirms it.
+    var sure = run.lines.filter(function (line?: any) { return line.confirmed || !run.confirmed; });
+    var versions = factVersions(run.lines.map(function (line?: any) { return Object.assign({ unsure: !line.confirmed }, line); }), factDays(factSpan(sure)));
+    return el("div", { class: "eng-point" + (now ? " is-now" : "") + (run.confirmed ? "" : " is-unsure") }, [
+      el("div", { class: "eng-top" }, [
         el("div", { class: "eng-name" }, [
-          el("span", { text: engineFull(line) }),
-          engineChanged(lines, i) ? el("span", { class: "eng-tag changed", text: L("Changed", "Changé") }) : null,
-          line.confirmed ? null : el("span", { class: "eng-tag", text: L("Not confirmed", "Non confirmé") }),
+          el("span", { text: engineFull(run.lines[0]) }),
+          mark ? el("span", { class: "eng-tag " + mark, text: mark === "back" ? L("Back", "De retour") : L("Changed", "Changé") }) : null,
+          run.confirmed ? null : el("span", { class: "eng-tag", text: L("Not confirmed", "Non confirmé") }),
         ]),
-        el("small", {}, [el("span", { text: days }), el("span", { class: "eng-dot", text: " · " }), el("span", { text: line.confirmed ? from[line.source] : L("one answer only", "une seule réponse") })]),
+        versions.when,
       ]),
+      versions.chips,
     ]);
-  }));
-}
-
-// The panel of the engine that is open: {chip, panel, list, pinned}. It is a child of the body, so the image cannot cut it. [pinned]: opened by a click, a tap or the keyboard, it stays until
-// it is closed; opened by the pointer passing over, it goes with it.
-var enginePanel = null;
-var engineLeave = 0;
-
-function engineClose(backToChip?: any) {
-  clearTimeout(engineLeave);
-  if (!enginePanel) return;
-  var open = enginePanel;
-  enginePanel = null;
-  open.panel.remove();
-  open.chip.setAttribute("aria-expanded", "false");
-  if (backToChip) open.chip.focus();
-}
-
-/** Puts the panel under its chip, or above when there is more room there, inside the window whatever its width: what does not fit scrolls in the panel. */
-function enginePlace() {
-  if (!enginePanel) return;
-  if (!enginePanel.chip.isConnected) { engineClose(); return; }
-  var panel = enginePanel.panel;
-  var anchor = enginePanel.chip.getBoundingClientRect();
-  panel.style.maxHeight = "";
-  var box = panel.getBoundingClientRect();
-  var under = window.innerHeight - anchor.bottom - 16;
-  var over = anchor.top - 16;
-  var below = box.height <= under || under >= over;
-  var height = Math.min(box.height, Math.max(120, below ? under : over));
-  panel.style.maxHeight = height + "px";
-  panel.style.left = Math.max(8, Math.min(anchor.left, window.innerWidth - box.width - 8)) + "px";
-  panel.style.top = (below ? anchor.bottom + 8 : anchor.top - 8 - height) + "px";
-}
-
-function engineOpen(chip?: any, lines?: any, pinned?: any) {
-  engineClose();
-  var list = engineHistory(lines);
-  var panel = el("div", { class: "eng-panel", role: "dialog", "aria-label": L("Engine by game version", "Moteur par version du jeu") }, [
-    el("div", { class: "eng-head" }, [el("span", { text: L("Game version", "Version du jeu") }), el("span", { text: L("Engine", "Moteur") })]),
-    list,
-  ]);
-  panel.addEventListener("mouseenter", function () { clearTimeout(engineLeave); });
-  panel.addEventListener("mouseleave", engineLeft);
-  document.body.appendChild(panel);
-  enginePanel = { chip: chip, panel: panel, list: list, pinned: pinned };
-  chip.setAttribute("aria-expanded", "true");
-  enginePlace();
-}
-
-/** The pointer went away: a moment to go from the chip to the panel, then a panel that was not asked for with a click closes. */
-function engineLeft() {
-  clearTimeout(engineLeave);
-  engineLeave = setTimeout(function () { if (enginePanel && !enginePanel.pinned) engineClose(); }, 180);
+  });
 }
 
 /** The engine and version of the open game (the newest that is confirmed), on its image, with the history in a panel. Nothing when the engine is not known. */
 function engineChip(lines?: any) {
-  engineClose();
   if (!lines || !lines.length) return null;
   var now = engineFull(lines.filter(function (line?: any) { return line.current; })[0] || lines[0]);
-  var chip = el("button", { type: "button", class: "engine-chip", id: "game-engine", "aria-haspopup": "dialog", "aria-expanded": "false", "aria-label": L("Engine: ", "Moteur : ") + now + L(", history", ", historique") }, [iconSvg(ICON_ENGINE, 14, ""), el("span", { text: now })]);
-  chip.addEventListener("pointerenter", function (event?: any) {
-    if (event.pointerType !== "mouse") return;
-    clearTimeout(engineLeave);
-    if (!enginePanel) engineOpen(chip, lines, false);
+  return factChip({
+    id: "game-engine", icon: iconSvg(ICON_ENGINE, 14, ""), text: now, label: L("Engine: ", "Moteur : ") + now + L(", history", ", historique"),
+    title: L("Engine by game version", "Moteur par version du jeu"), rows: function () { return engineHistory(lines); },
   });
-  chip.addEventListener("pointerleave", function (event?: any) { if (event.pointerType === "mouse") engineLeft(); });
-  chip.addEventListener("click", function (event?: any) {
-    if (enginePanel && enginePanel.pinned) { engineClose(); return; }
-    if (enginePanel) enginePanel.pinned = true; else engineOpen(chip, lines, true);
-    // From the keyboard, the focus goes into the list: the arrows scroll it, and Escape or Tab comes back to the chip.
-    if (event.detail === 0) enginePanel.list.focus();
-  });
-  return chip;
 }
-document.addEventListener("pointerdown", function (event?: any) { if (enginePanel && !enginePanel.panel.contains(event.target) && !enginePanel.chip.contains(event.target)) engineClose(); });
-document.addEventListener("keydown", function (event?: any) {
-  if (!enginePanel) return;
-  var inside = enginePanel.panel.contains(document.activeElement);
-  if (event.key === "Escape") engineClose(inside);
-  else if (event.key === "Tab" && inside) { event.preventDefault(); engineClose(true); }
-});
-window.addEventListener("resize", enginePlace);
-window.addEventListener("scroll", function (event?: any) { if (enginePanel && !enginePanel.panel.contains(event.target)) enginePlace(); }, true);
+// End of the engines

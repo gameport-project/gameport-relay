@@ -42,7 +42,7 @@ export async function saveVoteEngine(env, table, voter, checked) {
 }
 
 /** Which of two builds is the later one, by the numbers in their names; 0 when the numbers do not tell. */
-function compareNumbers(a: string, b: string) {
+export function compareNumbers(a: string, b: string) {
   const [x, y] = [a, b].map((text) => (text.match(/\d+/g) ?? []).map(Number));
   for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? -1) !== (y[i] ?? -1)) return (x[i] ?? -1) - (y[i] ?? -1);
   return 0;

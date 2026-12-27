@@ -77,7 +77,7 @@ describe("the engine an answer names", () => {
   });
 
   it("never costs the vote nor the report on a database without the tables", async () => {
-    db.exec("DROP TABLE game_engines; DROP TABLE game_engines_test; ALTER TABLE vote_history DROP COLUMN engine");
+    db.exec("DROP TABLE game_engines; DROP TABLE game_engines_test; DROP INDEX vote_history_engine; ALTER TABLE vote_history DROP COLUMN engine");
     assert.equal((await vote({ name: "unreal", version: "5.8.4" })).status, 204);
     assert.equal((await report({ "report.json": META(), "apk-contents.txt": APK("libUnreal.so") })).status, 204);
     assert.equal(db.prepare("SELECT (SELECT COUNT(*) FROM votes) + (SELECT COUNT(*) FROM reports) AS n").get().n, 2);
@@ -179,8 +179,8 @@ describe("the engines the console reads", () => {
     assert.deepEqual((await enginesOf(env, "votes")).map((row) => `${row.appId} ${row.build} ${row.version}`), ["5 1.10 5.8.4", "5 1.9 5.1.1", "5  5.0.0", "6 2 "]);
     assert.equal((await enginesOf(env, "votes", 6)).length, 1);
     const listed = async (environment) => (await listEngines(new URL(`${ORIGIN}/?env=${environment}`), env));
-    assert.deepEqual(await (await listed("prod")).json(), { games: { 5: { name: "unreal", version: "5.8.4" }, 6: { name: "unity", version: "" } } });
-    assert.deepEqual(await (await listed("test")).json(), { games: {} });
+    assert.deepEqual(await (await listed("prod")).json(), { games: { 5: { name: "unreal", version: "5.8.4" }, 6: { name: "unity", version: "" } }, steamOnline: [] });
+    assert.deepEqual(await (await listed("test")).json(), { games: {}, steamOnline: [] });
     assert.equal((await listed("other")).status, 400);
   });
 
@@ -275,7 +275,7 @@ describe("the migration", () => {
     const migration = readFileSync(new URL("./migrations/0050_game_engines.sql", import.meta.url), "utf8");
     const made = new DatabaseSync(":memory:");
     made.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
-    made.exec("DROP TABLE game_engines; DROP TABLE game_engines_test; ALTER TABLE vote_history DROP COLUMN engine; ALTER TABLE vote_history_test DROP COLUMN engine");
+    made.exec("DROP TABLE game_engines; DROP TABLE game_engines_test; DROP INDEX vote_history_engine; DROP INDEX vote_history_test_engine; ALTER TABLE vote_history DROP COLUMN engine; ALTER TABLE vote_history_test DROP COLUMN engine");
     made.exec("INSERT INTO vote_history (app_id, voter, verdict, app, device, updated) VALUES (5, 'a', 'works', '1', 'quest', '2026-12-01')");
     made.exec(migration);
     assert.equal(made.prepare("SELECT COUNT(*) AS n FROM votes").get().n, 1);

@@ -5,15 +5,17 @@ import { saveContact } from "../db/answers-write.ts";
 import { reply } from "./reply.ts";
 import { vote } from "./vote.ts";
 import { WANTED, analyzeReport, readZip, summaryOf } from "../services/report-analysis.ts";
-import { ENGINE_FILES, engineOfReport } from "../services/report-engine.ts";
+import { ENGINE_FILES, buildOfReport, engineOfReport } from "../services/report-engine.ts";
+import { STEAM_CALLS_FILE, steamOnlineOfReport } from "../services/report-steam-online.ts";
 import { saveReportEngine } from "../db/engines.ts";
+import { saveReportSteamOnline } from "../db/steam-online.ts";
 import { answerRequests } from "../db/requests.ts";
 
-/** Reads the report that was just saved and keeps what it found (the code of the main finding and the fingerprint) on its line, and the engine of the game. Never throws: a report without it is still a report. */
+/** Reads the report that was just saved and keeps what it found (the code of the main finding and the fingerprint) on its line, the engine of the game, and Steam's online functions it used. Never throws: a report without it is still a report. */
 async function keepFinding(env, table, appId, voter, bytes, verdict) {
   let files: Record<string, string> = {};
   try {
-    const zip = await readZip(bytes, [...new Set([...WANTED, ...ENGINE_FILES])]);
+    const zip = await readZip(bytes, [...new Set([...WANTED, ...ENGINE_FILES, STEAM_CALLS_FILE])]);
     files = zip.files;
     const { finding, fingerprint } = summaryOf(analyzeReport(zip.files, { verdict }));
     await env.DB.prepare(`UPDATE ${table} SET finding = ?, fingerprint = ? WHERE app_id = ? AND voter = ?`).bind(finding, fingerprint, appId, voter).run();
@@ -21,12 +23,19 @@ async function keepFinding(env, table, appId, voter, bytes, verdict) {
     // A database without migration 0041, or a zip that cannot be read: the report stays as it is.
     console.log(JSON.stringify({ report: "finding-failed", error: String(error) }));
   }
-  // Apart from the finding: neither is lost for the other.
+  // Each one apart: none is lost for another.
   try {
     const { engine, build } = engineOfReport(files);
     if (engine) await saveReportEngine(env, table, appId, build, engine);
   } catch (error) {
     console.log(JSON.stringify({ report: "engine-failed", error: String(error) }));
+  }
+  try {
+    const codes = steamOnlineOfReport(files);
+    if (codes?.length) await saveReportSteamOnline(env, table, appId, voter, buildOfReport(files), codes);
+  } catch (error) {
+    // A database without migration 0051 keeps nothing of it.
+    console.log(JSON.stringify({ report: "steam-online-failed", error: String(error) }));
   }
 }
 

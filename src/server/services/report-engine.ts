@@ -59,18 +59,28 @@ function installedSince(files, meta) {
   return updated > at;
 }
 
+/** The facts of a report, or none when they cannot be read. */
+function metaOf(files): any {
+  try {
+    return JSON.parse(files["report.json"] ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/** The build of the game a report is about, named as an answer names it. Empty when the report does not tell it, or may name another one than that of its run. */
+export function buildOfReport(files: Record<string, string>) {
+  const meta = metaOf(files);
+  return installedSince(files, meta) ? "" : cleanBuild(meta["game.versionName"]);
+}
+
 /**
  * The engine of the game of a report, the most certain source first: the manifest of an Unreal game, GamePort's own reading of the files, the log of the game's process, then the engine alone
- * from the library in the game's files. {engine, build, from}, or {reason} when nothing says it. `build` is empty when the report does not tell it, or may name another one than its files.
+ * from the library in the game's files. {engine, build, from}, or {reason} when nothing says it. `build`: see [buildOfReport].
  */
 export function engineOfReport(files: Record<string, string>) {
-  let meta: any = {};
-  try {
-    meta = JSON.parse(files["report.json"] ?? "{}") ?? {};
-  } catch {
-    meta = {};
-  }
-  const build = installedSince(files, meta) ? "" : cleanBuild(meta["game.versionName"]);
+  const meta = metaOf(files);
+  const build = buildOfReport(files);
   const manifest = cleanEngineVersion((files["manifest.txt"] ?? "").match(/^ *com\.epicgames\.(?:ue4|unreal)\.GameActivity\.EngineVersion = (\d+(?:\.\d+)+)/m)?.[1]);
   if (manifest) return { engine: { name: "unreal", version: manifest }, build, from: "manifest" };
   const settings = (files["engine-settings.txt"] ?? "").match(/^engine: (Unity|Unreal|Godot|Web)(?: ([0-9]\S*))?(?: |\r?$)/im);

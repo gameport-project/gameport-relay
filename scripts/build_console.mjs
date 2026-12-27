@@ -23,6 +23,7 @@ const scripts = [
   "pages/performance.ts",
   "pages/requests.ts",
   "components/links-and-tables.ts",
+  "components/fact-chip.ts",
   "components/charts.ts",
   "pages/version-and-device.ts",
   "pages/advice.ts",

@@ -7,7 +7,7 @@ function loadVotes() {
     state.votes = data.votes;
     state.synth = data.synth;
     state.advice = data.advice || [];
-    state.steamOnline = data.steamOnline || [];
+    state.steamOnline = (data.steamOnline || []).map(function (row?: any) { return Object.assign(row, { builds: data.steamOnlineBuilds || {} }); });
     state.engines = data.engines || [];
     state.launches = data.launches || [];
     state.deviceChoices = data.deviceChoices || [];

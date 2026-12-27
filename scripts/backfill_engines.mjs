@@ -63,7 +63,7 @@ function wrangler(...args) {
 }
 const query = (sql) => JSON.parse(wrangler("--json", "--command", sql))[0].results;
 
-/** Every report of [table], read a few at a time. */
+/** Every report of [table], read a few at a time: {id, appId, day, bytes}. */
 async function* readReports(table, parts) {
   const all = query(`SELECT id, app_id AS appId, size, substr(updated, 1, 10) AS day FROM ${table} ORDER BY id`);
   while (all.length) {
@@ -74,32 +74,43 @@ async function* readReports(table, parts) {
     const texts = new Map(query(`SELECT id, data FROM ${table} WHERE id IN (${ids})`).map((row) => [row.id, [row.data]]));
     for (const row of query(`SELECT report_id AS id, data FROM ${parts} WHERE report_id IN (${ids}) ORDER BY report_id, seq`)) texts.get(row.id)?.push(row.data);
     // A report replaced or removed since the list was read is passed over.
-    for (const { id, appId, day } of some) if (texts.has(id)) yield { appId, day, bytes: new Uint8Array(Buffer.concat(texts.get(id).map((text) => Buffer.from(text, "base64")))) };
+    for (const { id, appId, day } of some) if (texts.has(id)) yield { id, appId, day, bytes: new Uint8Array(Buffer.concat(texts.get(id).map((text) => Buffer.from(text, "base64")))) };
   }
 }
 
-async function main(options) {
+/** Runs statements on the real database, from a file that is removed after. */
+export function runStatements(sql) {
+  const folder = mkdtempSync(join(tmpdir(), "backfill-"));
+  try {
+    writeFileSync(join(folder, "lines.sql"), sql);
+    wrangler("--yes", "--file", join(folder, "lines.sql"));
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+}
+
+/** Every report of the set the options name, and whether they ask to write. An option that is not known stops everything. */
+export function reportsOf(options) {
   const unknown = options.filter((option) => !["--test", "--write"].includes(option));
   if (unknown.length) throw new Error(`unknown option: ${unknown.join(" ")}`);
   const table = options.includes("--test") ? "reports_test" : "reports";
-  const { lines, missing } = await gather(readReports(table, table === "reports" ? "report_parts" : "report_parts_test"));
+  return { table, write: options.includes("--write"), reports: readReports(table, table === "reports" ? "report_parts" : "report_parts_test") };
+}
+
+async function main(options) {
+  const { table, write, reports } = reportsOf(options);
+  const { lines, missing } = await gather(reports);
   console.log(["game", "build", "engine", "version", "reports", "first", "last", "read from"].join("\t"));
   for (const line of lines) console.log([line.appId, line.build || "?", line.engine, line.version || "?", line.reports, line.first, line.last, [...line.from].join(",")].join("\t"));
   console.log(`\nNot found: ${missing.length}`);
   for (const { appId, day, reason } of missing) console.log([appId, day, reason].join("\t"));
-  if (!options.includes("--write")) {
+  if (!write) {
     console.log(`\n${lines.length} lines would be added to ${ENGINE_TABLES[table]}. Nothing was written (--write adds them).`);
     return;
   }
   if (!lines.length) return;
-  const folder = mkdtempSync(join(tmpdir(), "engines-"));
-  try {
-    writeFileSync(join(folder, "engines.sql"), statements(ENGINE_TABLES[table], lines));
-    wrangler("--yes", "--file", join(folder, "engines.sql"));
-    console.log(`\n${lines.length} lines added to ${ENGINE_TABLES[table]}.`);
-  } finally {
-    rmSync(folder, { recursive: true });
-  }
+  runStatements(statements(ENGINE_TABLES[table], lines));
+  console.log(`\n${lines.length} lines added to ${ENGINE_TABLES[table]}.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv.slice(2));
