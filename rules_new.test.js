@@ -55,8 +55,16 @@ describe("rules added after reports 255 to 259", () => {
     const old = analyzeReport(make("0.9.6 (906)"), { verdict: "works" }).find((f) => f.code === "PALM_POSE_NEVER_LOCATED");
     const current = analyzeReport(make("0.11.0 (1100)"), { verdict: "works" }).find((f) => f.code === "PALM_POSE_NEVER_LOCATED");
     assert.equal(old.confidence, "high");
+    assert.match(old.evidence.join(" "), /this report is from GamePort 0\.9\.6/);
     assert.equal(current.confidence, "medium");
     assert.match(current.evidence.join(" "), /already follows the hand/);
+    // The version the game was run with decides, not the one that made the report (GamePort may have been updated between the two); without it, the one of the report does.
+    const palmOf = (report) => analyzeReport({ "diagnosis.txt": dg, "report.json": JSON.stringify(report) }, { verdict: "works" }).find((f) => f.code === "PALM_POSE_NEVER_LOCATED");
+    const updated = palmOf({ gameport: "0.11.0 (1100)", "run.gameport": "0.9.6" });
+    assert.equal(updated.confidence, "high");
+    assert.match(updated.evidence.join(" "), /the run is from GamePort 0\.9\.6/);
+    assert.equal(palmOf({ gameport: "0.9.6 (906)", "run.gameport": "0.11.0" }).confidence, "medium");
+    for (const none of [null, ""]) assert.equal(palmOf({ gameport: "0.9.6 (906)", "run.gameport": none }).confidence, "high");
   });
 
   it("flags one message the game writes on every frame, not a stack or a short run", () => {

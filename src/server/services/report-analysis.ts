@@ -241,11 +241,13 @@ export function analyzeReport(files, context: Context = {}) {
   if (crash && driver) out.push(finding("PICO_VULKAN_DRIVER_CRASH", "high", [crash, driver], "the crash is inside the Vulkan driver of the device, called by the engine: compare the same offset across players"));
   const connectLoop = [...(ownLog + gameLog + digest).matchAll(/Custom authentication succeeded/g)].length >= 3 && [...(ownLog + gameLog + digest).matchAll(/DisconnectByClientLogic/g)].length >= 3;
   if (connectLoop) out.push(finding("PHOTON_CONNECT_LOOP", "medium", [lineOf(/[^\n]*DisconnectByClientLogic[^\n]*/, ownLog + gameLog + digest)], "the sign-in succeeds then the client drops the connection in a loop: the reason is in the game's own client logic", "cause", false));
-  // GamePort 0.11.0 follows the hand for a game that binds a palm pose: an older report with this signature is the known bug, a newer one is not.
+  // GamePort 0.11.0 follows the hand for a game that binds a palm pose: a run of an older one with this signature is the known bug, a newer one is not.
   const palm = dg.match(/controllers, pose palmpose \((left|right)\): active 0 of (\d+) answers/);
   if (palm && Number(palm[2]) >= 200) {
-    const old = olderThan(versionOf(meta["gameport"]), [0, 11, 0]);
-    out.push(finding("PALM_POSE_NEVER_LOCATED", old ? "high" : "medium", [lineOf(/controllers, pose palmpose.*/, dg), old ? `this report is from GamePort ${meta["gameport"]}: the hand has been followed since 0.11.0` : meta["gameport"] ? `GamePort ${meta["gameport"]} already follows the hand: the cause is something else` : null], old ? "update GamePort to 0.11.0 or later and test again: the palm pose is translated there" : "the binding of the palm action (grip_surface) must be translated, and this version should already do it: check the layer log", "cause", false));
+    // The version the game was run with: the one that made the report may be newer. A report from before the app said it has only the latter.
+    const ran = meta["run.gameport"] || meta["gameport"];
+    const old = olderThan(versionOf(ran), [0, 11, 0]);
+    out.push(finding("PALM_POSE_NEVER_LOCATED", old ? "high" : "medium", [lineOf(/controllers, pose palmpose.*/, dg), old ? `${meta["run.gameport"] ? "the run" : "this report"} is from GamePort ${ran}: the hand has been followed since 0.11.0` : ran ? `GamePort ${ran} already follows the hand: the cause is something else` : null], old ? "update GamePort to 0.11.0 or later and test again: the palm pose is translated there" : "the binding of the palm action (grip_surface) must be translated, and this version should already do it: check the layer log", "cause", false));
   }
   // The device had no network, and the run says so too: the network state is read when the report is made, so alone it proves nothing about the run.
   const noNetwork = /^no active network/m.test(files["diag-network-state.txt"] ?? "");
