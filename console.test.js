@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { before, beforeEach, describe, it } from "node:test";
 import vm from "node:vm";
+import { consolePage } from "./console_page.js";
 import worker, { voterHash } from "./src/server/worker.ts";
 import { readZip } from "./src/server/services/report-analysis.ts";
 import { zip as makeZip } from "./zip_support.js";
@@ -2652,5 +2653,166 @@ describe("the messages to a player in the console", () => {
     await worker.fetch(new Request(`${ORIGIN}/vote`, { method: "POST", body: JSON.stringify({ v: 1, appId: 2981220, verdict: "works", app: "0.9.5", device: "quest", voter: VOTER }) }), env);
     assert.deepEqual(await app(), []);
     assert.deepEqual((await (await ask(`/console/api/requests?env=prod&voter=${hashed}`)).json()).requests.map((r) => r.state), ["answered"]);
+  });
+});
+
+describe("the filter by price", () => {
+  // The list as the page draws it, on a page made of what it touches only: the names it shows, the chips, and the note about the prices that are not known.
+  const start = () => {
+    const page = consolePage("n");
+    const between = (from, to) => page.slice(page.indexOf(from), page.indexOf(to, page.indexOf(from)));
+    const fields = {};
+    const field = (id) => (fields[id] ??= { value: "", kids: [], on: {}, classList: { toggle: () => {} }, style: { setProperty: () => {} }, setAttribute: (name, value) => { fields[id][name] = value; }, addEventListener: (name, act) => { fields[id].on[name] = act; }, appendChild: (kid) => fields[id].kids.push(kid), focus: () => {}, setPointerCapture: () => {}, getBoundingClientRect: () => ({ left: 0, width: 22 + 13 * 20 }) });
+    const doc = { getElementById: field, querySelectorAll: () => [], createTextNode: (words) => ({ words }) };
+    const make = (tag, attrs = {}, kids = []) => ({ attrs, kids, text: attrs.text, addEventListener: (name, act) => { attrs.act = act; } });
+    const state = {
+      games: [], extra: {}, counts: {}, prices: {}, lowest: {}, incompat: {}, waiting: {}, statuses: {}, device: "all", engine: "all", kind: "all", deal: "all", avail: "all", priceCurrency: "EUR",
+    };
+    const source = between("/** The totals of every game.", "/** The newest release of GamePort") + between("/**\n * The filters that are on, each as a chip", "/** The colour of a sale goes") + between("/**\n * The filter by price of the list", "function money(") +
+      between("/** A count and its word", "function trText");
+    const kept = {};
+    const names = "state, L, el, document, iconSvg, localStorage, location, history, LANG, ICON_HANDLED, engineFilterOn, saleTag, STATUS_CHOICES, goneShort, requestAnimationFrame, setTimeout, steamFilterOn, steamOnlineMark";
+    const made = new Function(...names.split(", "), `${source}; return { drawGames, startPriceFilter, setPriceStep, settlePrice, loadFilters, priceRange, priceChoice, priceMove, priceText, PRICE_STEPS, PRICE_TOP };`)(
+      state, (en, fr) => fr, make, { ...doc, body: { setAttribute: () => {} } }, () => null, { setItem: (key, value) => { kept[key] = value; }, getItem: (key) => kept[key] ?? null }, {}, {}, "fr", "", () => false, () => null, [], () => "", (act) => act(), (act) => act(), () => false, () => null);
+    const list = (choice) => {
+      if (choice) state.price = choice;
+      field("games").kids = [];
+      field("active-filters").kids = [];
+      made.drawGames();
+      return field("games").kids.map((row) => row.kids[1].kids[0].text);
+    };
+    return { ...made, state, kept, field, list, plain: (text) => text.replace(/\u00a0|\u202f/g, " ") };
+  };
+  const game = (appid, name, more = {}) => ({ appid, name, type: "game", vr: true, installable: true, ...more });
+
+  it("says the range in words, and never lets the handles cross", () => {
+    const { state, priceText, priceRange, priceChoice, priceMove, PRICE_STEPS, PRICE_TOP: top, plain } = start();
+    const words = (choice) => plain(priceText(priceRange(choice)));
+    assert.deepEqual(["all", "0-10", "5-20", "20-", "0-0", "30-"].map(words), ["Tous les prix", "Gratuit à 10 €", "5 € à 20 €", "20 € et plus", "Gratuit, démos comprises", "30 € et plus"]);
+    state.hideDemos = true;
+    assert.equal(words("0-0"), "Gratuit");
+    // A choice that is not a range of the steps hides nothing, nor does one step alone in the middle.
+    for (const broken of ["", "7-9", "20-5", "5-5", "1-1", "25-25", "x", "-5", "5-999", undefined]) assert.deepEqual(priceRange(broken), [0, top], String(broken));
+    for (let low = 0; low <= top; low++) for (let high = low; high <= top; high++) {
+      if (low === high && low !== 0 && low !== top) continue;
+      assert.deepEqual(priceRange(priceChoice(low, high)), [low, high]);
+      for (const handle of [0, 1]) for (let step = 0; step <= top; step++) {
+        const [a, b] = priceMove([low, high], handle, step);
+        assert.ok(a < b || (a === b && (a === 0 || a === top)), `${low}-${high}, handle ${handle} to ${step}: ${a}-${b}`);
+      }
+    }
+    assert.deepEqual(PRICE_STEPS, [...PRICE_STEPS].sort((a, b) => a - b));
+  });
+
+  it("filters on the price now, both ends included, demos and free games at 0, and nothing too dear is lost", () => {
+    const { state, list } = start();
+    assert.deepEqual(list("0-5"), []);
+    state.games = [game(1, "a free"), game(2, "b five"), game(3, "c 5.01"), game(4, "d on sale"), game(5, "e dear"), game(6, "f demo", { type: "demo" })];
+    // No price read yet: the choice waits and hides nothing.
+    assert.equal(list("0-5").length, 6);
+    state.prices = { 1: [0, 0], 2: [500, 500], 3: [501, 501], 4: [499, 4999, 1], 5: [19999, 19999] };
+    assert.deepEqual(list("0-5"), ["a free", "b five", "d on sale", "f demo"]);
+    assert.deepEqual(list("0-0"), ["a free", "f demo"]);
+    assert.deepEqual(list("5-10"), ["b five", "c 5.01"]);
+    assert.deepEqual(list("30-"), ["e dear"]);
+    assert.equal(list("all").length, 6);
+  });
+
+  it("says how many games are left out for want of a known price, among those the other filters keep", () => {
+    const { state, list, field } = start();
+    state.games = [game(1, "a"), game(2, "b coming", { installable: false }), game(3, "c removed", { installable: false, delisted: true })];
+    state.prices = { 1: [300, 300] };
+    assert.equal(list("all").length, 3);
+    assert.equal(field("price-unknown-list").hidden, true);
+    assert.deepEqual(list("0-5"), ["a"]);
+    assert.deepEqual([field("price-unknown").textContent, field("price-unknown-list").hidden], ["2 jeux sans prix connu, masqués", false]);
+    state.avail = "soon";
+    assert.deepEqual(list(), []);
+    assert.equal(field("price-unknown-list").textContent, "1 jeu sans prix connu, masqué");
+  });
+
+  it("combines with the other filters, and the last touched wins where the two could only give nothing", () => {
+    const { state, list, settlePrice } = start();
+    state.games = [game(1, "a sale"), game(2, "b sale dear"), game(3, "c full"), game(4, "d free", { vr: false })];
+    state.prices = { 1: [300, 600, 1], 2: [2000, 4000, 1], 3: [300, 300], 4: [0, 0] };
+    state.lowest = { 1: true };
+    state.deal = "sale";
+    assert.deepEqual(list("0-5"), ["a sale"]);
+    assert.deepEqual(list("10-"), ["b sale dear"]);
+    state.deal = "best";
+    assert.deepEqual(list("0-5"), ["a sale"]);
+    state.deal = "all";
+    state.kind = "flat";
+    assert.deepEqual(list("0-5"), ["d free"]);
+    const settled = (deal, price, slider) => { Object.assign(state, { deal, price }); settlePrice(slider); return [state.deal, state.price]; };
+    assert.deepEqual(settled("sale", "0-5", true), ["sale", "0-5"]);
+    assert.deepEqual(settled("free", "5-10", true), ["all", "5-10"]);
+    assert.deepEqual(settled("free", "5-10", false), ["free", "all"]);
+    assert.deepEqual(settled("sale", "0-0", true), ["all", "0-0"]);
+    assert.deepEqual(settled("best", "0-0", false), ["best", "all"]);
+    // The demos cost nothing: they go with any range that starts at 0, and with no other.
+    const demos = (price, slider) => { Object.assign(state, { deal: "all", price, onlyDemos: true }); settlePrice(slider); return [state.onlyDemos, state.price]; };
+    assert.deepEqual([demos("0-5", true), demos("0-0", false)], [[true, "0-5"], [true, "0-0"]]);
+    assert.deepEqual([demos("5-10", true), demos("5-10", false)], [[false, "5-10"], [true, "all"]]);
+  });
+
+  it("settles what an older visit left behind before the list is drawn", () => {
+    const { state, kept, loadFilters, list } = start();
+    state.games = [game(1, "a free"), game(2, "b demo", { type: "demo" }), game(3, "c six")];
+    state.prices = { 1: [0, 0], 3: [600, 600] };
+    const load = (filters) => { Object.assign(state, { deal: "all", onlyDemos: false, price: "all" }); kept["gp-console-filters"] = JSON.stringify(filters); loadFilters(); return [state.price, ...list()]; };
+    assert.deepEqual(load({ deal: "free", price: "5-10" }), ["all", "a free"]);
+    assert.deepEqual(load({ onlyDemos: true, price: "5-10" }), ["all", "b demo"]);
+    assert.deepEqual(load({ price: "5-10" }), ["5-10", "c six"]);
+    assert.equal(load({ price: "5-5" }).length, 4);
+  });
+
+  it("moves with a drag, a sideways swipe or a tap, never with a scroll, and Free leaves at the first step", () => {
+    const { state, field, list, startPriceFilter, PRICE_TOP: top } = start();
+    state.games = [game(1, "a free"), game(2, "b sale")];
+    state.prices = { 1: [0, 0], 2: [300, 600, 1] };
+    startPriceFilter();
+    const { on } = field("price-track");
+    const send = (name, step, y = 0, pointerType = "touch") => on[name]({ button: 0, isPrimary: true, pointerId: 1, pointerType, clientX: 11 + step * 20, clientY: y, preventDefault: () => {} });
+    list("all");
+    // Scrolls: the finger goes down first, whatever it does after, or the browser takes it.
+    send("pointerdown", 8); send("pointermove", 8, 9); send("pointermove", 4, 60); send("pointerup", 4, 60);
+    assert.equal(state.price, "all");
+    send("pointerdown", 8); send("pointermove", 8, 3); send("pointercancel", 8, 3); send("pointermove", 3, 3);
+    assert.equal(state.price, "all");
+    // Sideways, even when it goes down later.
+    send("pointerdown", top); send("pointermove", 10); send("pointermove", 8, 50); send("pointerup", 8, 50);
+    assert.equal(state.price, "0-10");
+    // A tap brings the nearest handle, and only once the finger is lifted.
+    send("pointerdown", 5);
+    assert.equal(state.price, "0-10");
+    send("pointerup", 5);
+    assert.equal(state.price, "0-5");
+    list("all");
+    const chips = () => { const shown = field("active-filters").kids.map((chip) => chip.attrs["aria-label"].slice("Retirer le filtre ".length).replace(/\u00a0/g, " ")); field("active-filters").kids = []; return shown; };
+    const drag = (...steps) => { chips(); send("pointerdown", steps[0], 0, "mouse"); const seen = steps.slice(1).map((step) => { send("pointermove", step, 0, "mouse"); return chips(); }); send("pointerup", steps.at(-1), 0, "mouse"); return [...seen, chips()]; };
+    // From Free: the range alone at every step. A sale only leaves when the handle is let go on "Free".
+    state.deal = "free";
+    assert.deepEqual(drag(top, 8, 6), [["Gratuit à 10 €"], ["Gratuit à 6 €"], ["Gratuit à 6 €"]]);
+    state.deal = "sale";
+    assert.deepEqual(drag(6, 0, 3), [["Promo", "Gratuit, démos comprises"], ["Promo", "Gratuit à 3 €"], ["Promo", "Gratuit à 3 €"]]);
+    assert.deepEqual(drag(3, 0).at(-1), ["Gratuit, démos comprises"]);
+  });
+
+  it("is a chip that takes it off, counts in the badge, and is kept", () => {
+    const { state, list, field, plain, setPriceStep, loadFilters, PRICE_STEPS } = start();
+    state.games = [game(1, "a")];
+    state.prices = { 1: [300, 300] };
+    list("all");
+    assert.equal(field("filters-count").hidden, true);
+    setPriceStep(1, PRICE_STEPS.indexOf(10));
+    const [chip] = field("active-filters").kids;
+    assert.deepEqual([plain(chip.attrs["aria-label"]), field("filters-count").textContent], ["Retirer le filtre Gratuit à 10 €", "1"]);
+    assert.deepEqual([field("price-low")["aria-valuetext"], plain(field("price-high")["aria-valuetext"])], ["Gratuit", "10 €"]);
+    state.price = "all";
+    loadFilters();
+    assert.equal(state.price, "0-10");
+    chip.attrs.act();
+    assert.deepEqual([state.price, field("filters-count").hidden], ["all", true]);
   });
 });

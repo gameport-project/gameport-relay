@@ -92,6 +92,7 @@ function loadFilters() {
     var kept = JSON.parse(localStorage.getItem(FILTER_KEY) || "null");
     if (kept) FILTER_FIELDS.forEach(function (k?: any) { if (kept[k] !== undefined && typeof kept[k] === typeof state[k]) state[k] = kept[k]; });
   } catch (e) { /* a broken copy is ignored */ }
+  settlePrice();
 }
 function syncUrl() {
   document.body.setAttribute("data-view", state.view || "");
@@ -207,6 +208,8 @@ function drawGames() {
   }
   var box = document.getElementById("games");
   box.textContent = "";
+  var priced = priceFilterOn() ? priceRange(state.price) : null;
+  var unpriced = 0;
   var shown = allGames().filter(function (g?: any) {
     if ((state.onlyVoted || state.device !== "all") && !deviceCounts(state.counts[g.appid])) return false;
     if (engineFilterOn() && !engineMatches(state.gameEngines[g.appid], state.engine)) return false;
@@ -230,8 +233,14 @@ function drawGames() {
       var own = deviceCounts(state.counts[g.appid]);
       if (!own || !ticked.some(function (k?: any) { return k === majority(own); })) return false;
     }
-    return !q || g.name.toLowerCase().indexOf(q) !== -1 || String(g.appid) === q;
+    if (q && g.name.toLowerCase().indexOf(q) === -1 && String(g.appid) !== q) return false;
+    // Last, so the games counted as left out for want of a price are only those every other filter keeps.
+    if (!priced) return true;
+    var cents = priceNow(g);
+    if (cents === null) unpriced++;
+    return priceMatches(cents, priced);
   });
+  drawPriceFilter(unpriced);
   // The number follows every filter (search, device, status, only the voted) and is the number of lines in the list: none is left out.
   var gcount = document.getElementById("gcount");
   gcount.textContent = "· " + shown.length;
@@ -291,6 +300,7 @@ function drawActiveFilters() {
   if (state.notMine) active.push([L("Not mine", "Pas à moi"), function () { state.notMine = false; }]);
   if (state.avail !== "all") active.push([state.avail === "now" ? L("Available", "Disponibles") : state.avail === "soon" ? L("Soon", "À venir") : L("Removed", "Retirés"), function () { state.avail = "all"; }]);
   if (state.deal !== "all") active.push([state.deal === "best" ? L("Best deal", "Super promo") : state.deal === "free" ? L("Free", "Gratuit") : L("Sale", "Promo"), function () { state.deal = "all"; }]);
+  if (priceFilterOn()) active.push([priceText(priceRange(state.price)), function () { state.price = "all"; }]);
   if (state.kind !== "all") active.push([state.kind === "vr" ? "VR" : L("Flat", "Plat"), function () { state.kind = "all"; }]);
   STATUS_CHOICES.forEach(function (c?: any) { if (state.statuses[c[0]]) active.push([L(c[1], STATUS_FR[c[0]]), function () { state.statuses[c[0]] = false; }, c[0]]); });
   if (state.onlyVoted) active.push([L("With votes", "Avec votes"), function () { state.onlyVoted = false; }]);

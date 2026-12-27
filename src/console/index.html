@@ -61,6 +61,11 @@
           <div class="seg kind-seg" id="kind" role="group" aria-label="VR or flat"><button type="button" data-kind="all" aria-pressed="true">All</button><button type="button" data-kind="vr" aria-pressed="false">VR</button><button type="button" data-kind="flat" aria-pressed="false">Flat</button></div>
           <div class="seg kind-seg" id="avail" role="group" aria-label="Availability"><button type="button" data-avail="all" aria-pressed="true">All</button><button type="button" data-avail="now" aria-pressed="false">Available</button><button type="button" data-avail="soon" aria-pressed="false">Soon</button><button type="button" data-avail="gone" aria-pressed="false">Delisted</button></div>
           <div class="seg kind-seg" id="deal" role="group" aria-label="Price"><button type="button" data-deal="all" aria-pressed="true">All</button><button type="button" data-deal="sale" aria-pressed="false">Sale</button><button type="button" data-deal="best" aria-pressed="false">Best deal</button><button type="button" data-deal="free" aria-pressed="false">Free</button></div>
+          <div class="price" id="price" role="group" aria-label="Price range" hidden>
+            <div class="price-head"><span>Price</span><output id="price-text" for="price-low price-high"></output></div>
+            <div class="price-track" id="price-track"><input type="range" id="price-low" min="0" step="1" aria-label="Lowest price shown"><input type="range" id="price-high" min="0" step="1" aria-label="Highest price shown"></div>
+            <small class="muted" id="price-unknown" hidden></small>
+          </div>
           <div class="chips" id="status-chips"></div>
           <div class="chips">
             <button type="button" class="btn chip" id="only" aria-pressed="false">With votes</button>
@@ -72,6 +77,7 @@
       </details>
     </div>
     <div class="chips active-filters" id="active-filters" hidden></div>
+    <small class="muted price-note" id="price-unknown-list" hidden></small>
     <div class="mine-sync"><small class="muted" id="steam-sync-note"></small><div id="steam-qr" hidden><img id="steam-qr-img" width="180" height="180" alt="QR code"></div></div>
     <div class="games" id="games"></div>
   </section>

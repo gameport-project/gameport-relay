@@ -89,8 +89,9 @@ Array.prototype.forEach.call(document.querySelectorAll("#avail button"), functio
   b.addEventListener("click", function () { state.avail = b.getAttribute("data-avail"); drawGames(); });
 });
 Array.prototype.forEach.call(document.querySelectorAll("#deal button"), function (b?: any) {
-  b.addEventListener("click", function () { state.deal = b.getAttribute("data-deal"); drawGames(); });
+  b.addEventListener("click", function () { state.deal = b.getAttribute("data-deal"); settlePrice(); drawGames(); });
 });
+startPriceFilter();
 document.getElementById("adult").addEventListener("click", function () {
   // Three states in a row: all the games, none of the adult ones, only the adult ones.
   if (state.hideAdult) { state.hideAdult = false; state.onlyAdult = true; } else if (state.onlyAdult) state.onlyAdult = false; else state.hideAdult = true;
@@ -99,6 +100,7 @@ document.getElementById("adult").addEventListener("click", function () {
 document.getElementById("demos").addEventListener("click", function () {
   // Three states in a row: all the games, only the demos, no demo.
   if (state.onlyDemos) { state.onlyDemos = false; state.hideDemos = true; } else if (state.hideDemos) state.hideDemos = false; else state.onlyDemos = true;
+  settlePrice();
   drawGames();
 });
 document.getElementById("only").addEventListener("click", function () {

@@ -16,6 +16,7 @@ const scripts = [
   "pages/messages.ts",
   "pages/reasons.ts",
   "pages/games-list.ts",
+  "pages/price-filter.ts",
   "pages/game-price.ts",
   "pages/game-controllers.ts",
   "pages/game-votes.ts",
