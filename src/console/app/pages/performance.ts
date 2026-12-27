@@ -38,22 +38,23 @@ function signedPercent(ratio?: any) {
   return (delta > 0 ? "+ " : "- ") + Math.abs(delta) + " %";
 }
 
-/** One step of the stack of the image: who decided it, and what they did (green when nothing, orange when they changed it), with [note] in small under it. */
+/** One step of the stack of the image: who decided it, and what they did (green when the image stays as it was, orange when it is another size, no colour when that is not known), with [note] in small under it. */
 function imageStep(who?: any, what?: any, changed?: any, note?: any) {
-  var said = el("b", { class: changed ? "st-up" : "st-ok", text: what });
+  var said = el("b", { class: changed === null ? "" : changed ? "st-up" : "st-ok", text: what });
   return el("div", { class: "ptip-step" }, [el("span", { text: who }), note ? el("div", { class: "ptip-said" }, [said, el("small", { text: note })]) : said]);
 }
 
 /**
- * The size a player chose, as a step: their own figure, which is a share of the screen of the device, and under it what the size given is of the one the system advises. A figure the run does not
- * carry is not made up: without the player's, only the share of the advised size is told, and without the size given, only the player's.
+ * The size a player chose, as a step, read from what [readSize] says of the run: the share of the screen of the device, which is the figure of the app, or the size in pixels when that share is not
+ * known, and in small what the size given is of the one the system advises. A figure that is not known is not made up: a run that does not carry the size given says so.
  */
-function chosenStep(run?: any, changed?: any) {
-  var chosen = L("chosen: ", "choisi : ");
-  var advised = run.givenW > 0 && run.recommendedW > 0 ? Math.round(100 * run.givenW / run.recommendedW) + L(" % of the advised size", " % de la taille conseillée") : "";
-  if (run.sizePercent > 0) return imageStep(L("Player", "Joueur"), chosen + run.sizePercent + L(" % of the screen", " % de l'écran"), changed, advised);
-  return imageStep(L("Player", "Joueur"), chosen + (advised || (run.givenW > 0 && run.givenH > 0 ? run.givenW + " × " + run.givenH : L("size not known", "taille inconnue"))), changed);
+function chosenStep(size?: any) {
+  var what = size.chosen ? size.chosen + L(" % of the screen", " % de l'écran") : size.given ? pixelsText(size.given) : L("size not known", "taille inconnue");
+  var note = !size.given ? (size.chosen ? L("size given not known", "taille donnée inconnue") : "") : size.advised ? size.advised + L(" % of the advised size", " % de la taille conseillée") : "";
+  return imageStep(L("Player", "Joueur"), L("chosen: ", "choisi : ") + what, size.given ? size.mode !== "default" : null, note);
 }
+/** A size kept as "3664x3840", as it is read. */
+function pixelsText(size?: any) { return size.replace("x", " × "); }
 
 /**
  * The image of a run, as a stack read from the top: the size the device gives a game by default, what the optimizer or the system did to it, what the player chose, what the game added itself,
@@ -63,7 +64,7 @@ function chosenStep(run?: any, changed?: any) {
 function perfImageRow(run?: any, v?: any) {
   var size = sizeOf(run, v.deviceName);
   var recW = run.recommendedW || 0;
-  var custom = run.sizeMode === "custom";
+  var custom = run.sizeMode === "custom" || size.mode === "custom";
   var steps = [];
   if (recW) {
     var base = size.ref || { w: run.recommendedW, h: run.recommendedH };
@@ -71,20 +72,21 @@ function perfImageRow(run?: any, v?: any) {
     if (size.ref && Math.abs(recW / size.ref.w - 1) >= 0.03) steps.push(imageStep(size.mode === "optimizer" ? L("Optimizer (QGO)", "Optimiseur (QGO)") : L("System", "Système"), signedPercent(recW / size.ref.w), true));
     else if (size.mode === "unverified") steps.push(imageStep(L("Optimizer (QGO)", "Optimiseur (QGO)"), L("effect unknown", "effet inconnu"), true));
   }
-  var given = run.givenW > 0 ? run.givenW : custom ? 0 : recW;
-  if (custom || (recW && Math.abs(given / recW - 1) >= 0.03)) steps.push(chosenStep(run, size.mode !== "default"));
+  var given = size.given ? run.givenW : custom ? 0 : recW;
+  if (custom) steps.push(chosenStep(size));
   else if (recW) steps.push(imageStep(L("Player", "Joueur"), L("unchanged", "inchangé"), false));
   if (given) steps.push(Math.abs(run.drawnW / given - 1) >= 0.03 ? imageStep(L("Game", "Jeu"), signedPercent(run.drawnW / given), true) : imageStep(L("Game", "Jeu"), L("nothing added", "rien ajouté"), false));
   var chips = [];
-  if (size.mode === "custom") chips.push(given ? L("Resolution changed by the player", "Résolution modifiée par le joueur") : L("Resolution chosen by the player", "Résolution choisie par le joueur"));
-  else if (size.mode === "optimizer") chips.push(L("Resolution changed by the optimizer", "Résolution modifiée par l'optimiseur"));
-  else if (size.mode === "unverified") chips.push(L("Optimizer (QGO) active, effect on the resolution unknown", "Optimiseur (QGO) actif, effet sur la résolution inconnu"));
-  else if (size.optimizerActive) chips.push(L("Optimizer (QGO) active", "Optimiseur (QGO) actif"));
-  if (run.sharpening) chips.push(sharpeningText(run.sharpening, run.sharpenArea));
+  var chip = function (text?: any, paths?: any, tone?: any) { chips.push(el("span", { class: "ptip-chip " + tone }, [iconSvg(paths, 14, tone), el("span", { text: text })])); };
+  if (size.mode === "custom") chip(size.given ? L("Resolution changed by the player", "Résolution modifiée par le joueur") : L("Resolution chosen by the player", "Résolution choisie par le joueur"), ICON_SIZE, "t-size");
+  else if (size.mode === "optimizer") chip(L("Resolution changed by the optimizer", "Résolution modifiée par l'optimiseur"), ICON_SIZE, "t-size");
+  else if (size.mode === "unverified") chip(L("Optimizer (QGO) active, effect on the resolution unknown", "Optimiseur (QGO) actif, effet sur la résolution inconnu"), ICON_SIZE, "t-size");
+  if (size.optimizerActive) chip(L("Optimizer (QGO) active", "Optimiseur (QGO) actif"), ICON_SIZE, "t-size");
+  if (run.sharpening) chip(sharpeningText(run.sharpening, run.sharpenArea), ICON_SHARP, "t-sharp");
   var body = [el("div", { class: "ptip-label", text: L("Image", "Image") }), el("div", { class: "ptip-value" }, [strong(run.drawnW + " × " + run.drawnH), muted(L("shown by the game", "affichée par le jeu"))])];
   if (steps.length) body.push(el("div", { class: "ptip-steps" }, steps));
-  if (chips.length) body.push(el("div", { class: "ptip-chips" }, chips.map(function (text?: any) { return el("span", { class: "ptip-chip t-size", text: text }); })));
-  return el("div", { class: "ptip-row" }, [iconSvg(ICON_IMAGE, 20, "t-size"), el("div", {}, body)]);
+  if (chips.length) body.push(el("div", { class: "ptip-chips" }, chips));
+  return el("div", { class: "ptip-row" }, [iconSvg(ICON_SIZE, 20, "t-size"), el("div", {}, body)]);
 }
 
 /**
@@ -120,7 +122,7 @@ function perfTip(v?: any, run?: any, ratio?: any, held?: any, target?: any, leve
   var rows = [];
   if (run.drawnW) {
     rows.push(perfImageRow(run, v));
-  } else if (run.sharpening) rows.push(perfRow(ICON_IMAGE, "t-size", L("Image", "Image"), [strong(sharpeningText(run.sharpening, run.sharpenArea))]));
+  } else if (run.sharpening) rows.push(perfRow(ICON_SHARP, "t-sharp", L("Image", "Image"), [strong(sharpeningText(run.sharpening, run.sharpenArea))]));
   if (run.peakMb || run.minFreeMb) {
     var memory = [];
     if (run.peakMb) memory.push(strong(memoryText(run.peakMb)), muted(L("peak", "pic")));
@@ -171,8 +173,8 @@ function perfGames(lines?: any, device?: any, all?: any) {
     // A sharpened game is not compared with one that is not.
     var sharp = run.sharpening && run.sharpening !== "off" ? run.sharpening : "";
     var area = sharp ? run.sharpenArea || 0 : 0;
-    var key = [line.deviceName, line.perfTarget, mode, percent, size.pixels, sharp, area].join("|");
-    var combo = game.combos[key] || (game.combos[key] = { device: line.deviceName, target: line.perfTarget, mode: mode, percent: percent, sharp: sharp, area: area, players: 0, seconds: 0, held: 0, ratios: [], fps: [], lows: [], last: line });
+    var key = [line.deviceName, line.perfTarget, mode, percent, size.pixels, size.way, sharp, area].join("|");
+    var combo = game.combos[key] || (game.combos[key] = { device: line.deviceName, target: line.perfTarget, mode: mode, percent: percent, size: size, sharp: sharp, area: area, players: 0, seconds: 0, held: 0, ratios: [], fps: [], lows: [], last: line });
     combo.players++;
     combo.ratios.push(lineRatio(line));
     if (run.fpsMedian) combo.fps.push(shownFps(run, run.fpsMedian));
@@ -224,17 +226,46 @@ function perfGames(lines?: any, device?: any, all?: any) {
   });
 }
 
+/** The settings of a combination in words, all of them. */
 function perfSetting(c?: any) {
-  return perfResolution(c) + (c.sharp ? " · " + sharpeningText(c.sharp, c.area) : "");
+  return perfResolution(c.size) + (c.sharp ? " · " + sharpeningText(c.sharp, c.area) : "");
 }
 
-function perfResolution(c?: any) {
-  if (c.mode === "default") return L("Resolution unchanged", "Résolution inchangée");
-  if (c.mode === "custom") return c.percent ? L("Resolution at ", "Résolution à ") + c.percent + L(" % of the screen (player)", " % de l'écran (joueur)") : L("Resolution chosen by the player", "Résolution choisie par le joueur");
-  if (c.mode === "optimizer") return c.percent ? L("Resolution at ", "Résolution à ") + c.percent + L(" % (optimizer)", " % (optimiseur)") : L("Resolution forced by an optimizer", "Résolution imposée par un optimiseur");
-  if (c.mode === "modified") return L("Resolution at ", "Résolution à ") + c.percent + L(" % (system)", " % (système)");
-  if (c.mode === "unverified") return L("Resolution unknown under an optimizer", "Résolution inconnue sous optimiseur");
+/** How the image of a run was set ([size], as [readSize] says it), in words: what the marks of the list say in short. */
+function perfResolution(size?: any) {
+  var at = L("Resolution at ", "Résolution à ");
+  var way = size.way === 1 ? L(", larger than the default", ", plus grande que par défaut") : size.way === -1 ? L(", smaller than the default", ", plus petite que par défaut") : "";
+  if (size.mode === "default") return L("Resolution unchanged", "Résolution inchangée");
+  if (size.mode === "custom" && !size.given) return size.percent ? L("Resolution chosen at ", "Résolution choisie à ") + size.percent + L(" % of the screen (player), size given not known", " % de l'écran (joueur), taille donnée inconnue") : L("Resolution chosen by the player, size not known", "Résolution choisie par le joueur, taille inconnue");
+  if (size.mode === "custom") return at + (size.percent ? size.percent + L(" % of the screen", " % de l'écran") : pixelsText(size.given)) + L(" (player)", " (joueur)") + way;
+  if (size.mode === "optimizer") return at + size.percent + L(" % of the default size (optimizer)", " % de la taille par défaut (optimiseur)") + way;
+  if (size.mode === "modified") return at + size.percent + L(" % of the default size (system)", " % de la taille par défaut (système)") + way;
+  if (size.mode === "unverified") return L("Resolution unknown under an optimizer", "Résolution inconnue sous optimiseur");
   return L("Resolution setting unknown", "Réglage de résolution inconnu");
+}
+
+/** One setting as a mark: its icon in its colour, a short text, and the exact words in the tooltip and for a screen reader. */
+function perfMark(paths?: any, tone?: any, text?: any, words?: any) {
+  return el("span", { class: "perf-mark " + tone, tabindex: "0", role: "img", "data-tip": words, "aria-label": words }, [iconSvg(paths, 16, ""), el("span", { text: text })]);
+}
+
+/** The size of the image as a mark: grey when unchanged or not known, else blue, with an arrow for a larger or a smaller image than the default one, and the figure. */
+function perfSizeMark(size?: any) {
+  var arrow = size.way === 1 ? "↑ " : size.way === -1 ? "↓ " : size.way === 0 ? "= " : "";
+  var words = perfResolution(size);
+  if (size.mode === "default") return perfMark(ICON_SIZE, "m-same", L("Unchanged", "Inchangée"), words);
+  if (size.mode === "custom") {
+    var text = size.percent ? size.percent + L(" % of the screen", " % de l'écran") : size.given ? pixelsText(size.given) : L("Chosen", "Choisie");
+    return perfMark(ICON_SIZE, size.given ? "m-size" : "m-same", arrow + text + (size.given ? "" : " ?"), words);
+  }
+  if (size.mode === "optimizer") return perfMark(ICON_SIZE, "m-size", arrow + size.percent + L(" % optimizer", " % optimiseur"), words);
+  if (size.mode === "modified") return perfMark(ICON_SIZE, "m-size", arrow + size.percent + L(" % system", " % système"), words);
+  return perfMark(ICON_SIZE, "m-same", size.mode === "unverified" ? L("Optimizer ?", "Optimiseur ?") : "?", words);
+}
+
+/** The settings of a combination as marks: the size of the image, and the sharpening when there was some. */
+function perfMarks(c?: any) {
+  return el("span", { class: "perf-marks" }, [perfSizeMark(c.size), c.sharp ? perfMark(ICON_SHARP, "m-sharp", sharpeningText(c.sharp), sharpeningText(c.sharp, c.area)) : null]);
 }
 
 /** The colour of a share of the frame rate asked for, as the app colours it: green (an experience with nothing to notice) from 95 %, orange from 80 %, red under. */
@@ -311,30 +342,9 @@ function perfReferences(lines?: any, file?: any) {
   return refs;
 }
 
-/**
- * How the image of a run was set, checked against the reference of its device: the size the system recommended within 3 % (in pixels) of the reference is the original, whatever was
- * declared (an optimizer that is there may not have changed it). Further from it, the declared tool changed it (optimizer) or the system did ("modified"), and [percent] says by how much, to the
- * nearest 5, as a share of the width. Without a reference, an optimizer cannot be judged ("unverified"). A size chosen in GamePort stays as chosen, and [percent] is then the player's own figure,
- * a share of the screen (which is larger than the size advised): it is the original only when the size given is the one the system advised, within the same 3 %, whatever the figure. [ref] is the
- * reference used, if any. [pixels] is the size a run was at when the rest does not say it, so that two devices of one name are not read as the same setting with different images: the size given
- * for a choice, the size advised for a device with no reference, else nothing.
- */
+/** How the image of a run was set, read by the rule the relay shares with the site (src/shared/image-size.ts), with the reference and the screen of its device. */
 function sizeOf(run?: any, device?: any) {
-  var mode = run.sizeMode || "unknown";
-  var ref = perfRefs[device] || null;
-  var pixels = run.recommendedW && run.recommendedH ? run.recommendedW * run.recommendedH : 0;
-  var near = function (size?: any, other?: any) { return size / other >= 0.97 && size / other <= 1.03; };
-  if (mode === "custom") {
-    var given = run.givenW && run.givenH ? run.givenW * run.givenH : 0;
-    // A size chosen that is the one advised changed nothing. One advised by a system or a tool that moved away from the default of the device is still a choice of its own.
-    if (!given || !pixels || !near(given, pixels) || (ref && !near(pixels, ref.w * ref.h))) return { mode: mode, percent: run.sizePercent || 0, ref: ref, pixels: given ? run.givenW + "x" + run.givenH : "" };
-    mode = "default";
-  }
-  if (ref && pixels) {
-    if (!near(pixels, ref.w * ref.h)) return { mode: mode === "optimizer" ? "optimizer" : "modified", percent: Math.round(100 * run.recommendedW / ref.w / 5) * 5, ref: ref, pixels: "" };
-    if (mode === "optimizer") return { mode: "default", percent: 0, ref: ref, optimizerActive: true, pixels: "" };
-  } else if (mode === "optimizer") return { mode: "unverified", percent: 0, ref: ref, pixels: pixels ? run.recommendedW + "x" + run.recommendedH : "" };
-  return { mode: mode, percent: 0, ref: ref, pixels: !ref && pixels ? run.recommendedW + "x" + run.recommendedH : "" };
+  return readSize(run, perfRefs[device] || null, perfFile[device] && perfFile[device].screen);
 }
 
 /** Reads the references of the set that is shown, whatever the page, so the tooltip of a run says the same thing everywhere (a hover builds it from the references read by then). */
@@ -356,6 +366,7 @@ function perfReferenceCard() {
   var rows = names.map(function (name?: any) {
     var r = perfRefs[name];
     file[name] = { width: r.w, height: r.h };
+    if (perfFile[name] && perfFile[name].screen) file[name].screen = perfFile[name].screen;
     var source = r.source === "file" ? L("from the file", "du fichier") : r.runs + L(" of ", " sur ") + r.of + L(r.of === 1 ? " run" : " runs", r.of === 1 ? " mesure" : " mesures");
     return el("div", { class: "perf-line" }, [el("span", { text: name }), el("b", { text: r.w + " × " + r.h }), el("span", { class: "muted", text: source })]);
   });
@@ -377,19 +388,10 @@ function perfMatches(filter?: any, line?: any) {
 var PERF_KIND_FR = { quest: "Tous les Quest", pico: "Tous les Pico", samsung: "Tous les Samsung", phone: "Tous les téléphones", tablet: "Toutes les tablettes", other: "Tous les autres appareils" };
 function perfKindName(kind?: any) { return L(KIND_ALL[kind] || "All " + kind, PERF_KIND_FR[kind] || "Tous les " + kind); }
 
-/**
- * What was done to the resolution of a game measured only with a changed one, as a mark that names who did it: blue for the player ("Player 85 % of the screen") or an optimizer ("Optimizer + 30 %"), grey for
- * the system alone ("System - 10 %"), none for the image as it comes. Several kinds of change in one game say "Resolution changed".
- */
+/** The size of the image of a game measured only with a changed one, as the mark its line carries. Several of them in one game say "Several settings". */
 function perfChangedChip(g?: any) {
-  var c = g.single;
-  var shift = function (percent?: any) { return (percent >= 100 ? "+ " : "- ") + Math.abs(percent - 100) + " %"; };
-  var text = L("Resolution changed", "Résolution modifiée"), tip = L("Measured with a resolution other than the original one", "Mesuré avec une résolution autre que celle d'origine"), tone = "";
-  if (c && c.mode === "custom") { text = L("Player", "Joueur") + (c.percent ? " " + c.percent + L(" % of the screen", " % de l'écran") : ""); tip = L("A resolution chosen by the player", "Une résolution choisie par le joueur"); }
-  else if (c && c.mode === "optimizer") { text = L("Optimizer ", "Optimiseur ") + (c.percent ? shift(c.percent) : ""); tip = L("A resolution changed by an optimizer", "Une résolution modifiée par un optimiseur"); }
-  else if (c && c.mode === "modified") { text = L("System ", "Système ") + shift(c.percent); tip = L("The system recommended another size than the default one of the device (a dynamic resolution, for one)", "Le système a recommandé une autre taille que celle par défaut de l'appareil (une résolution dynamique, par exemple)"); tone = " perf-system"; }
-  else if (c && c.mode === "unverified") { text = L("Optimizer (QGO), effect unknown", "Optimiseur (QGO), effet inconnu"); tip = L("An optimizer is active and the default size of this device is not known", "Un optimiseur est actif et la taille par défaut de cet appareil n'est pas connue"); tone = " perf-system"; }
-  return el("span", { class: "perf-changed" + tone, tabindex: "0", "data-tip": tip, "aria-label": tip }, [iconSvg(ICON_IMAGE, 16, "t-size"), el("span", { text: text.trim() })]);
+  if (g.single) return perfSizeMark(g.single.size);
+  return perfMark(ICON_SIZE, "m-size", L("Several settings", "Plusieurs réglages"), L("Measured with several settings, none of them the original resolution", "Mesuré avec plusieurs réglages, aucun à la résolution d'origine"));
 }
 
 /** Where a game was measured: its headset and frame rate, or how many headsets and which range of rates when the answers differ. */
@@ -409,7 +411,7 @@ function perfBar(share?: any) {
 /** One combination on a line: the headset, the frame rate to hold, the image, how steady, how many players, and the badge whose hover lays out the latest run. */
 function perfLine(c?: any) {
   return el("div", { class: "perf-line" }, [
-    el("span", { text: c.device }), el("span", { text: c.target + " Hz" }), el("span", { class: "muted", text: perfSetting(c) }),
+    el("span", { text: c.device }), perfMark(ICON_GAUGE, "m-rate", c.target + " Hz", L("Frame rate asked for: ", "Fréquence demandée : ") + c.target + " Hz"), perfMarks(c),
     perfMid(c.fpsMedian ? c.fpsMedian + " / " + c.target + " fps" : "", lowText(c.fpsLow)), perfBar(c.share), el("span", { class: "muted", text: c.players + L(c.players === 1 ? " player" : " players", c.players === 1 ? " joueur" : " joueurs") }), perfPill(c.last),
   ]);
 }

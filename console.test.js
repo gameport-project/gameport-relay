@@ -301,16 +301,16 @@ describe("reading the votes", () => {
     const el = (tag, attrs, kids) => ({ attrs: attrs || {}, kids: (kids || []).filter(Boolean) });
     const text = (node) => (node.attrs.text !== undefined ? node.attrs.text : node.kids.map(text).join(" ")).replace(/\s+/g, " ").trim();
     const refs = { "Meta Quest 3": { w: 1680, h: 1760 }, "Meta Quest 3S": { w: 1680, h: 1760 } };
-    const context = { LANG: "en", el, iconSvg: () => el("svg"), ICON_IMAGE: [], perfRefs: refs };
+    const context = { LANG: "en", el, iconSvg: () => el("svg"), ICON_SIZE: [], ICON_SHARP: [], perfRefs: refs, perfFile: {} };
     vm.createContext(context);
-    vm.runInContext(["L", "sizeOf", "signedPercent", "imageStep", "chosenStep", "strong", "muted", "sharpeningText", "perfImageRow"].map(grab).join("\n"), context);
+    vm.runInContext(["L", "sizeOf", "readSize", "screenShare", "pixelsText", "signedPercent", "imageStep", "chosenStep", "strong", "muted", "sharpeningText", "perfImageRow"].map(grab).join("\n"), context);
     const row = (run, device) => text(context.perfImageRow(run, { deviceName: device }));
     // The game agrees to what it is given, and the system lowered it: not the player, and not the game.
     assert.match(row({ sizeMode: "default", drawnW: 1512, drawnH: 1584, recommendedW: 1512, recommendedH: 1584 }, "Meta Quest 3S"), /System - 10 %.*Player unchanged.*Game nothing added/);
     // The game draws more than it was given: its own doing.
     assert.match(row({ sizeMode: "default", drawnW: 2016, drawnH: 2112, recommendedW: 1680, recommendedH: 1760 }, "Meta Quest 3"), /Player unchanged.*Game \+ 20 %/);
     // The player chose a size: it is theirs, and the game added nothing to it.
-    const chosen = row({ sizeMode: "custom", sizePercent: 140, drawnW: 2352, drawnH: 2464, givenW: 2352, recommendedW: 1680, recommendedH: 1760 }, "Meta Quest 3");
+    const chosen = row({ sizeMode: "custom", sizePercent: 140, drawnW: 2352, drawnH: 2464, givenW: 2352, givenH: 2464, recommendedW: 1680, recommendedH: 1760 }, "Meta Quest 3");
     assert.match(chosen, /Player chosen: 140 % of the screen 140 % of the advised size Game nothing added.*changed by the player/);
     // The figure is the player's own, a share of the screen: the share of the size advised is told apart, under it.
     const square = (percent, given, advised, more) => ({ sizeMode: "custom", sizePercent: percent, drawnW: given, drawnH: given, givenW: given, givenH: given, recommendedW: advised, recommendedH: advised, ...more });
@@ -327,9 +327,20 @@ describe("reading the votes", () => {
     assert.ok(/chosen: 70 % of the screen 101 % of the advised size/.test(same) && !same.includes("changed by"), same);
     // What the run does not carry is not made up: no size given, no share of the advised one and nothing said of the game; no figure of the player, no share of the screen.
     const ungiven = row(square(100, 2160, 1504, { givenW: undefined, givenH: undefined }), "Pico 4");
-    assert.ok(/chosen: 100 % of the screen Resolution chosen by the player/.test(ungiven) && !/advised|Game/.test(ungiven), ungiven);
+    assert.ok(/chosen: 100 % of the screen size given not known Resolution chosen by the player/.test(ungiven) && !/advised|Game/.test(ungiven), ungiven);
     const unsaid = row(square(undefined, 2160, 1504), "Pico 4");
-    assert.ok(/chosen: 144 % of the advised size/.test(unsaid) && !unsaid.includes("screen"), unsaid);
+    assert.ok(/chosen: 2160 × 2160 144 % of the advised size/.test(unsaid) && !unsaid.includes("screen"), unsaid);
+    // A size given is a choice of the player even when the answer says "default" (they went back to it after the run), and never green: its colour says the image is another size.
+    refs["Meta Quest 2"] = { w: 1440, h: 1584 };
+    const reset = { sizeMode: "default", drawnW: 3664, drawnH: 3840, givenW: 3664, givenH: 3840, recommendedW: 1440, recommendedH: 1584 };
+    const tone = (run, device) => { const found = []; const walk = (node) => { if (/chosen/.test(node.attrs.text || "") && "class" in node.attrs) found.push(node.attrs.class); node.kids.forEach(walk); }; walk(context.perfImageRow(run, { deviceName: device })); return found[0]; };
+    assert.match(row(reset, "Meta Quest 2"), /Player chosen: 3664 × 3840 254 % of the advised size Game nothing added.*changed by the player/);
+    context.perfFile = JSON.parse(readFileSync(new URL("./device_resolutions.json", import.meta.url), "utf8"));
+    assert.match(row(reset, "Meta Quest 2"), /Player chosen: 200 % of the screen 254 % of the advised size Game nothing added.*changed by the player/);
+    assert.equal(tone(reset, "Meta Quest 2"), "st-up");
+    assert.equal(tone(square(70, 1512, 1504), "Pico 4"), "st-ok");
+    assert.equal(tone(square(100, 2160, 1504, { givenW: undefined }), "Pico 4"), "", "nothing is said of a size that is not known");
+    context.perfFile = {};
     assert.match(row({ sizeMode: "custom", drawnW: 2160, drawnH: 2160, recommendedW: 1504, recommendedH: 1504 }, "Pico 4"), /chosen: size not known/);
     assert.match(row({ sizeMode: "custom", sizePercent: 100, drawnW: 2160, drawnH: 2160 }, "Pico 4"), /Player chosen: 100 % of the screen/);
     // An optimizer that raised the recommendation is named; one that left it as it was is only said to be there.
@@ -398,14 +409,14 @@ describe("reading the votes", () => {
     const node = (tag, attrs, kids) => ({ tag, attrs: attrs || {}, kids: (kids || []).filter(Boolean), appendChild(kid) { this.kids.push(kid); }, addEventListener() {}, setAttribute() {}, style: {} });
     const drawn = [];
     const context = {
-      LANG: "fr", el: node, iconSvg: () => node("svg"), ICON_IMAGE: [], ICON_GAUGE: [],
+      LANG: "fr", el: node, iconSvg: () => node("svg"), ICON_SIZE: [], ICON_SHARP: [], ICON_GAUGE: [],
       document: { createTextNode: (value) => ({ attrs: { text: value }, kids: [] }), getElementById: () => ({ textContent: "", appendChild: (kid) => drawn.push(kid) }) },
       state: { performance: null, env: "prod", extra: {}, perfOrder: "", perfDevice: "", perfGroup: "device" },
       select: (choices, value, labels) => node("select", { choices, labels }), listTools: () => ({ ready() {} }),
       allGames: () => [], resolveName() {}, gameCover: () => node("cover"), gameLink: (id) => node("a", { text: "game " + id }),
     };
     vm.createContext(context);
-    const names = ["L", "shownFps", "perfMatches", "perfKindName", "sizeOf", "perfReferences", "median", "lineRatio", "perfLevel", "perfBar", "perfMid", "lowText", "perfWhere", "perfRates", "perfResolution", "perfSetting", "sharpeningText", "perfLine", "perfPill", "perfChangedChip", "perfGames", "perfGameRow", "perfAggregate", "perfGroupRow", "drawPerformance", "strong", "muted", "signedPercent", "perfReferenceCard"];
+    const names = ["L", "shownFps", "perfMatches", "perfKindName", "sizeOf", "readSize", "screenShare", "pixelsText", "perfMark", "perfMarks", "perfSizeMark", "perfReferences", "median", "lineRatio", "perfLevel", "perfBar", "perfMid", "lowText", "perfWhere", "perfRates", "perfResolution", "perfSetting", "sharpeningText", "perfLine", "perfPill", "perfChangedChip", "perfGames", "perfGameRow", "perfAggregate", "perfGroupRow", "drawPerformance", "strong", "muted", "signedPercent", "perfReferenceCard"];
     vm.runInContext(`var perfRefs = {}; var perfFile = {};\n${script.match(/var KIND_ALL = [^;]+;/)[0]}\n${script.match(/var PERF_KIND_FR = [^;]+;/)[0]}\n${names.map(grab).join("\n")}\nfunction perfTip() { return null; }`, context);
     const line = (appId, deviceName, device, target, median, low, updated, mode = "default", extra = {}) => ({ appId, deviceName, device, perfTarget: target, perfSeconds: 600, perfHeld: 500, updated, run: { fpsMedian: median, fpsLow: low, fpsTarget: target, sizeMode: mode, recommendedW: 1680, recommendedH: 1760, ...extra } });
     // A game with space warp hands over half of the frames: 36 of 72 is the full rate, not half of it.
@@ -427,7 +438,7 @@ describe("reading the votes", () => {
     assert.ok(byDevice[0].startsWith("Tous les Quest") && byDevice.some((row) => row.startsWith("Meta Quest 3S")) && byDevice.some((row) => row.startsWith("Tous les Pico")));
     // The kind is read over its players: 100 % and 83 % make 92 %.
     assert.match(byDevice[0], /92 %/);
-    assert.ok(byDevice.some((row) => row.includes("Joueur 85 % de l'écran")));
+    assert.ok(byDevice.some((row) => row.includes("85 % de l'écran")));
     drawn.length = 0;
     context.state.perfGroup = "game";
     vm.runInContext("drawPerformance()", context);
@@ -441,19 +452,22 @@ describe("reading the votes", () => {
     const context = { LANG: "en" };
     vm.createContext(context);
     // The page is one script: the whole block of the performance page is taken, up to the first function that draws.
-    vm.runInContext(script.slice(from, script.indexOf("function loadPerfRefs(")) + script.match(/function L\([^\n]+/)[0] + script.slice(script.indexOf("function perfMatches("), script.indexOf("var PERF_KIND_FR")), context);
+    vm.runInContext(script.slice(from, script.indexOf("function loadPerfRefs(")) + script.slice(script.indexOf("function screenShare("), script.indexOf("function memoryText(")) + script.match(/function L\([^\n]+/)[0] + script.slice(script.indexOf("function perfMatches("), script.indexOf("var PERF_KIND_FR")) + script.slice(script.indexOf("function pixelsText("), script.indexOf("/**", script.indexOf("function pixelsText("))), context);
     const run = (deviceName, mode, percent, given, advised) => ({ appId: 1, deviceName, device: "pico", perfTarget: 72, perfSeconds: 600, perfHeld: 600, updated: "2026-12-20", run: { fpsMedian: 72, fpsTarget: 72, sizeMode: mode, sizePercent: percent, givenW: given, givenH: given, recommendedW: advised, recommendedH: advised } });
     const groups = (lines, file) => { context.perfFile = file || {}; return JSON.parse(JSON.stringify(context.perfGames(lines)[0].combos.map((c) => [c.device, context.perfSetting(c), c.players]))); };
     const plain = run("Pico 4", "default", undefined, undefined, 1504);
     assert.deepEqual(groups([plain, run("Pico 4", "custom", 70, 1512, 1504), run("Pico 4", "custom", 100, 2160, 1504), run("Pico 4", "custom", 80, 1728, 1504), run("Pico 4 Ultra", "custom", 100, 2160, 1920)]), [
       ["Pico 4", "Resolution unchanged", 2],
-      ["Pico 4", "Resolution at 100 % of the screen (player)", 1], ["Pico 4", "Resolution at 80 % of the screen (player)", 1], ["Pico 4 Ultra", "Resolution at 100 % of the screen (player)", 1],
+      ["Pico 4", "Resolution at 100 % of the screen (player), larger than the default", 1], ["Pico 4", "Resolution at 80 % of the screen (player), larger than the default", 1], ["Pico 4 Ultra", "Resolution at 100 % of the screen (player), larger than the default", 1],
     ]);
+    // An answer that says "default" for a run given another size is not in the group of the default ones, and is that of the players who chose it.
+    const screens = { "Pico 4": { width: 1504, height: 1504, screen: { width: 2160, height: 2160 } } };
+    assert.deepEqual(groups([plain, run("Pico 4", "default", undefined, 2160, 1504), run("Pico 4", "custom", 100, 2160, 1504)], screens).map((g) => g.slice(1)), [["Resolution unchanged", 1], ["Resolution at 100 % of the screen (player), larger than the default", 2]]);
     // One name, two advised sizes: the same size given is the same setting, another one is not, and neither are two sizes each advised to its own device when the name has no reference.
     assert.deepEqual(groups([run("XR", "custom", 100, 2160, 1504), run("XR", "custom", 100, 2160, 1920)]).map((g) => g[2]), [2]);
     assert.deepEqual(groups([run("XR", "custom", 100, 2160, 1504), run("XR", "custom", 100, 2560, 1920)]).map((g) => g[2]), [1, 1]);
     assert.deepEqual(groups([run("XR", "custom", 70, 1504, 1504), run("XR", "custom", 70, 1920, 1920)]).map((g) => g[2]), [1, 1]);
-    assert.deepEqual(groups([run("XR", "custom", undefined, 2160, 1504)]), [["XR", "Resolution chosen by the player", 1]]);
+    assert.deepEqual(groups([run("XR", "custom", undefined, 2160, 1504)]), [["XR", "Resolution at 2160 × 2160 (player), larger than the default", 1]]);
   });
 
   it("lists the votes of a game in the real set or the test set, and nothing from another game", async () => {
@@ -1174,7 +1188,7 @@ describe("the measured runs of the console", () => {
     };
     const context = { LANG: "en", perfFile: {} };
     vm.createContext(context);
-    vm.runInContext(["perfReferences", "sizeOf"].map(grab).join("\n") + "\nvar perfRefs = {};", context);
+    vm.runInContext(["perfReferences", "sizeOf", "readSize", "screenShare"].map(grab).join("\n") + "\nvar perfRefs = {};", context);
     const line = (deviceName, mode, w, h, recW, recH) => ({ deviceName, run: { sizeMode: mode, drawnW: w, drawnH: h, recommendedW: recW, recommendedH: recH } });
     const lines = [line("Quest 3", "default", 1680, 1760, 1680, 1760), line("Quest 3", "default", 1680, 1760, 1680, 1760), line("Quest 3", "default", 1200, 1300, 1680, 1760), line("Quest 3S", "default", 1680, 1760, 1680, 1760)];
     context.perfRefs = context.perfReferences(lines, {});
@@ -1197,8 +1211,20 @@ describe("the measured runs of the console", () => {
     assert.deepEqual(chosen(80, 1728, 1920), ["custom", 80]);
     assert.deepEqual(chosen(70, 1512, 1504), ["default", 0]);
     assert.deepEqual(chosen(100, undefined, 1504), ["custom", 100], "a run that does not say the size given is not taken for the original");
-    // The size advised by a system that left the default of the device, chosen by the player, is not the original.
-    assert.deepEqual(chosen(70, 1400, 1400, "Quest 3"), ["custom", 70]);
+    // The size advised by a system that left the default of the device reads the same whether the answer declares a choice or not.
+    assert.deepEqual(chosen(70, 1400, 1400, "Quest 3"), ["modified", 85]);
+    assert.deepEqual([context.sizeOf({ sizeMode: "default", givenW: 1400, givenH: 1400, recommendedW: 1400, recommendedH: 1400 }, "Quest 3")].map((s) => [s.mode, s.percent]), [["modified", 85]]);
+    // The size given decides, whatever the answer declares: on a known screen its share is read from it, and one that is no step of the app has none.
+    context.perfFile = JSON.parse(readFileSync(new URL("./device_resolutions.json", import.meta.url), "utf8"));
+    const used = (device, run) => { const s = context.sizeOf(run, device); return [s.mode, s.percent, s.way, s.optimizerActive]; };
+    const quest2 = { givenW: 3664, givenH: 3840, recommendedW: 1440, recommendedH: 1584 };
+    for (const mode of ["default", "custom", undefined]) assert.deepEqual(used("Meta Quest 2", { ...quest2, sizeMode: mode, sizePercent: 100 }), ["custom", 200, 1, false]);
+    assert.deepEqual(used("Meta Quest 2", { ...quest2, sizeMode: "optimizer" }), ["custom", 200, 1, true]);
+    assert.deepEqual(used("Meta Quest 2", { ...quest2, givenW: 3000, givenH: 3100, sizeMode: "default" }), ["custom", 0, 1, false]);
+    assert.deepEqual(used("Unnamed", { ...quest2, sizeMode: "default" }), ["custom", 0, 1, false]);
+    assert.deepEqual(used("Meta Quest 3S", { sizeMode: "custom", sizePercent: 50, givenW: 916, givenH: 960, recommendedW: 1680, recommendedH: 1760 }), ["custom", 50, -1, false]);
+    assert.deepEqual(used("Meta Quest 2", { sizeMode: "default", recommendedW: 1440, recommendedH: 1584 }), ["default", 0, null, false]);
+    context.perfFile = {};
     // The file wins over the runs.
     const refs = JSON.parse(JSON.stringify(context.perfReferences(lines, { "Quest 3": { width: 1800, height: 1900 }, "Pico 4": { width: 2160, height: 2160 } })));
     assert.deepEqual([refs["Quest 3"].w, refs["Quest 3"].source, refs["Pico 4"].h], [1800, "file", 2160]);

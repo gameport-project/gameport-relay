@@ -19,6 +19,7 @@ const scripts = [
   "pages/game-price.ts",
   "pages/game-controllers.ts",
   "pages/game-votes.ts",
+  "../../shared/image-size.ts",
   "pages/performance.ts",
   "pages/requests.ts",
   "components/links-and-tables.ts",
@@ -34,7 +35,8 @@ const scripts = [
   "boot.ts",
 ];
 // A TypeScript file is served with its types blanked out: what runs is the code as it is written.
-const read = (path) => (path.endsWith(".ts") ? tsBlankSpace(text(path)) : text(path));
+// A file of src/shared is a module for the relay: in the one script of the page, its functions are declared like the others.
+const read = (path) => (path.endsWith(".ts") ? tsBlankSpace(text(path)).replace(/^export (?=function )/gm, "") : text(path));
 const together = (folder, names) => names.map((name) => read(`${folder}/${name}`)).join("").replace(/\n$/, "");
 const page = text("index.html")
   .replace("/*__GP_STYLES__*/", () => together("styles", styles))

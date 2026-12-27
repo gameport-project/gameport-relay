@@ -32,7 +32,9 @@ function reportPill(state?: any) {
 }
 
 var ICON_GAUGE = ["M4 17a8 8 0 1116 0", "M12 17l4-5", "M12 17h.01"];
-var ICON_IMAGE = ["M3 5h18v14H3z", "M3 16l5-5 4 4 3-3 6 6"];
+// The settings of a run, each with one icon and one colour everywhere, the ones of the app: the size of the image blue, the sharpening pink, the frame rate green with the gauge.
+var ICON_SIZE = ["M3 5h18v14H3z", "M6.5 11.5v-3h3", "M17.5 12.5v3h-3"];
+var ICON_SHARP = ["M13 3.5a8.6 8.6 0 010 17z", "M9 5.5h.01", "M9 10h.01", "M9 14h.01", "M9 18.5h.01", "M5.5 8h.01", "M5.5 12h.01", "M5.5 16h.01"];
 var ICON_CHIP = ["M7 7h10v10H7z", "M9 3v4", "M15 3v4", "M9 17v4", "M15 17v4", "M3 9h4", "M3 15h4", "M17 9h4", "M17 15h4"];
 var ICON_CLOCK = ["M12 3a9 9 0 100 18 9 9 0 000-18", "M12 7v5l3 2"];
 var ICON_HEADSET = ["M4 9c0-1 1-2 2-2h12c1 0 2 1 2 2v6c0 1-1 2-2 2h-3l-2-3h-2l-2 3H6c-1 0-2-1-2-2z"];

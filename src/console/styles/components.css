@@ -126,14 +126,14 @@ details.incompat.is-incompatible > summary { color:#ff9a9a; }
 .ptip-fill.good { background:#4cc38a; } .ptip-fill.ok { background:#f0b24a; } .ptip-fill.bad { background:#ef6b6b; } .ptip-fill.none { background:var(--muted); }
 .ptip-low { font-size:13px; margin-top:6px; } .ptip-low b { font-weight:700; }
 .ptip-steps { margin-top:6px; padding-left:12px; border-left:2px solid var(--line); display:flex; flex-direction:column; gap:2px; font-size:13px; } .ptip-step { display:flex; justify-content:space-between; gap:18px; } .ptip-step span { color:var(--muted); } .ptip-step b { font-weight:700; } .ptip-step .st-up { color:#f0b24a; } .ptip-step .st-ok { color:#4cc38a; } .ptip-said { text-align:right; } .ptip-said small { display:block; color:var(--muted); font-size:12px; }
-.ptip-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .ptip-chips .ptip-chip { color:#6aa9ff; }
+.ptip-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .ptip-chips .ptip-chip { display:inline-flex; align-items:center; gap:5px; white-space:normal; }
 .ptip-pair { display:inline-flex; align-items:baseline; gap:5px; white-space:nowrap; }
 .ptip-rows { display:flex; flex-direction:column; gap:9px; padding-top:10px; border-top:1px solid var(--line); }
 .ptip-row { display:grid; grid-template-columns:22px minmax(0,1fr); column-gap:10px; align-items:start; }
 .ptip-label { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:600; }
 .ptip-value { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; font-size:13px; } .ptip-value b { font-weight:700; font-size:14px; } .ptip-value span { color:var(--muted); }
 .ptip-value .ptip-chip { color:inherit; }
-.ptip .t-size { color:#6aa9ff; } .ptip .t-mem { color:#b48bff; } .ptip .t-time { color:#f0b24a; } .ptip .t-device { color:#4cc3d9; }
+.ptip .t-size { color:#6aa9ff; } .ptip .t-sharp { color:#f48fb1; } .ptip .t-mem { color:#b48bff; } .ptip .t-time { color:#f0b24a; } .ptip .t-device { color:#4cc3d9; }
 .ptip .ico-perf-good { color:#4cc38a; } .ptip .ico-perf-ok { color:#f0b24a; } .ptip .ico-perf-bad { color:#ef6b6b; }
 .tip.on { opacity:1; } .tip .tone-works { color:var(--answer-works); } .tip .tone-works_controls { color:var(--answer-works-controls); } .tip .tone-offline_only { color:var(--answer-offline); } .tip .tone-fails { color:var(--answer-fails); }
 .ico-perf-good { color:#4cc38a; } .ico-perf-ok { color:#f0b24a; } .ico-perf-bad { color:#ef6b6b; } .ico-perf-none { color:var(--muted); }

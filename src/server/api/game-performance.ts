@@ -1,4 +1,6 @@
 // How one game ran on each device, for the page of the game on the site: what the runs measured, grouped by device and by the settings they used.
+import DEVICE_RESOLUTIONS from "../../../device_resolutions.json" with { type: "json" };
+import { readSize } from "../../shared/image-size.ts";
 import { deviceName } from "../services/device_names.ts";
 import { MIN_PERF_SECONDS } from "./input.ts";
 import { reply } from "./reply.ts";
@@ -34,20 +36,24 @@ export function brandOf(kind, name) {
 }
 
 /**
- * How the size of the picture was set. "forced": a tool of the device (an app such as QGO, or system settings) set it, GamePort's choice was left out. "custom": the player chose a
- * percentage of the device's screen (never of the size the system advises) and the game was given it (a run that did not receive the picture asked for is only a run at the size the game drew). Else "default".
+ * How the size of the picture was set, by the rule of the console ([readSize]), in the words the site knows. "forced": a tool of the device (an app such as QGO) set it, or one is there and nothing
+ * says whether it did. "custom": a size of the player's choice, always with [percent], a share of the device's screen (never of the size the system advises). Else "default": also a choice with
+ * no size given known (the player may have made it after the run), one whose share of the screen is not known, since the site writes the percentage of every "custom" line, and a size the system moved by itself. [name] is the device as device_resolutions.json names it.
  */
-export function sizeKindOf(row) {
-  if (row.size_mode === "optimizer") return { kind: "forced" };
-  if (row.size_mode === "custom" && row.given_w > 0 && row.size_percent > 0) return { kind: "custom", percent: row.size_percent };
+export function sizeKindOf(row, name = "") {
+  const known = DEVICE_RESOLUTIONS[name];
+  const run = { sizeMode: row.size_mode, sizePercent: row.size_percent, givenW: row.given_w, givenH: row.given_h, recommendedW: row.recommended_w, recommendedH: row.recommended_h };
+  const size = readSize(run, known ? { w: known.width, h: known.height } : null, known?.screen);
+  if (size.mode === "optimizer" || size.mode === "unverified") return { kind: "forced" };
+  if (size.mode === "custom" && size.given && size.percent) return { kind: "custom", percent: size.percent };
   return { kind: "default" };
 }
 
 /** The lines of one device: one for each rate asked for, size of the picture and sharpening that runs had in common. */
-function linesOf(runs) {
+function linesOf(runs, name) {
   const grouped = new Map();
   for (const run of runs) {
-    const size = sizeKindOf(run);
+    const size = sizeKindOf(run, name);
     const sharpened = SHARPENING_ON.has(run.sharpening);
     const key = [run.fps_target, run.drawn_w, run.drawn_h, size.kind, size.percent ?? 0, sharpened ? run.sharpening : "", run.space_warp ? "warp" : ""].join("|");
     const line = grouped.get(key) ?? { hz: run.fps_target, w: run.drawn_w, h: run.drawn_h, size: size.kind, ...(run.space_warp ? { spaceWarp: true } : {}), ...(size.percent ? { percent: size.percent } : {}), ...(sharpened ? { sharpening: run.sharpening } : {}), runs: [] };
@@ -96,7 +102,7 @@ export function groupDevices(rows) {
   }
   const brands = new Map();
   for (const entry of devices.values()) {
-    const lines = linesOf(entry.runs);
+    const lines = linesOf(entry.runs, entry.name);
     const device = { name: entry.name, n: entry.runs.length, ...verdictOf(lines), lines };
     brands.set(entry.brand, [...(brands.get(entry.brand) ?? []), device]);
   }
@@ -113,7 +119,7 @@ export function groupDevices(rows) {
 export async function gamePerformance(env, table, appId) {
   let rows = [];
   // The codename of the answer the run came with (a Quest 2, 3 or 3S may give "Quest" as its model, see COUNTED_MODEL), then, for a database that lacks a migration, fewer columns.
-  const base = "app_id, device, model, size_mode, size_percent, drawn_w, drawn_h, given_w, fps_median, fps_low, fps_target, run_seconds";
+  const base = "app_id, device, model, size_mode, size_percent, drawn_w, drawn_h, given_w, given_h, recommended_w, recommended_h, fps_median, fps_low, fps_target, run_seconds";
   const attempts = [
     { select: `${base}, sharpening, space_warp, (SELECT v.codename FROM ${table} v WHERE v.app_id = r.app_id AND v.voter = r.voter LIMIT 1) AS codename` },
     { select: `${base}, sharpening, space_warp` },

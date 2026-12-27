@@ -22,16 +22,26 @@ describe("how a game ran, by device", () => {
     assert.equal(brandOf("other", "SM-I610"), "Other devices");
   });
 
-  it("counts a size as chosen only when the game was given it", () => {
-    assert.deepEqual(sizeKindOf(run({ size_mode: "custom", size_percent: 200, given_w: null })), { kind: "default" });
-    assert.deepEqual(sizeKindOf(run({ size_mode: "custom", size_percent: 50, given_w: 916 })), { kind: "custom", percent: 50 });
+  it("reads the size by what the run was given, as the console does", () => {
+    assert.deepEqual(sizeKindOf(run({ size_mode: "custom", size_percent: 200, given_w: null })), { kind: "default" }, "a choice may have been made after the run: without the size given nothing says the run used it");
+    assert.deepEqual(sizeKindOf(run({ size_mode: "custom", size_percent: 50, given_w: 916, given_h: 960 })), { kind: "custom", percent: 50 });
+    const quest2 = { given_w: 3664, given_h: 3840, recommended_w: 1440, recommended_h: 1584 };
+    assert.deepEqual(sizeKindOf(run(quest2), "Meta Quest 2"), { kind: "custom", percent: 200 }, "the size given wins over the mode of the answer");
+    assert.deepEqual(sizeKindOf(run({ ...quest2, size_mode: "optimizer" }), "Meta Quest 2"), { kind: "custom", percent: 200 });
+    assert.deepEqual(sizeKindOf(run(quest2), "XR-1234"), { kind: "default" }, "the site writes the percentage of every custom line: none is sent without it");
+    const pico = { size_mode: "custom", given_w: 2160, given_h: 2160, size_percent: 100 };
+    assert.deepEqual(sizeKindOf(run({ ...pico, recommended_w: 1504, recommended_h: 1504 }), "Pico 4"), { kind: "custom", percent: 100 });
+    assert.deepEqual(sizeKindOf(run({ ...pico, recommended_w: 1920, recommended_h: 1920 }), "Pico 4 Ultra"), { kind: "custom", percent: 100 });
+    assert.deepEqual(sizeKindOf(run({ ...pico, given_w: 1512, given_h: 1512, size_percent: 70, recommended_w: 1504, recommended_h: 1504 }), "Pico 4"), { kind: "default" }, "the size advised");
+    assert.deepEqual(sizeKindOf(run({ size_mode: "optimizer", recommended_w: 2184, recommended_h: 2288 }), "Meta Quest 3"), { kind: "forced" });
+    assert.deepEqual(sizeKindOf(run({ size_mode: "optimizer", recommended_w: 1680, recommended_h: 1760 }), "Meta Quest 3"), { kind: "default" }, "an optimizer that left the size as it was");
     assert.deepEqual(sizeKindOf(run({ size_mode: "optimizer" })), { kind: "forced" });
   });
 
   it("groups the runs of a device by rate, size and sharpening and leaves out the ones too short or empty", () => {
     const brands = groupDevices([
       run({}), run({ fps_low: 72 }), run({ run_seconds: 30 }), run({ fps_median: 0 }),
-      run({ drawn_w: 916, drawn_h: 960, size_mode: "custom", size_percent: 50, given_w: 916, fps_median: 73 }),
+      run({ drawn_w: 916, drawn_h: 960, size_mode: "custom", size_percent: 50, given_w: 916, given_h: 960, fps_median: 73 }),
       run({ model: "Quest 2", fps_low: 65 }), run({ model: "Quest 2", fps_low: 70 }),
       run({ device: "pico", model: "A8210", fps_target: 90, fps_median: 90, fps_low: 88, drawn_w: 1504, drawn_h: 1504, sharpening: "high" }),
       run({ device: "pico", model: "A8210", fps_target: 90, fps_median: 90, fps_low: 88, drawn_w: 1504, drawn_h: 1504, sharpening: "off" }),
@@ -47,6 +57,16 @@ describe("how a game ran, by device", () => {
     assert.equal(pico.name, "Pico 4 Pro");
     assert.deepEqual(pico.lines.map((l) => l.sharpening ?? "none").sort(), ["high", "none"], "sharpening off is not shown");
     assert.ok(!JSON.stringify(brands).includes("voter"));
+  });
+
+  it("keeps the runs of another size apart from the default ones, in the format the site reads", () => {
+    const usual = { model: "Quest 2", drawn_w: 1440, drawn_h: 1584, recommended_w: 1440, recommended_h: 1584 };
+    const large = { ...usual, drawn_w: 3664, drawn_h: 3840, given_w: 3664, given_h: 3840, fps_median: 35, fps_low: 20 };
+    const [group] = groupDevices([run(usual), run(usual), run(large), run({ ...large, size_mode: "custom", size_percent: 200 })]);
+    assert.deepEqual(group.devices[0].lines, [
+      { hz: 72, w: 3664, h: 3840, size: "custom", percent: 200, fps: 35, low: [20, 20], n: 2, state: "bad" },
+      { hz: 72, w: 1440, h: 1584, size: "default", fps: 72, low: [71, 71], n: 2, state: "good" },
+    ]);
   });
 
   it("says a device holds one rate and not the other", () => {
