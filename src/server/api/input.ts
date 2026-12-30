@@ -159,6 +159,10 @@ const CONTEXT_NUMBERS = { sdk: [1, 99], pat: [0, 10_000_000], free: [0, 100_000_
 const OPTIONS_TEXT = /^(?:[a-z][a-z0-9_]{0,31}:(?:on|off|auto)(?:,(?!$)|$))*$/;
 const MAX_OPTIONS_LENGTH = 600;
 
+/** A graphics driver as the app names it ("device", "turnip-26.3.0-r9"), and its version ("512.772.0"). */
+const DRIVER_ID = /^[a-z0-9][a-z0-9.\-]{0,39}$/;
+const DRIVER_VERSION = /^[0-9][0-9.]{0,19}$/;
+
 /** The context of an answer as the app says it, with only the known fields that make sense; null when none does. */
 export function cleanContext(raw) {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return null;
@@ -171,6 +175,10 @@ export function cleanContext(raw) {
   if (typeof raw.cur === "boolean" && context.pat !== undefined) context.cur = raw.cur;
   // The compatibility options in effect. An empty text is kept: "none" is not the same as an app that does not say.
   if (typeof raw.opt === "string" && raw.opt.length <= MAX_OPTIONS_LENGTH && OPTIONS_TEXT.test(raw.opt)) context.opt = raw.opt;
+  if (typeof raw.drv === "string" && DRIVER_ID.test(raw.drv)) context.drv = raw.drv;
+  if (typeof raw.drvv === "string" && DRIVER_VERSION.test(raw.drvv) && context.drv !== undefined) context.drvv = raw.drvv;
+  if (typeof raw.drvs === "string" && DRIVER_ID.test(raw.drvs)) context.drvs = raw.drvs;
+  if (raw.drvr === true) context.drvr = true;
   return Object.keys(context).length ? context : null;
 }
 
@@ -202,6 +210,8 @@ export function cleanRun(run) {
   if (osBuild) out.osBuild = osBuild;
   if (SIZE_MODES.has(run.sizeMode)) out.sizeMode = run.sizeMode;
   if (SHARPENINGS.has(run.sharpening)) out.sharpening = run.sharpening;
+  if (typeof run.driver === "string" && DRIVER_ID.test(run.driver)) out.driver = run.driver;
+  if (typeof run.driverVersion === "string" && DRIVER_VERSION.test(run.driverVersion) && out.driver !== undefined) out.driverVersion = run.driverVersion;
   return Object.keys(out).length ? out : null;
 }
 

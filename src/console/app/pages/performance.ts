@@ -140,6 +140,7 @@ function perfTip(v?: any, run?: any, ratio?: any, held?: any, target?: any, leve
   if (run.soc) device.push(strong(run.soc));
   if (run.ramMb) device.push(muted(Math.round(run.ramMb / 1024) + " " + L("GB RAM", "Go de RAM")));
   if (run.osBuild) device.push(muted(systemText(run.osBuild, v.device)));
+  if (run.driver) device.push(muted(L("driver ", "pilote ") + (run.driver === "device" ? L("of the device", "de l'appareil") : run.driver) + (run.driverVersion ? " " + run.driverVersion : "")));
   if (device.length) rows.push(perfRow(ICON_HEADSET, "t-device", L("Device", "Appareil"), device));
   if (rows.length) parts.push(el("div", { class: "ptip-rows" }, rows));
   return el("div", { class: "ptip" }, parts);

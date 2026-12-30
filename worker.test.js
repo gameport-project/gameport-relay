@@ -648,6 +648,21 @@ describe("the reports", () => {
     assert.deepEqual(kept(), [["15", "recenter:on"]]);
   });
 
+  it("keeps the graphics driver of an answer, and saves the rest without the migration", async () => {
+    const give = (ctx) => worker.fetch(post(goodMessage({ appId: 2081470, ctx })), env);
+    const kept = () => db.prepare("SELECT driver, driver_version, driver_asked, driver_reverted FROM vote_context").all().map((row) => Object.values(row));
+    assert.equal((await give({ os: "14", drv: "turnip-26.3.0-r9", drvv: "26.3.0", drvs: "turnip-26.3.0-r9" })).status, 204);
+    assert.deepEqual(kept(), [["turnip-26.3.0-r9", "26.3.0", "turnip-26.3.0-r9", null]]);
+    assert.equal((await give({ os: "14", drv: "device", drvv: "a path/of mine", drvs: "Not An Id", drvr: true })).status, 204);
+    assert.deepEqual(kept(), [["device", null, null, 1]]);
+    for (const column of ["driver", "driver_version", "driver_asked", "driver_reverted"]) db.exec(`ALTER TABLE vote_context DROP COLUMN ${column}`);
+    assert.equal((await give({ os: "15", drv: "device", opt: "recenter:on" })).status, 204);
+    assert.deepEqual(db.prepare("SELECT os, options FROM vote_context").all().map((row) => Object.values(row)), [["15", "recenter:on"]]);
+    db.exec(readFileSync(new URL("./migrations/0053_graphics_driver.sql", import.meta.url), "utf8").split("\n").filter((line) => line.includes("vote_context ADD")).join("\n"));
+    assert.equal((await give({ os: "15", drv: "device" })).status, 204);
+    assert.deepEqual(kept(), [["device", null, null, null]]);
+  });
+
   it("keeps the arguments the game was started with, one line per answer, and never loses the answer for them", async () => {
     const give = (extra, path) => worker.fetch(post(goodMessage(extra), path), env);
     const kept = (table = "vote_launch") => db.prepare(`SELECT app_id, verdict, app, device, model, args, source FROM ${table} ORDER BY id`).all().map((row) => ({ ...row }));

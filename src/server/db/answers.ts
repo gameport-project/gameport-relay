@@ -36,8 +36,8 @@ export async function launchLines(env, table, where, binds) {
  * What the device and the game were like at the answers that match [where] (about the alias v of the votes): the line of each player and game. A database that has not had migration 0037 has none.
  */
 export async function contextLines(env, table, where, binds) {
-  // A database that has not had migration 0046 has no options: the rest is read without them.
-  for (const options of ["c.options, ", ""]) {
+  // A database that has not had migration 0053 has no driver, one without 0046 no options: the rest is read without them.
+  for (const options of ["c.options, c.driver, c.driver_version AS driverVersion, c.driver_asked AS driverAsked, c.driver_reverted AS driverReverted, ", "c.options, ", ""]) {
     try {
       return (await env.DB.prepare(
         `SELECT c.app_id AS appId, c.voter, c.os, c.sdk, c.os_build AS osBuild, c.patch, c.up_to_date AS upToDate, c.free_mb AS freeMb, c.ram_mb AS ramMb, c.hz, c.cpu, c.gpu, c.run_s AS runSeconds, ${options}c.updated AS savedAt ` +

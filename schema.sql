@@ -340,7 +340,9 @@ CREATE TABLE IF NOT EXISTS run_figures (
   run_seconds INTEGER,
   sharpening TEXT,
   sharpen_area INTEGER,
-  space_warp INTEGER
+  space_warp INTEGER,
+  driver TEXT,          -- the Vulkan driver of the run: one of the app's, or "device"
+  driver_version TEXT
 );
 CREATE INDEX IF NOT EXISTS run_figures_game ON run_figures (app_id, id);
 CREATE TABLE IF NOT EXISTS run_figures_test (
@@ -367,7 +369,9 @@ CREATE TABLE IF NOT EXISTS run_figures_test (
   run_seconds INTEGER,
   sharpening TEXT,
   sharpen_area INTEGER,
-  space_warp INTEGER
+  space_warp INTEGER,
+  driver TEXT,          -- the Vulkan driver of the run: one of the app's, or "device"
+  driver_version TEXT
 );
 CREATE INDEX IF NOT EXISTS run_figures_test_game ON run_figures_test (app_id, id);
 
@@ -468,6 +472,10 @@ CREATE TABLE IF NOT EXISTS vote_context (
   gpu      INTEGER,  -- the GPU level the player chose, -1 for none
   run_s    INTEGER,  -- how long the last run lasted, in seconds
   options  TEXT,     -- the compatibility options in effect ("recenter:on,passthrough:auto"), empty for none, NULL when not said
+  driver   TEXT,     -- the Vulkan driver of the run: one of the app's, or "device"
+  driver_version TEXT,
+  driver_asked TEXT, -- the driver the player chose, NULL for the device's own
+  driver_reverted INTEGER, -- 1 when the game did not start with the chosen one and was started with the device's
   updated  TEXT    NOT NULL,
   PRIMARY KEY (app_id, voter)
 );
@@ -486,6 +494,10 @@ CREATE TABLE IF NOT EXISTS vote_context_test (
   gpu      INTEGER,
   run_s    INTEGER,
   options  TEXT,
+  driver   TEXT,
+  driver_version TEXT,
+  driver_asked TEXT,
+  driver_reverted INTEGER,
   updated  TEXT    NOT NULL,
   PRIMARY KEY (app_id, voter)
 );

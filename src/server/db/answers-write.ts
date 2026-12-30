@@ -103,10 +103,11 @@ export const RUN_COLUMNS = [
   ["drawn_w", "drawnW"], ["drawn_h", "drawnH"], ["given_w", "givenW"], ["given_h", "givenH"], ["recommended_w", "recommendedW"], ["recommended_h", "recommendedH"],
   ["fps_median", "fpsMedian"], ["fps_low", "fpsLow"], ["fps_target", "fpsTarget"], ["fps_samples", "fpsSamples"], ["slowest_stretch", "slowestStretch"],
   ["peak_mb", "peakMb"], ["min_free_mb", "minFreeMb"], ["startup_s", "startupS"], ["run_seconds", "runSeconds"], ["sharpening", "sharpening"], ["sharpen_area", "sharpenArea"], ["space_warp", "spaceWarp"],
+  ["driver", "driver"], ["driver_version", "driverVersion"],
 ];
 
-// The columns added since the table was made, newest first: space_warp (migration 0038), sharpen_area (0035), sharpening (0034).
-const LATER_RUN_COLUMNS = ["space_warp", "sharpen_area", "sharpening"];
+// The columns added since the table was made, newest first: driver and driver_version (migration 0053), space_warp (0038), sharpen_area (0035), sharpening (0034).
+const LATER_RUN_COLUMNS = ["driver_version", "driver", "space_warp", "sharpen_area", "sharpening"];
 
 /** Runs [work] with every column of the figures, then without those a database behind in its migrations lacks, the newest first: the figures are not lost for it. */
 export async function withRunColumns(work) {
@@ -173,18 +174,25 @@ export async function saveFeatures(env, table, voter, checked) {
 export async function saveContext(env, table, voter, checked) {
   const c = checked.context;
   if (!c) return;
-  const values = { os: c.os, sdk: c.sdk, os_build: c.osb, patch: c.pat, up_to_date: c.cur === undefined ? null : c.cur ? 1 : 0, free_mb: c.free, ram_mb: c.ram, hz: c.hz, cpu: c.cpu, gpu: c.gpu, run_s: c.run, options: c.opt };
+  const values = { os: c.os, sdk: c.sdk, os_build: c.osb, patch: c.pat, up_to_date: c.cur === undefined ? null : c.cur ? 1 : 0, free_mb: c.free, ram_mb: c.ram, hz: c.hz, cpu: c.cpu, gpu: c.gpu, run_s: c.run, options: c.opt,
+    driver: c.drv, driver_version: c.drvv, driver_asked: c.drvs, driver_reverted: c.drvr ? 1 : null };
   const save = (columns) => env.DB.prepare(
     `INSERT INTO ${CONTEXTS[table]} (app_id, voter, ${columns.join(", ")}, updated) VALUES (?, ?, ${columns.map(() => "?").join(", ")}, ?) ` +
     `ON CONFLICT (app_id, voter) DO UPDATE SET ${columns.map((column) => `${column} = excluded.${column}`).join(", ")}, updated = excluded.updated`,
   ).bind(checked.appId, voter, ...columns.map((column) => values[column] ?? null), new Date().toISOString()).run();
   try {
-    try {
-      await save(Object.keys(values));
-    } catch (error) {
-      // A database that has not had migration 0046 keeps the rest. Any other failure keeps nothing: the line must not be renewed with the options of an earlier answer.
-      if (!/options/.test(String(error))) throw error;
-      await save(Object.keys(values).filter((column) => column !== "options"));
+    // A database that has not had migration 0053 (the driver) or 0046 (the options) keeps the rest. Any other failure keeps nothing: the line must not be renewed with what an
+    // earlier answer said.
+    let columns = Object.keys(values);
+    for (;;) {
+      try {
+        await save(columns);
+        break;
+      } catch (error) {
+        const without = /driver/.test(String(error)) ? columns.filter((column) => !column.startsWith("driver")) : /options/.test(String(error)) ? columns.filter((column) => column !== "options") : columns;
+        if (without.length === columns.length) throw error;
+        columns = without;
+      }
     }
   } catch {
     // No table for it yet.
