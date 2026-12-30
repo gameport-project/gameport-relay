@@ -2816,3 +2816,47 @@ describe("the filter by price", () => {
     assert.deepEqual([state.price, field("filters-count").hidden], ["all", true]);
   });
 });
+
+describe("the ports in the console", () => {
+  const add = (table, port, voter, verdict) => db.prepare(`INSERT INTO ${table} (port_id, voter, verdict, version, app, device, model, updated) VALUES (?, ?, ?, '1.0', '0.9.5', 'quest', 'Quest 3', '2026-12-30')`).run(port, voter, verdict);
+
+  it("are listed and read apart, by set", async () => {
+    add("port_votes", "doom3quest", "a".repeat(12), "works");
+    add("port_votes", "doom3quest", "b".repeat(12), "fails");
+    add("port_votes_test", "jkxr", "a".repeat(12), "works");
+    const list = await (await ask("/console/api/ports?env=prod")).json();
+    assert.deepEqual(list.ports, [{ id: "doom3quest", works: 1, fails: 1, last: "2026-12-30" }]);
+    const one = await (await ask("/console/api/port?env=prod&id=doom3quest")).json();
+    assert.equal(one.lines.length, 2);
+    assert.match(one.lines[0].voter, /^[0-9a-f]{12}$/);
+    assert.equal((await ask("/console/api/port?env=prod&id=No!")).status, 400);
+    assert.equal((await ask("/console/api/ports?env=other")).status, 400);
+  });
+
+  it("have their own page, closed to whoever is not signed in", async () => {
+    assert.equal((await ask("/console/prod/ports")).status, 200);
+    assert.equal((await ask("/console/prod/port/doom3quest")).status, 200);
+    assert.equal((await ask("/console/api/ports?env=prod", { jwt: "" })).status, 404);
+  });
+
+  it("lose one player's vote from the console, and nothing of the games", async () => {
+    add("port_votes", "doom3quest", "a".repeat(12), "works");
+    add("port_votes", "doom3quest", "b".repeat(12), "fails");
+    add("port_votes_test", "doom3quest", "a".repeat(12), "works");
+    const games = db.prepare("SELECT COUNT(*) AS n FROM votes").get().n;
+    const remove = (body) => ask("/console/api/port-remove", { method: "POST", body });
+    assert.equal((await remove({ env: "prod", id: "doom3quest", voter: "a".repeat(12) })).status, 200);
+    assert.equal((await remove({ env: "prod", id: "doom3quest", voter: "a".repeat(12) })).status, 404);
+    assert.equal((await remove({ env: "prod", id: "No!", voter: "a".repeat(12) })).status, 400);
+    assert.equal((await remove({ env: "prod", id: "doom3quest", voter: "x" })).status, 400);
+    assert.deepEqual(db.prepare("SELECT voter FROM port_votes").all().map((row) => row.voter), ["b".repeat(12)]);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM port_votes_test").get().n, 1);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM votes").get().n, games);
+  });
+
+  it("never count in the home of the games", async () => {
+    const before = await (await ask("/console/api/home?env=prod")).json();
+    add("port_votes", "doom3quest", "a".repeat(12), "works");
+    assert.deepEqual(await (await ask("/console/api/home?env=prod")).json(), before);
+  });
+});

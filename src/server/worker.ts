@@ -8,6 +8,8 @@ import { gameFiles } from "./api/game-files.ts";
 import { tidyFiles } from "./db/game-files.ts";
 import { officialClient, tidyOfficialClient } from "./api/official-client.ts";
 import { controllers, gameControllers } from "./api/controllers.ts";
+import { portReports, portVote } from "./api/ports.ts";
+import { PORT_ID } from "./api/input.ts";
 import { admin, adminRunFigures } from "./api/admin.ts";
 import { gameReports } from "./api/game-reports.ts";
 import { gamePerformance } from "./api/game-performance.ts";
@@ -74,6 +76,8 @@ const ROUTES = {
   "/test/game-defaults": { table: "game_defaults_test", defaults: true },
   "/controllers": { table: "controller_feedback", controllers: true },
   "/test/controllers": { table: "controller_feedback_test", controllers: true },
+  "/port-vote": { table: "port_votes", ports: true },
+  "/test/port-vote": { table: "port_votes_test", ports: true },
   "/incompatible": { table: "incompatible", reasons: "incompatible_reasons", list: true },
   "/test/incompatible": { table: "incompatible_test", reasons: "incompatible_reasons_test", list: true },
   "/notices": { table: "game_notices", notices: true },
@@ -88,6 +92,8 @@ const GAME_PERFORMANCE = { "/performance": "votes", "/test/performance": "votes_
 const GAME_REPORTS = { "/reports": "votes", "/test/reports": "votes_test" };
 // The feedback on the controllers of one game, read on a public route: /controllers/<appId>?device=<family> (the real set) or /test/controllers/<appId> (the test one).
 const GAME_CONTROLLERS = { "/controllers": "controller_feedback", "/test/controllers": "controller_feedback_test" };
+// What players say of one community port, read by the app: /ports/<id> (the real set) or /test/ports/<id> (the test one). Never part of what is said of the games.
+const PORT_REPORTS = { "/ports": "port_votes", "/test/ports": "port_votes_test" };
 // What only the developer reads: the list of reports and each report. The route says which table (the real one or the test one).
 const ADMIN_RUNS = { "/admin/run-figures": "run_figures", "/admin/test/run-figures": "run_figures_test" };
 const ADMIN = { "/admin/reports": "reports", "/admin/test/reports": "reports_test" };
@@ -201,9 +207,9 @@ async function cachedSummaryFromStore(request, env, table, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const answer = await handle(request, env, ctx);
-    // Anything that writes makes the summary that was kept out of date, but for what it does not count: the files of a game (one sending is dozens of requests) and the runs of the official Steam client.
+    // Anything that writes makes the summary that was kept out of date, but for what it does not count: the files of a game (one sending is dozens of requests), the runs of the official Steam client and the answers about the ports.
     const route = ROUTES[new URL(request.url).pathname];
-    if (!route?.files && !route?.client && request.method !== "GET" && request.method !== "HEAD" && request.method !== "OPTIONS" && answer.status >= 200 && answer.status < 300) await forgetSummaries(env);
+    if (!route?.files && !route?.client && !route?.ports && request.method !== "GET" && request.method !== "HEAD" && request.method !== "OPTIONS" && answer.status >= 200 && answer.status < 300) await forgetSummaries(env);
     return answer;
   },
   /** Once a day (see wrangler.toml): the files of games and the runs of the official client that reached their age are removed, and the sendings that were never finished are given up. */
@@ -243,6 +249,13 @@ async function handle(request, env, ctx) {
       if (!env.DB) return reply(500, { error: "relay not configured" });
       return request.method === "GET" ? gameControllers(env, GAME_CONTROLLERS[controllersRoute], Number(appId), new URL(request.url).searchParams.get("device")) : reply(405, { error: "use GET" });
     }
+    const portRoute = Object.keys(PORT_REPORTS).find((base) => path.startsWith(`${base}/`));
+    if (portRoute) {
+      const port = path.slice(portRoute.length + 1);
+      if (!PORT_ID.test(port)) return reply(404, { error: "not found" });
+      if (!env.DB) return reply(500, { error: "relay not configured" });
+      return request.method === "GET" ? portReports(env, PORT_REPORTS[portRoute], port) : reply(405, { error: "use GET" });
+    }
     if (ADMIN_RUNS[path]) {
       if (!env.DB) return reply(500, { error: "relay not configured" });
       return request.method === "GET" ? adminRunFigures(request, env, ADMIN_RUNS[path]) : reply(405, { error: "use GET" });
@@ -264,6 +277,7 @@ async function handle(request, env, ctx) {
     if (route.notices) return request.method === "GET" ? noticesList(env, route.table) : reply(405, { error: "use GET" });
     if (route.list) return request.method === "GET" ? incompatibleList(env, route.table, route.reasons, new URL(request.url).searchParams.get("v") === "2") : reply(405, { error: "use GET" });
     if (route.controllers) return request.method === "POST" ? controllers(request, env, route.table) : reply(405, { error: "use POST" });
+    if (route.ports) return request.method === "POST" ? portVote(request, env, route.table) : reply(405, { error: "use POST" });
     if (route.client) return request.method === "POST" ? officialClient(request, env, route.environment, ctx) : reply(405, { error: "use POST" });
     if (route.files) return request.method === "POST" ? gameFiles(request, env, route.files, route.environment, ctx) : reply(405, { error: "use POST" });
     if (route.report) return request.method === "POST" ? report(request, env, route.table, ctx) : reply(405, { error: "use POST" });

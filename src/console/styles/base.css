@@ -21,8 +21,8 @@ button, input, select { font:inherit; color:inherit; }
 main { display:grid; grid-template-columns:minmax(280px,360px) minmax(0,1fr); gap:20px; padding:20px 28px 32px; width:100%; }
 @media (max-width:820px) { main { grid-template-columns:1fr; } }
 /* The page of the reports has no column of games: the table takes the whole width. */
-body[data-view="reports"] main { grid-template-columns:minmax(0,1fr); }
-body[data-view="reports"] main > .panel:first-child { display:none; }
+body[data-view="reports"] main, body[data-view="ports"] main, body[data-view="port"] main { grid-template-columns:minmax(0,1fr); }
+body[data-view="reports"] main > .panel:first-child, body[data-view="ports"] main > .panel:first-child, body[data-view="port"] main > .panel:first-child { display:none; }
 /* The column of games stays under the banner and fills what the window shows: the filters stay in view, and the list is the only thing that scrolls in it, down to its last game, with the page's margin below. */
 main > .panel:first-child { position:sticky; z-index:4; top:calc(var(--banner-h, 64px) + 20px); align-self:start; height:calc(100vh - var(--banner-h, 64px) - 40px); display:flex; flex-direction:column; box-sizing:border-box; }
 main > .panel:first-child > * { flex:none; }

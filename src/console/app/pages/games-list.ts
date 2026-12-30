@@ -97,7 +97,7 @@ function loadFilters() {
 function syncUrl() {
   document.body.setAttribute("data-view", state.view || "");
   if (!state.ready) return;
-  var tail = state.view === "player" && state.playerId ? "/player/" + state.playerId : state.view === "group" && state.groupKind ? "/" + state.groupKind + "/" + encodeURIComponent(state.groupValue) : state.view === "game" && state.current ? "/" + state.current.appid : state.view === "reports" || state.view === "reasons" || state.view === "incompatible" || state.view === "notices" || state.view === "defaults" || state.view === "players" || state.view === "performance" ? "/" + state.view : "";
+  var tail = state.view === "player" && state.playerId ? "/player/" + state.playerId : state.view === "group" && state.groupKind ? "/" + state.groupKind + "/" + encodeURIComponent(state.groupValue) : state.view === "game" && state.current ? "/" + state.current.appid : state.view === "port" && state.portId ? "/port/" + state.portId : state.view === "ports" || state.view === "reports" || state.view === "reasons" || state.view === "incompatible" || state.view === "notices" || state.view === "defaults" || state.view === "players" || state.view === "performance" ? "/" + state.view : "";
   var path = "/console/" + state.env + tail + (state.onlyVoted ? "?voted" : "");
   if (location.pathname + location.search !== path) history.pushState(null, "", path);
 }

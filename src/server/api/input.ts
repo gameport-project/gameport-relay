@@ -229,6 +229,30 @@ export function performanceByTarget(rows) {
     .sort((a, b) => b.n - a.n || b.target - a.target);
 }
 
+/** The id of a port in the catalog: a lowercase slug. A port has no Steam app id, and its answers are kept apart from those of the games. */
+export const PORT_ID = /^[a-z0-9][a-z0-9-]{1,40}$/;
+/** The version of a port as its installed app says it: short, with a digit and no space, so that no sentence can be published under this name. */
+const PORT_VERSION = /^(?=.*\d)[0-9A-Za-z._+\-()]{1,24}$/;
+const PORT_VERDICTS = new Set(["works", "fails"]);
+
+/** Checks an answer about a port. Returns {vote} with only the known fields, or {error}. What says nothing sure about the device or the version is left out, never a reason to lose the answer. */
+export function validatePortVote(message) {
+  if (message === null || typeof message !== "object" || Array.isArray(message)) return { error: "not an object" };
+  if (message.v !== 1) return { error: "unknown version" };
+  if (typeof message.port !== "string" || !PORT_ID.test(message.port)) return { error: "bad port" };
+  if (!PORT_VERDICTS.has(message.verdict)) return { error: "bad verdict" };
+  if (!validAppVersion(message.app)) return { error: "bad app version" };
+  if (!DEVICES.has(message.device)) return { error: "bad device" };
+  if (typeof message.voter !== "string" || !/^[0-9a-f]{32}$/.test(message.voter)) return { error: "bad voter" };
+  const model = deviceName(message.model);
+  const codename = deviceName(message.codename);
+  const vote: Row = { port: message.port, verdict: message.verdict, app: message.app, device: deviceKind(message.device, model), voter: message.voter };
+  if (model) vote.model = model;
+  if (codename) vote.codename = codename;
+  if (typeof message.version === "string" && PORT_VERSION.test(message.version.trim())) vote.version = message.version.trim();
+  return { vote };
+}
+
 /** The voter is stored as a short hash, so the id the app keeps is never in the database. */
 export async function voterHash(voter, salt) {
   const bytes = new TextEncoder().encode(`${salt ?? ""}${voter}`);

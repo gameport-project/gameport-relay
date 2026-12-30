@@ -2106,3 +2106,81 @@ describe("the Samsung XR headsets", () => {
     assert.deepEqual(db.prepare("SELECT device FROM votes ORDER BY voter").all().map((row) => row.device), ["samsung", "other", "other"]);
   });
 });
+
+describe("the answers about the community ports", () => {
+  const port = (extra = {}) => ({ v: 1, port: "doom3quest", verdict: "works", app: "0.9.5", device: "quest", voter: VOTER, version: "1.4.2", model: "Quest 3", codename: "eureka", ...extra });
+  const send = (body, path = "/port-vote") => worker.fetch(post(body, path), env);
+  const read = async (path = "/ports/doom3quest") => (await worker.fetch(get(path), env)).json();
+  let db;
+  let env;
+  beforeEach(() => {
+    db = new DatabaseSync(":memory:");
+    db.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
+    env = { DB: d1(db), VOTER_SALT: "salt" };
+  });
+  const rows = () => db.prepare("SELECT * FROM votes").all();
+  const lines = (table = "port_votes") => db.prepare(`SELECT * FROM ${table} ORDER BY port_id, voter`).all().map((row) => ({ ...row }));
+
+  it("keeps one answer for each player and port, with its version and device, under the hashed player", async () => {
+    assert.equal((await send(port())).status, 204);
+    assert.equal((await send(port({ verdict: "fails", version: "1.5" }))).status, 204);
+    const kept = lines();
+    assert.equal(kept.length, 1);
+    assert.deepEqual([kept[0].port_id, kept[0].verdict, kept[0].version, kept[0].model, kept[0].device], ["doom3quest", "fails", "1.5", "Quest 3", "quest"]);
+    assert.equal(kept[0].voter, await voterHash(VOTER, env.VOTER_SALT));
+  });
+
+  it("never reaches the games: not their tables, their summary or their routes", async () => {
+    await send(port());
+    assert.equal(rows().length, 0);
+    assert.deepEqual((await (await worker.fetch(get(), env)).json()).games, []);
+  });
+
+  it("tells what players said, by model, answer and version, with nothing about any of them", async () => {
+    await send(port());
+    await send(port({ voter: OTHER, verdict: "fails" }));
+    const said = await read();
+    assert.deepEqual([said.works, said.fails, said.reports.length], [1, 1, 2]);
+    assert.deepEqual(Object.keys(said.reports[0]).sort(), ["day", "device", "model", "n", "name", "verdict", "version"]);
+    assert.ok(!JSON.stringify(said).includes(await voterHash(VOTER, env.VOTER_SALT)));
+    assert.deepEqual((await read("/ports/other-port")).reports, []);
+  });
+
+  it("keeps the test builds apart", async () => {
+    await send(port(), "/test/port-vote");
+    assert.equal(lines().length, 0);
+    assert.equal(lines("port_votes_test").length, 1);
+    assert.equal((await read("/test/ports/doom3quest")).works, 1);
+    assert.equal((await read()).works, 0);
+  });
+
+  it("refuses a bad port, verdict, voter or method, and leaves out a version it cannot keep", async () => {
+    for (const bad of [{ port: 1125240 }, { port: "Doom 3" }, { verdict: "offline_only" }, { voter: "x" }, { app: "latest" }, { device: "car" }]) {
+      assert.equal((await send(port(bad))).status, 400, JSON.stringify(bad));
+    }
+    assert.equal((await send(port({ port: "x".repeat(3000) }))).status, 413);
+    assert.equal((await worker.fetch(get("/port-vote"), env)).status, 405);
+    assert.equal((await worker.fetch(get("/ports/Bad_Id"), env)).status, 404);
+    assert.equal(lines().length, 0);
+    for (const version of ["<script>", "call me now 1", "nightly", "1".repeat(25)]) {
+      assert.equal((await send(port({ version }))).status, 204);
+      assert.equal(lines()[0].version, null, version);
+    }
+    assert.equal((await send(port({ version: "v1.4.2-beta+3" }))).status, 204);
+    assert.equal(lines()[0].version, "v1.4.2-beta+3");
+  });
+
+  it("has the same limit by address as the votes", async () => {
+    const seen = [];
+    env.LIMITER = { limit: async (options) => (seen.push(options.key), { success: false }) };
+    assert.equal((await send(port())).status, 429);
+    assert.equal(seen.length, 1);
+    assert.equal(lines().length, 0);
+  });
+
+  it("is made by the migration, which can run again", () => {
+    const old = new DatabaseSync(":memory:");
+    for (let i = 0; i < 2; i++) old.exec(readFileSync(new URL("./migrations/0052_port_votes.sql", import.meta.url), "utf8"));
+    assert.equal(old.prepare("SELECT COUNT(*) AS n FROM port_votes_test").get().n, 0);
+  });
+});

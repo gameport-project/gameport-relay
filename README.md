@@ -71,6 +71,14 @@ A player who changed how the game's controls sit on the buttons of the device (a
 
 **In the console.** The page of a game has a card "Controllers": for each family of device, the players whose last answer is works, partly or not, counted apart for the automatic mapping (`auto`) and for the mappings the players chose (`{"auto": {...}, "chosen": {...}}` next to the totals), the number of votes "the game works, but not the controls", and the five mappings most confirmed. `GET /console/api/controllers?env=prod|test&appId=…` gives the same (`{"devices": {"quest": {"works", "partial", "fails", "noControls", "mappings"}}}`), and `GET /console/api/home` has `controllers: {games, players, auto, chosen}`, how many games have feedback, how many players answered, and how many of them judged the automatic mapping or a chosen one (a player who did both counts in both), shown as a tile on the home. A vote added or changed by hand keeps `no_controls` on a `works`.
 
+## The community ports
+
+The ports are not Steam games: they have no app id, and their answers are a set of their own, keyed by the id of the port in the catalog (a lowercase slug). Nothing that reads the games reads them, and the console shows them on their own **Ports** page. There is no report and no technical file: the app gets nothing from inside a port.
+
+`POST /port-vote` (and `POST /test/port-vote`) takes `{"v":1,"port":"<id>","verdict":"works|fails","app":"0.9.5","device":"quest","voter":"<32 hex>","version":"<optional, version of the port>","model":"<optional>","codename":"<optional>"}`, with the same consent, the same hashed player, the same size limit and 5 a minute from one address, as the votes. One line is kept for each port and player, with the day: a new answer replaces it. `GET /ports/<id>` (and `GET /test/ports/<id>`) returns `{"v":1,"port","works","fails","reports":[{"device","model","name","verdict","version","n","day"}]}`, nothing about any player, cached 60 seconds. The tables are `port_votes` and `port_votes_test` (`migrations/0052_port_votes.sql`, run once before this relay is deployed: `npx wrangler d1 execute gameport-votes --remote --file=migrations/0052_port_votes.sql`).
+
+**Removing an answer.** On the page of a port in the console, each line has a delete button (`POST /console/api/port-remove` with the id of the port and the player's short hash). Only the answers about the ports are touched.
+
 ## Test routes
 
 `POST /test/vote`, `GET /test/summary`, `POST /test/report` and `POST /test/controllers` work the same on their own tables (`votes_test`, `reports_test`, `controller_feedback_test`). The test builds of the app use them, so a test never reaches the real totals or the real reports.

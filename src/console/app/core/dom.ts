@@ -39,7 +39,7 @@ function confirmRemoval(text?: any) {
   return window.confirm((state.env === "prod" ? "PRODUCTION\n\n" : "") + text + "\n\nThis cannot be undone.");
 }
 
-var NAV_PATHS = { latest: "/reports", players: "/players", incompatible: "/incompatible", notices: "/notices", defaults: "/defaults" };
+var NAV_PATHS = { latest: "/reports", players: "/players", incompatible: "/incompatible", notices: "/notices", defaults: "/defaults", ports: "/ports" };
 
 /** A click on a link of the bar opens the page here; with a key held or the middle button, the browser opens the link as it does for any link. */
 function navClick(show?: any) {
@@ -77,6 +77,8 @@ function setEnv(env?: any) {
     else if (state.view === "performance") showPerformance();
     else if (state.view === "notices") showNotices();
     else if (state.view === "players") showPlayers();
+    else if (state.view === "ports") showPorts();
+    else if (state.view === "port" && state.portId) showPort(state.portId);
     else if (state.view === "home") showHome();
     else if (state.view === "player" && state.playerId) showPlayer(state.playerId);
     else if (state.view === "group" && state.groupKind) showGroup(state.groupKind, state.groupValue);

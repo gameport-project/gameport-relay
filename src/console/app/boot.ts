@@ -35,6 +35,7 @@ document.getElementById("performance").addEventListener("click", navClick(showPe
 document.getElementById("notices").addEventListener("click", navClick(showNotices));
 document.getElementById("defaults").addEventListener("click", navClick(showDefaults));
 document.getElementById("players").addEventListener("click", navClick(showPlayers));
+document.getElementById("ports").addEventListener("click", navClick(showPorts));
 Array.prototype.forEach.call(document.querySelectorAll("#lang button"), function (b?: any) { b.addEventListener("click", function () {
   // The screenshot mode is in English: asking for French leaves it.
   if (b.getAttribute("data-lang") === "fr" && document.documentElement.classList.contains("private")) setPrivate(false);
@@ -118,7 +119,7 @@ fetch(CATALOG).then(function (r?: any) { return r.json(); }).then(function (data
   drawMineCount(Object.keys(mineSet).length);
   // The address says what to open: /console/prod/1125240 a game in production, /console/test/reports or /reasons a page, ?voted only the games with votes.
   // The old addresses (#1125240/prod, #reports, #voted) still open the same thing, and are rewritten.
-  var route = location.pathname.match(/^\/console\/(test|prod)(?:\/(\d+|reports|reasons|incompatible|notices|defaults|players|performance|player\/[0-9a-f]{12}|version\/\d{1,3}\.\d{1,3}\.\d{1,3}(?:-alpha\.\d{1,5})?|device\/[\w%.\-:]{1,80}))?\/?$/);
+  var route = location.pathname.match(/^\/console\/(test|prod)(?:\/(\d+|reports|reasons|incompatible|notices|defaults|players|performance|ports|port\/[a-z0-9][a-z0-9-]{1,40}|player\/[0-9a-f]{12}|version\/\d{1,3}\.\d{1,3}\.\d{1,3}(?:-alpha\.\d{1,5})?|device\/[\w%.\-:]{1,80}))?\/?$/);
   var env = route ? route[1] : "test";
   var section = route ? route[2] : null;
   var old = location.hash.match(/^#(?:(\d+)|(reports))(\/prod)?$/);
@@ -132,6 +133,8 @@ fetch(CATALOG).then(function (r?: any) { return r.json(); }).then(function (data
   else if (section === "defaults") showDefaults();
   else if (section === "performance") showPerformance();
   else if (section === "players") showPlayers();
+  else if (section === "ports") showPorts();
+  else if (section && section.indexOf("port/") === 0) showPort(section.slice(5));
   else if (!section) showHome();
   else if (section && section.indexOf("player/") === 0) showPlayer(section.slice(7));
   else if (section && section.indexOf("version/") === 0) showGroup("version", section.slice(8));

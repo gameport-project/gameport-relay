@@ -33,6 +33,7 @@ const scripts = [
   "pages/home.ts",
   "pages/player.ts",
   "pages/players.ts",
+  "pages/ports.ts",
   "pages/reports.ts",
   "pages/game.ts",
   "components/answer-lines.ts",

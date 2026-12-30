@@ -13,6 +13,7 @@ import { listIncompatible, removeIncompatible, removeReason, setIncompatible, se
 import { listNotices, removeNotice, setNotice } from "./routes/notices.ts";
 import { listDefaults, listWorkarounds, removeWorkaround, saveWorkaround, setDefault, setGameWorkaround } from "./routes/game-settings.ts";
 import { listEngines } from "./routes/engines.ts";
+import { listPorts, portLines, removePortVote } from "./routes/ports.ts";
 import { listOfficialClient } from "./routes/official-client.ts";
 import { cancelRequest, createRequest, listRequests } from "./routes/requests.ts";
 import { copyToTest } from "./routes/copy-to-test.ts";
@@ -20,10 +21,10 @@ import { steamLinkPoll, steamLinkRemove, steamLinkStart, steamLinkStatus, steamO
 export { checkVote } from "./routes/votes.ts";
 export { isSignedIn } from "./console/auth.ts";
 
-const WRITES = { "/console/api/request-create": createRequest, "/console/api/request-cancel": cancelRequest, "/console/api/copy-to-test": copyToTest, "/console/api/game-default-set": setDefault, "/console/api/workaround-save": saveWorkaround, "/console/api/workaround-remove": removeWorkaround, "/console/api/game-workaround-set": setGameWorkaround, "/console/api/add": add, "/console/api/change": change, "/console/api/remove": remove, "/console/api/report-handled": handleReport, "/console/api/report-remove": removeReport, "/console/api/reports-purge": purgeReports, "/console/api/incompatible-set": setIncompatible, "/console/api/reason-set": setReason, "/console/api/reason-remove": removeReason, "/console/api/incompatible-remove": removeIncompatible, "/console/api/notice-set": setNotice, "/console/api/notice-remove": removeNotice,"/console/api/player-label": setLabel, "/console/api/steam-link-start": steamLinkStart, "/console/api/steam-link-poll": steamLinkPoll, "/console/api/steam-link-remove": steamLinkRemove, "/console/api/steam-owned": steamOwned };
+const WRITES = { "/console/api/request-create": createRequest, "/console/api/request-cancel": cancelRequest, "/console/api/copy-to-test": copyToTest, "/console/api/game-default-set": setDefault, "/console/api/workaround-save": saveWorkaround, "/console/api/workaround-remove": removeWorkaround, "/console/api/game-workaround-set": setGameWorkaround, "/console/api/add": add, "/console/api/change": change, "/console/api/remove": remove, "/console/api/port-remove": removePortVote, "/console/api/report-handled": handleReport, "/console/api/report-remove": removeReport, "/console/api/reports-purge": purgeReports, "/console/api/incompatible-set": setIncompatible, "/console/api/reason-set": setReason, "/console/api/reason-remove": removeReason, "/console/api/incompatible-remove": removeIncompatible, "/console/api/notice-set": setNotice, "/console/api/notice-remove": removeNotice,"/console/api/player-label": setLabel, "/console/api/steam-link-start": steamLinkStart, "/console/api/steam-link-poll": steamLinkPoll, "/console/api/steam-link-remove": steamLinkRemove, "/console/api/steam-owned": steamOwned };
 
 /** The page answers at /console and at an address that names the set and what is open: /console/prod, /console/test/1125240, /console/prod/version/0.9.4, /console/prod/reports, /console/test/reasons. */
-const PAGE_PATH = /^\/console\/?$|^\/console\/(test|prod)(\/(\d{1,10}|reports|reasons|incompatible|notices|defaults|players|performance|player\/[0-9a-f]{12}|version\/\d{1,3}\.\d{1,3}\.\d{1,3}(?:-alpha\.\d{1,5})?|device\/[\w%.\-:]{1,80}))?\/?$/;
+const PAGE_PATH = /^\/console\/?$|^\/console\/(test|prod)(\/(\d{1,10}|reports|reasons|incompatible|notices|defaults|players|performance|ports|port\/[a-z0-9][a-z0-9-]{1,40}|player\/[0-9a-f]{12}|version\/\d{1,3}\.\d{1,3}\.\d{1,3}(?:-alpha\.\d{1,5})?|device\/[\w%.\-:]{1,80}))?\/?$/;
 
 /** The routes of the console. Returns a response, or null when the path is not one of the console's. */
 export async function handleConsole(request, env, ctx) {
@@ -59,6 +60,8 @@ export async function handleConsole(request, env, ctx) {
     if (url.pathname === "/console/api/workarounds") return request.method === "GET" ? await listWorkarounds(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/game-defaults") return request.method === "GET" ? await listDefaults(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/official-client") return request.method === "GET" ? await listOfficialClient(url, env) : json(405, { error: "use GET" });
+    if (url.pathname === "/console/api/ports") return request.method === "GET" ? await listPorts(url, env) : json(405, { error: "use GET" });
+    if (url.pathname === "/console/api/port") return request.method === "GET" ? await portLines(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/engines") return request.method === "GET" ? await listEngines(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/players") return request.method === "GET" ? await playersList(url, env) : json(405, { error: "use GET" });
     if (url.pathname === "/console/api/player") return request.method === "GET" ? await player(url, env) : json(405, { error: "use GET" });
