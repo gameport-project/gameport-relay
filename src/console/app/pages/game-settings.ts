@@ -74,7 +74,7 @@ function launchDefault(g?: any) {
   var input = el("input", { type: "text", class: "field", "aria-label": "Launch arguments", placeholder: "-vrmode oculus", maxlength: "120", autocomplete: "off", spellcheck: "false" });
   input.value = value || "";
   var write = function (wanted?: any, question?: any) {
-    if (!confirmWrite(question + L(". The app reads it again within about 10 minutes, when GamePort or a game page opens.", ". L'app le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu."))) return;
+    if (!confirmWrite(question + L(". The app reads it again within a day, or after an update of GamePort.", ". L'app le relit sous un jour, ou après une mise à jour de GamePort."))) return;
     call("/console/api/game-default-set", { appId: g.appid, setting: "launch_args", value: wanted }).then(function () { toast(wanted === null ? "Removed" : "Saved"); loadDefaults(); }).catch(function (e?: any) { toast(e.message, true); });
   };
   var save = textButton(ICON_HANDLED, "Save", "", function () {
@@ -96,7 +96,7 @@ function wantedFiles(g?: any) {
   var input = el("input", { type: "text", class: "field", "aria-label": L("Wanted files", "Fichiers demandés"), placeholder: "libUnreal.so, classes.dex", maxlength: "400", autocomplete: "off", spellcheck: "false" });
   input.value = value ? value.split(",").join(", ") : "";
   var write = function (wanted?: any, question?: any) {
-    if (!confirmWrite(question + L(". The app reads it again within about 10 minutes, when GamePort or a game page opens.", ". L'app le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu."))) return;
+    if (!confirmWrite(question + L(". The app reads it again within a day, or after an update of GamePort.", ". L'app le relit sous un jour, ou après une mise à jour de GamePort."))) return;
     call("/console/api/game-default-set", { appId: g.appid, setting: "wanted_files", value: wanted }).then(function () { toast(wanted === null ? "Removed" : "Saved"); loadDefaults(); }).catch(function (e?: any) { toast(e.message, true); });
   };
   var save = textButton(ICON_HANDLED, "Save", "", function () {
@@ -111,9 +111,64 @@ function wantedFiles(g?: any) {
   ]);
 }
 
+/** The drivers the app carries (GpuDrivers in the app): a new one is added here with it. */
+var DRIVERS = [["device", "System driver", "Pilote système"], ["turnip-26.3.0-r9", "Turnip 26.3.0 R9", "Turnip 26.3.0 R9"], ["dd-turnip-1.4.0", "DD-Turnip 1.4.0", "DD-Turnip 1.4.0"], ["dd-turnip-1.8.0", "DD-Turnip 1.8.0", "DD-Turnip 1.8.0"], ["turnip-purple-t26", "Turnip Purple T26", "Turnip Purple T26"]];
+/** Where a rule can be given: a family of headsets, or one model, which comes before its family. */
+var DRIVER_SCOPES = [["meta", "All Quest", "Tous les Quest"], ["Quest 3", "Quest 3", "Quest 3"], ["Quest 3S", "Quest 3S", "Quest 3S"], ["pico", "All Pico", "Tous les Pico"], ["A9210", "Pico 4 Ultra", "Pico 4 Ultra"], ["openxr", "Other headsets", "Autres casques"]];
+
+/** The graphics driver Automatic gives the open game: pick a driver, light up the headsets that take it, save. */
+function driverRules(g?: any) {
+  var value = (state.defaults[g.appid] || {}).gpu_driver;
+  var rules: any = {};
+  (value ? value.split(";") : []).forEach(function (rule?: any) { var parts = rule.split("="); rules[parts[0]] = parts[1]; });
+  var driverName = function (id?: any) { var found = DRIVERS.filter(function (d?: any) { return d[0] === id; })[0]; return found ? L(found[1], found[2]) : id; };
+  var scopeName = function (key?: any) { var found = DRIVER_SCOPES.filter(function (s?: any) { return s[0] === key; })[0]; return found ? L(found[1], found[2]) : key; };
+  var list = el("select", { class: "field", "aria-label": L("Graphics driver", "Pilote graphique") }, DRIVERS.map(function (d?: any) { return el("option", { value: d[0], text: L(d[1], d[2]) }); }));
+  var used = Object.keys(rules).map(function (key?: any) { return rules[key]; });
+  // A driver without a line yet comes first, so that the next rule is one click closer.
+  list.value = DRIVERS.filter(function (d?: any) { return used.indexOf(d[0]) < 0 && d[0] !== "device"; }).map(function (d?: any) { return d[0]; })[0] || DRIVERS[1][0];
+  var chips = DRIVER_SCOPES.map(function (scope?: any) {
+    var chip = el("button", { type: "button", text: L(scope[1], scope[2]) });
+    chip.addEventListener("click", function () { chip.setAttribute("aria-pressed", chip.getAttribute("aria-pressed") === "true" ? "false" : "true"); });
+    return chip;
+  });
+  var light = function () { chips.forEach(function (chip?: any, i?: any) { chip.setAttribute("aria-pressed", rules[DRIVER_SCOPES[i][0]] === list.value ? "true" : "false"); }); };
+  list.addEventListener("change", light);
+  light();
+  var bar = el("div", { class: "seg" }, chips);
+  bar.style.flexWrap = "wrap";
+  var write = function (next?: any) {
+    var wanted = Object.keys(next).map(function (key?: any) { return key + "=" + next[key]; }).join(";") || null;
+    var after = Object.keys(next).map(function (key?: any) { return scopeName(key) + " → " + driverName(next[key]); }).join(", ") || L("no rule", "aucune règle");
+    if (!confirmWrite(L("Graphics driver of ", "Pilote graphique de ") + g.name + L(": ", " : ") + after + L(". The app reads it again within a day, or after an update of GamePort.", ". L'app le relit sous un jour, ou après une mise à jour de GamePort."))) return;
+    call("/console/api/game-default-set", { appId: g.appid, setting: "gpu_driver", value: wanted }).then(function () { toast("Saved"); loadDefaults(); }).catch(function (e?: any) { toast(e.message, true); });
+  };
+  var save = textButton(ICON_HANDLED, "Save", "", function () {
+    var next = Object.assign({}, rules);
+    DRIVER_SCOPES.forEach(function (scope?: any, i?: any) {
+      if (chips[i].getAttribute("aria-pressed") === "true") next[scope[0]] = list.value;
+      else if (next[scope[0]] === list.value) delete next[scope[0]];
+    });
+    write(next);
+  });
+  // One line by driver already given, each with its own headsets: saving another driver adds a line, it replaces none.
+  var lines = DRIVERS.filter(function (d?: any) { return Object.keys(rules).some(function (key?: any) { return rules[key] === d[0]; }); }).map(function (d?: any) {
+    var keys = Object.keys(rules).filter(function (key?: any) { return rules[key] === d[0]; });
+    var remove = textButton(ICON_TRASH, "Remove", "danger", function () {
+      var next = Object.assign({}, rules);
+      keys.forEach(function (key?: any) { delete next[key]; });
+      write(next);
+    });
+    return el("div", { class: "tgl-row" }, [el("span", { text: driverName(d[0]) + " : " + keys.map(scopeName).join(", ") }), remove]);
+  });
+  return el("div", { class: "launch-default" }, [
+    el("div", { class: "tgl-row" }, [el("span", {}, [document.createTextNode(L("Graphics driver", "Pilote graphique")), el("small", { class: "muted", text: L("Given by the app on Automatic. One line by driver: pick a driver, light up its headsets, save, then the next one", "Donné par l'app en Automatique. Une ligne par pilote : choisir un pilote, allumer ses casques, enregistrer, puis le suivant") })])]),
+  ].concat(lines, [el("div", { class: "launch-edit" }, [list, save]), bar]));
+}
+
 /** What pausing Valve's own Steam client does, said before it is done. */
 function pauseWords(wanted?: any, where?: any) {
-  return (wanted ? L("Pause the official Steam client for ", "Mettre en pause le client Steam officiel pour ") : L("Lift the pause of the official Steam client for ", "Lever la pause du client Steam officiel pour ")) + where + L(". The app reads it again within about 10 minutes, when GamePort, a game page or a game that uses it opens.", ". L'app le relit dans les 10 minutes environ, à l'ouverture de GamePort, d'une page de jeu ou d'un jeu qui l'utilise.");
+  return (wanted ? L("Pause the official Steam client for ", "Mettre en pause le client Steam officiel pour ") : L("Lift the pause of the official Steam client for ", "Lever la pause du client Steam officiel pour ")) + where + L(". The app reads it again within a day, or after an update of GamePort.", ". L'app le relit sous un jour, ou après une mise à jour de GamePort.");
 }
 
 /** The switch that pauses Valve's own Steam client, for one game or for every game (0). It can only turn off: without the pause, each player's own choice applies. */
@@ -176,7 +231,7 @@ function controlsDefault(g?: any) {
   choice.setAttribute("aria-label", "Controls");
   choice.addEventListener("change", function () {
     var wanted = choice.value;
-    if (!confirmWrite("Controls of " + g.name + ": " + labels[wanted] + ". The app reads it again within about 10 minutes, when GamePort or a game page opens.")) { choice.value = value; return; }
+    if (!confirmWrite("Controls of " + g.name + ": " + labels[wanted] + ". The app reads it again within a day, or after an update of GamePort.")) { choice.value = value; return; }
     choice.disabled = true;
     call("/console/api/game-default-set", { appId: g.appid, setting: "controls", value: wanted || null }).then(function () { toast("Saved"); loadDefaults(); }).catch(function (e?: any) { choice.value = value; choice.disabled = false; toast(e.message, true); });
   });
@@ -219,13 +274,13 @@ function drawGameDefaults() {
   toggle.checked = on;
   toggle.addEventListener("change", function () {
     var wanted = toggle.checked;
-    if (!confirmWrite((wanted ? L("Declare the passthrough for ", "Déclarer le passthrough pour ") : L("Stop declaring the passthrough for ", "Arrêter de déclarer le passthrough pour ")) + g.name + L(". The app reads it again within about 10 minutes, when GamePort or a game page opens.", ". L'app le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu."))) { toggle.checked = !wanted; return; }
+    if (!confirmWrite((wanted ? L("Declare the passthrough for ", "Déclarer le passthrough pour ") : L("Stop declaring the passthrough for ", "Arrêter de déclarer le passthrough pour ")) + g.name + L(". The app reads it again within a day, or after an update of GamePort.", ". L'app le relit sous un jour, ou après une mise à jour de GamePort."))) { toggle.checked = !wanted; return; }
     toggle.disabled = true;
     call("/console/api/game-default-set", { appId: g.appid, setting: "passthrough", value: wanted ? "on" : null }).then(function () { toast("Saved"); loadDefaults(); }).catch(function (e?: any) { toggle.checked = !wanted; toggle.disabled = false; toast(e.message, true); });
   });
   // Folded like the blocks around it, with the line saying where the game stands; it stays open after a change, so the result is seen.
   var mine = state.defaults[g.appid] || {};
-  var told = [on ? "passthrough declared" : null, state.workaroundGames.some(function (w?: any) { return w.appId === g.appid; }) ? "workarounds" : null, mine.official_client ? L("official Steam client paused", "client Steam officiel en pause") : null, mine.controls ? "controls" : null, mine.mapping_quest ? "Default mapping on Quest" : null, mine.mapping_pico ? "Default mapping on Pico" : null, mine.launch_args === undefined ? null : "launch arguments"].filter(Boolean);
+  var told = [on ? "passthrough declared" : null, state.workaroundGames.some(function (w?: any) { return w.appId === g.appid; }) ? "workarounds" : null, mine.official_client ? L("official Steam client paused", "client Steam officiel en pause") : null, mine.controls ? "controls" : null, mine.mapping_quest ? "Default mapping on Quest" : null, mine.mapping_pico ? "Default mapping on Pico" : null, mine.launch_args === undefined ? null : "launch arguments", mine.gpu_driver ? L("graphics driver", "pilote graphique") : null].filter(Boolean);
   var box = el("details", { class: "incompat" + (told.length ? " has-content" : "") }, [
     // Each word is its own node, so each is translated whatever the others are.
     el("summary", {}, [el("span", { text: "Settings sent to the app:" })].concat((told.length ? told : ["none"]).map(function (word?: any) { return el("span", { class: "chip", text: word }); }))),
@@ -237,6 +292,7 @@ function drawGameDefaults() {
       mappingDefault(g, "pico"),
       launchDefault(g),
       wantedFiles(g),
+      driverRules(g),
       clientPause(g.appid, g.name),
     ]),
   ]);
@@ -261,7 +317,7 @@ function workaroundSwitches(g?: any) {
       input.checked = was;
       input.addEventListener("change", function () {
         var wanted = input.checked;
-        if (!confirmWrite((wanted ? L("Turn on: ", "Activer : ") : L("Turn off: ", "Désactiver : ")) + w.name_en + " (" + name + "), " + g.name + L(". The app reads it again within about 10 minutes, when GamePort or a game page opens.", ". L'app le relit dans les 10 minutes environ, à l'ouverture de GamePort ou d'une page de jeu."))) { input.checked = !wanted; return; }
+        if (!confirmWrite((wanted ? L("Turn on: ", "Activer : ") : L("Turn off: ", "Désactiver : ")) + w.name_en + " (" + name + "), " + g.name + L(". The app reads it again within a day, or after an update of GamePort.", ". L'app le relit sous un jour, ou après une mise à jour de GamePort."))) { input.checked = !wanted; return; }
         input.disabled = true;
         call("/console/api/game-workaround-set", { appId: g.appid, id: w.id, family: family, on: wanted }).then(function () { toast("Saved"); loadDefaults(); }).catch(function (e?: any) { input.checked = !wanted; input.disabled = false; toast(e.message, true); });
       });
@@ -302,7 +358,7 @@ function drawDefaults() {
   var panel = document.getElementById("detail");
   panel.textContent = "";
   panel.appendChild(el("h2", { text: L("Game settings", "Réglages des jeux") + " (" + (state.env === "prod" ? "production" : "test") + ")" }));
-  panel.appendChild(el("p", { class: "muted", text: "What the app is told about each game. It reads this again within about 10 minutes, when GamePort or a game page opens, and applies it where the player left the choice on automatic. A game is added from its own page." }));
+  panel.appendChild(el("p", { class: "muted", text: "What the app is told about each game. It reads this again within a day, or after an update of GamePort, and applies it where the player left the choice on automatic. A game is added from its own page." }));
   panel.appendChild(officialClientBlock());
   panel.appendChild(workaroundList());
   if (!state.defaultRows.length) {

@@ -45,7 +45,7 @@ const isLaunchDefault = (value) => typeof value === "string" && value !== TYPED_
 // `controls` names the controls the app gives a game where the player left them on automatic.
 export const WORKAROUND_ID = /^[a-z][a-z0-9_]{0,31}$/;
 export const WORKAROUND_FAMILIES = new Set(["meta", "pico"]);
-export const GAME_SETTINGS = { passthrough: new Set(["on"]), launch_args: { has: isLaunchDefault }, controls: new Set(["frame", "touch"]), wanted_files: { has: isFileNames }, mapping_quest: { has: isMappingDefault }, mapping_pico: { has: isMappingDefault }, official_client: new Set(["off"]) };
+export const GAME_SETTINGS = { passthrough: new Set(["on"]), launch_args: { has: isLaunchDefault }, controls: new Set(["frame", "touch"]), wanted_files: { has: isFileNames }, gpu_driver: { has: isDriverRules }, mapping_quest: { has: isMappingDefault }, mapping_pico: { has: isMappingDefault }, official_client: new Set(["off"]) };
 /** The settings that can be given to every game at once (kept with the number 0): "official_client" pauses Valve's own Steam client in the app. It has one word, so it can only turn off. */
 export const EVERY_GAME = 0;
 export const EVERY_GAME_SETTINGS = new Set(["official_client"]);
@@ -53,6 +53,14 @@ export const EVERY_GAME_SETTINGS = new Set(["official_client"]);
 /** The files of a game the developer asks the players for, by their names separated by commas ("libUnreal.so,classes.dex"): the app ticks them in the list it offers with a report. */
 function isFileNames(value) {
   return typeof value === "string" && value.length <= 400 && value.split(",").every((name) => /^[\w][\w.+\-]{0,99}$/.test(name));
+}
+
+/**
+ * The graphics driver Automatic gives a game in the app, as rules separated by semicolons ("A9210=turnip-26.3.0-r9;meta=device"): a model, a product or a family (`meta`, `pico`),
+ * then a driver's id or "device". The app passes over a driver it does not carry, so a new one needs nothing here.
+ */
+function isDriverRules(value) {
+  return typeof value === "string" && value.length <= 400 && value.split(";").every((rule) => /^[0-9A-Za-z][0-9A-Za-z ._+\-]{0,39}=[a-z0-9][a-z0-9.\-]{0,47}$/.test(rule));
 }
 
 /** A mapping the developer names for a game: one of the ready-made presets, or the links themselves as a player's feedback carries them. */
