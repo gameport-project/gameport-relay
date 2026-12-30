@@ -81,7 +81,7 @@ function majority(c?: any) {
 /** The address says the set and what is open (/console/prod/1125240, /console/test/reports): a refresh, a copied link or a bookmark comes back to the same place. */
 /** The filters of the list, kept in this browser: a refresh finds them as they were left. */
 var FILTER_KEY = "gp-console-filters";
-var FILTER_FIELDS = ["device", "engine", "steamOnly", "kind", "deal", "avail", "statuses", "onlyVoted", "noVotes", "onlyDemos", "hideDemos", "hideAdult", "onlyAdult", "mine", "notMine"];
+var FILTER_FIELDS = ["sort", "device", "engine", "steamOnly", "kind", "deal", "avail", "statuses", "onlyVoted", "noVotes", "onlyDemos", "hideDemos", "hideAdult", "onlyAdult", "mine", "notMine"];
 function saveFilters() {
   var kept: any = {};
   FILTER_FIELDS.forEach(function (k?: any) { kept[k] = state[k]; });
@@ -196,6 +196,22 @@ function drawMineButton() {
   document.getElementById("mine-label").textContent = state.notMine ? L("Not mine", "Pas à moi") : L("My games", "Mes jeux");
   document.getElementById("mine-icon").setAttribute("d", state.notMine ? "M6 6l12 12M18 6L6 18" : "M4 12.5l5 5L20 6.5");
 }
+/**
+ * The order of the list: by name as it comes, by price now or by the number of answers. A game whose price is not known comes after the others, both ways, and games that tie stay in the
+ * order of their names.
+ */
+function sortGames(list?: any) {
+  if (state.sort === "price-up" || state.sort === "price-down") {
+    var way = state.sort === "price-up" ? 1 : -1;
+    list.sort(function (a?: any, b?: any) {
+      var x = priceNow(a), y = priceNow(b);
+      return x === null || y === null ? (x === null ? 1 : 0) - (y === null ? 1 : 0) : way * (x - y);
+    });
+  } else if (state.sort === "votes") {
+    var total = function (g?: any) { var n = deviceCounts(state.counts[g.appid]); return n ? n.total : 0; };
+    list.sort(function (a?: any, b?: any) { return total(b) - total(a); });
+  }
+}
 function drawGames() {
   saveFilters();
   drawMineButton();
@@ -241,6 +257,7 @@ function drawGames() {
     return priceMatches(cents, priced);
   });
   drawPriceFilter(unpriced);
+  sortGames(shown);
   // The number follows every filter (search, device, status, only the voted) and is the number of lines in the list: none is left out.
   var gcount = document.getElementById("gcount");
   gcount.textContent = "· " + shown.length;
@@ -322,6 +339,7 @@ function drawActiveFilters() {
   count.hidden = !active.length;
   document.getElementById("filters").classList.toggle("on", active.length > 0);
   document.getElementById("device").value = state.device;
+  document.getElementById("sort").value = state.sort;
   document.getElementById("engine").value = state.engine;
   document.getElementById("steam-only").setAttribute("aria-pressed", String(!!state.steamOnly));
   var votes = document.getElementById("only");

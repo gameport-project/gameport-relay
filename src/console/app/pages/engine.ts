@@ -47,10 +47,13 @@ function loadEngines() {
   document.getElementById("steam-only").hidden = true;
   return call("/console/api/engines?env=" + env).catch(function () { return { games: {} }; }).then(function (data?: any) {
     if (env !== state.env) return;
-    if ((data.steamOnline || []).length) {
+    // Offered as soon as the games are known, even when there is none: the filter then shows an empty list, and the button says 0.
+    if (data.steamOnline) {
       state.steamGames = {};
       data.steamOnline.forEach(function (row?: any) { state.steamGames[row.appId] = row; });
-      document.getElementById("steam-only").hidden = false;
+      var only = document.getElementById("steam-only");
+      only.textContent = L("Uses Steam online", "Utilise Steam en ligne") + " (" + data.steamOnline.length + ")";
+      only.hidden = false;
     }
     var games = data.games || {};
     var choices = engineChoices(games);

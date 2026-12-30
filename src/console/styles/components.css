@@ -57,7 +57,7 @@
 .fact-chips { display:flex; flex-wrap:wrap; gap:6px; } .fact-chips:empty { display:none; }
 .engine-chip.still { cursor:default; font-size:12px; background:rgba(255,255,255,.05); border-color:var(--line); } .engine-chip.still b { font-weight:500; color:var(--muted); }
 .engine-chip svg { flex:none; }
-#steam-only { grid-column:1 / -1; }
+#steam-only { grid-column:1 / -1; } #steam-only[hidden] { display:none; }
 .so-mark { margin-left:7px; color:#aeb7c6; } .so-mark svg { vertical-align:-2px; }
 .so-row { display:flex; align-items:center; gap:14px; padding:10px 0; border-top:1px solid var(--line); } .so-row:first-child { border-top:0; padding-top:0; }
 .so-row > img, .so-none { flex:none; width:40px; height:60px; object-fit:cover; border-radius:8px; background:#0f131b; } .so-row > div { min-width:0; }
