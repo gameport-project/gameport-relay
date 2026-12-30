@@ -37,6 +37,13 @@ function steamLink(appId?: any, game?: any, skipFree?: any) {
   return link;
 }
 
+/** The prices of a game elsewhere than on Steam, as a pill with a price tag. */
+function dlcompareLink(name?: any) {
+  var link = el("a", { class: "pill dlcompare", href: "https://www.dlcompare.fr/search?q=" + encodeURIComponent(name), target: "_blank", rel: "noopener" }, [iconSvg(["M4 4h7l9 9-7 7-9-9z", "M8 8h.01"], 14, "")]);
+  link.appendChild(document.createTextNode("DLCompare"));
+  return link;
+}
+
 /** What each kind of app is called in the label of its row of links. */
 var APP_KINDS = { demo: ["Demo", "Démo"], playtest: ["Playtest", "Playtest"], beta: ["Beta", "Bêta"], application: ["App", "Appli"] };
 
@@ -50,6 +57,8 @@ function appRow(label?: any, appId?: any, game?: any, skipFree?: any, here?: any
   if (!here) row.appendChild(gameLink(appId, true));
   row.appendChild(steamLink(appId, game, skipFree));
   row.appendChild(steamdbLink(appId, "SteamDB"));
+  // The search of DLCompare by the name of the game: its pages are numbered by the site itself, so the page of a game cannot be written from here.
+  if (here && game && game.name) row.appendChild(dlcompareLink(game.name));
   return row;
 }
 
