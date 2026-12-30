@@ -147,6 +147,7 @@ details.fold.entry > .notice-field { margin-bottom:12px; }
 .perf-marks { display:inline-flex; flex-wrap:wrap; gap:5px; }
 .perf-mark { display:inline-flex; align-items:center; gap:5px; padding:2px 9px 2px 7px; border-radius:14px; font-size:12px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; cursor:help; border:1px solid var(--line); background:rgba(255,255,255,.05); }
 .m-same { color:var(--muted); font-weight:500; border-color:transparent; background:transparent; } .m-size { color:#6aa9ff; background:rgba(106,169,255,.12); border-color:rgba(106,169,255,.35); }
+.m-driver { color:#4cc3d9; background:rgba(76,195,217,.12); border-color:rgba(76,195,217,.35); } .perf-driver { color:#4cc3d9; font-size:.85em; }
 .m-sharp { color:#f48fb1; background:rgba(244,143,177,.12); border-color:rgba(244,143,177,.35); } .m-rate { color:#4cc38a; border-color:transparent; background:transparent; padding-left:0; }
 .perf-json { margin:0; padding:10px 12px; border-radius:8px; background:rgba(255,255,255,.05); border:1px solid var(--line); font-size:12px; overflow:auto; user-select:text; }
 .perf-seg { display:inline-flex; border:1px solid var(--line); border-radius:999px; overflow:hidden; } .perf-seg button { border:0; background:transparent; color:var(--muted); padding:6px 16px; font:inherit; font-weight:600; cursor:pointer; } .perf-seg button[aria-pressed=true] { background:rgba(255,255,255,.12); color:inherit; }

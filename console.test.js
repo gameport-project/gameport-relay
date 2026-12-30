@@ -427,8 +427,8 @@ describe("reading the votes", () => {
       allGames: () => [], resolveName() {}, gameCover: () => node("cover"), gameLink: (id) => node("a", { text: "game " + id }),
     };
     vm.createContext(context);
-    const names = ["L", "shownFps", "perfMatches", "perfKindName", "sizeOf", "readSize", "readDrawn", "screenShare", "pixelsText", "perfMark", "perfMarks", "perfDrawn", "perfSizeMark", "perfReferences", "median", "lineRatio", "perfLevel", "perfBar", "perfMid", "lowText", "perfWhere", "perfRates", "perfResolution", "perfSetting", "sharpeningText", "perfLine", "perfPill", "perfChangedChip", "perfGames", "perfGameRow", "perfAggregate", "perfGroupRow", "drawPerformance", "strong", "muted", "signedPercent", "perfReferenceCard"];
-    vm.runInContext(`var perfRefs = {}; var perfFile = {};\n${script.match(/var KIND_ALL = [^;]+;/)[0]}\n${script.match(/var PERF_KIND_FR = [^;]+;/)[0]}\n${names.map(grab).join("\n")}\nfunction perfTip() { return null; }`, context);
+    const names = ["L", "shownFps", "perfMatches", "perfKindName", "sizeOf", "readSize", "readDrawn", "screenShare", "pixelsText", "perfMark", "perfMarks", "perfDrawn", "perfSizeMark", "perfReferences", "median", "lineRatio", "perfLevel", "perfBar", "perfMid", "lowText", "perfWhere", "perfRates", "perfResolution", "perfSetting", "sharpeningText", "perfLine", "perfPill", "perfChangedChip", "perfGames", "perfGameRow", "perfAggregate", "perfGroupRow", "drawPerformance", "strong", "muted", "signedPercent", "perfReferenceCard", "driverName", "driverOf"];
+    vm.runInContext(`var perfRefs = {}; var perfFile = {};\n${script.match(/var KIND_ALL = [^;]+;/)[0]}\n${script.match(/var PERF_KIND_FR = [^;]+;/)[0]}\n${script.match(/var DRIVERS = [^\n]+/)[0]}\n${names.map(grab).join("\n")}\nfunction perfTip() { return null; }`, context);
     const line = (appId, deviceName, device, target, median, low, updated, mode = "default", extra = {}) => ({ appId, deviceName, device, perfTarget: target, perfSeconds: 600, perfHeld: 500, updated, run: { fpsMedian: median, fpsLow: low, fpsTarget: target, sizeMode: mode, recommendedW: 1680, recommendedH: 1760, ...extra } });
     // A game with space warp hands over half of the frames: 36 of 72 is the full rate, not half of it.
     assert.equal(vm.runInContext("lineRatio", context)(line(9, "Pico 4 Ultra", "pico", 90, 45, 40, "2026-12-04", "default", { spaceWarp: 1 })), 100);
@@ -452,6 +452,9 @@ describe("reading the votes", () => {
     assert.deepEqual(badge({ drawnW: 1368, drawnH: 1506 }), ["|72 fps|1368×1506", "72 fps, 1368 x 1506, 100 % de la cible"]);
     for (const run of [{ drawnW: 7328, drawnH: 3840, givenW: 3664, givenH: 3840 }, { drawnW: 3664, drawnH: 1920, recommendedW: undefined }, {}]) assert.deepEqual(badge(run), ["|72 fps", "72 fps, 100 % de la cible"]);
     assert.equal(context.perfPill({ deviceName: "XR", run: { drawnW: 3664, drawnH: 1920 } }).attrs.text, "", "nothing left to tell: no badge");
+    // The driver is told on the badge, from the run or else from what was said with the vote.
+    assert.deepEqual(badge({ driver: "turnip-26.3.0-r9" }), ["|72 fps|Turnip 26.3.0 R9", "72 fps, Turnip 26.3.0 R9, 100 % de la cible"]);
+    assert.equal(context.driverOf({ run: {}, context: { driver: "device" } }), "device");
     // The kind is read over its players: 100 % and 83 % make 92 %.
     assert.match(byDevice[0], /92 %/);
     assert.ok(byDevice.some((row) => row.includes("85 % de l'écran")));

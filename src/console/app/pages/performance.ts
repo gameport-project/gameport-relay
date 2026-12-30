@@ -55,6 +55,11 @@ function chosenStep(size?: any) {
 }
 /** A size kept as "3664x3840", as it is read. */
 function pixelsText(size?: any) { return size.replace("x", " × "); }
+// The drivers the app carries (GpuDrivers in the app): a new one is added here with it. One the console does not know yet keeps its id.
+var DRIVERS = [["device", "System driver", "Pilote système"], ["turnip-26.3.0-r9", "Turnip 26.3.0 R9", "Turnip 26.3.0 R9"], ["dd-turnip-1.4.0", "DD-Turnip 1.4.0", "DD-Turnip 1.4.0"], ["dd-turnip-1.8.0", "DD-Turnip 1.8.0", "DD-Turnip 1.8.0"], ["turnip-purple-t26", "Turnip Purple T26", "Turnip Purple T26"]];
+function driverName(id?: any) { var found = DRIVERS.filter(function (d?: any) { return d[0] === id; })[0]; return found ? L(found[1], found[2]) : id; }
+// The graphics driver of a line of measures: what the run says, else what was said with the vote. Empty when neither does.
+function driverOf(line?: any) { return (line.run && line.run.driver) || (line.context && line.context.driver) || ""; }
 
 /**
  * The image of a run, as a stack read from the top: the size the device gives a game by default, what the optimizer or the system did to it, what the player chose, what the game added itself,
@@ -140,7 +145,7 @@ function perfTip(v?: any, run?: any, ratio?: any, held?: any, target?: any, leve
   if (run.soc) device.push(strong(run.soc));
   if (run.ramMb) device.push(muted(Math.round(run.ramMb / 1024) + " " + L("GB RAM", "Go de RAM")));
   if (run.osBuild) device.push(muted(systemText(run.osBuild, v.device)));
-  if (run.driver) device.push(muted(L("driver ", "pilote ") + (run.driver === "device" ? L("of the device", "de l'appareil") : run.driver) + (run.driverVersion ? " " + run.driverVersion : "")));
+  if (driverOf(v)) device.push(muted(driverName(driverOf(v)) + (run.driverVersion ? " " + run.driverVersion : "")));
   if (device.length) rows.push(perfRow(ICON_HEADSET, "t-device", L("Device", "Appareil"), device));
   if (rows.length) parts.push(el("div", { class: "ptip-rows" }, rows));
   return el("div", { class: "ptip" }, parts);
@@ -175,9 +180,13 @@ function perfGames(lines?: any, device?: any, all?: any) {
     // A sharpened game is not compared with one that is not.
     var sharp = run.sharpening && run.sharpening !== "off" ? run.sharpening : "";
     var area = sharp ? run.sharpenArea || 0 : 0;
-    var key = [line.deviceName, line.perfTarget, mode, percent, size.pixels, size.way, sharp, area].join("|");
-    var combo = game.combos[key] || (game.combos[key] = { device: line.deviceName, target: line.perfTarget, mode: mode, percent: percent, size: size, sharp: sharp, area: area, players: 0, seconds: 0, held: 0, ratios: [], fps: [], lows: [], sizes: [], last: line });
+    // Nor is another graphics driver: the device's own and a run that did not say are read together.
+    var driver = driverOf(line);
+    var other = driver === "device" ? "" : driver;
+    var key = [line.deviceName, line.perfTarget, mode, percent, size.pixels, size.way, sharp, area, other].join("|");
+    var combo = game.combos[key] || (game.combos[key] = { device: line.deviceName, target: line.perfTarget, mode: mode, percent: percent, size: size, sharp: sharp, area: area, driver: other, deviceDriver: false, players: 0, seconds: 0, held: 0, ratios: [], fps: [], lows: [], sizes: [], last: line });
     combo.sizes.push(size);
+    if (driver === "device") combo.deviceDriver = true;
     combo.players++;
     combo.ratios.push(lineRatio(line));
     if (run.fpsMedian) combo.fps.push(shownFps(run, run.fpsMedian));
@@ -196,12 +205,12 @@ function perfGames(lines?: any, device?: any, all?: any) {
       c.fpsLow = c.lows.length ? Math.round(median(c.lows)) : 0;
       return c;
     });
-    combos.sort(function (a?: any, b?: any) { return (a.mode === "default" ? 0 : 1) - (b.mode === "default" ? 0 : 1) || (a.sharp ? 1 : 0) - (b.sharp ? 1 : 0) || b.players - a.players || b.seconds - a.seconds; });
+    combos.sort(function (a?: any, b?: any) { return (a.mode === "default" ? 0 : 1) - (b.mode === "default" ? 0 : 1) || (a.sharp ? 1 : 0) - (b.sharp ? 1 : 0) || (a.driver ? 1 : 0) - (b.driver ? 1 : 0) || b.players - a.players || b.seconds - a.seconds; });
     var main = combos[0].mode === "default" ? combos[0] : null;
     var out: any = { appId: game.appId, combos: combos, latest: game.latest, main: main, changed: !main };
     // The game is read over every player measured with the same image setting as the main combination, whatever their headset and frame rate: each is brought back to his own rate asked for first.
     // A game measured only with a changed resolution is read over all its players, and marked [changed]: it is shown, but kept out of the ranking of the games with the image as it comes.
-    var same = main ? combos.filter(function (c?: any) { return c.mode === "default" && c.sharp === main.sharp && c.area === main.area; }) : combos;
+    var same = main ? combos.filter(function (c?: any) { return c.mode === "default" && c.sharp === main.sharp && c.area === main.area && c.driver === main.driver; }) : combos;
     var ratios = [];
     out.players = 0; out.devices = []; out.targets = [];
     same.forEach(function (c?: any) {
@@ -232,7 +241,7 @@ function perfGames(lines?: any, device?: any, all?: any) {
 /** The settings of a combination in words, all of them. */
 function perfSetting(c?: any) {
   var drawn = perfDrawn(c);
-  return perfResolution(c.size) + (drawn ? L(", shown by the game at ", ", affichée par le jeu à ") + drawn.text + (drawn.share ? L(" of the screen", " de l'écran") : "") + (drawn.runs < c.sizes.length ? L(" (measured on ", " (mesurée sur ") + drawn.runs + L(" of ", " des ") + c.sizes.length + L(" runs)", " parties)") : "") : "") + (c.sharp ? " · " + sharpeningText(c.sharp, c.area) : "");
+  return perfResolution(c.size) + (drawn ? L(", shown by the game at ", ", affichée par le jeu à ") + drawn.text + (drawn.share ? L(" of the screen", " de l'écran") : "") + (drawn.runs < c.sizes.length ? L(" (measured on ", " (mesurée sur ") + drawn.runs + L(" of ", " des ") + c.sizes.length + L(" runs)", " parties)") : "") : "") + (c.sharp ? " · " + sharpeningText(c.sharp, c.area) : "") + (c.driver || c.deviceDriver ? " · " + driverName(c.driver || "device") : "");
 }
 
 /**
@@ -295,7 +304,8 @@ function perfSizeMark(c?: any) {
 
 /** The settings of a combination as marks: the size of the image, and the sharpening when there was some. */
 function perfMarks(c?: any) {
-  return el("span", { class: "perf-marks" }, [perfSizeMark(c), c.sharp ? perfMark(ICON_SHARP, "m-sharp", sharpeningText(c.sharp), sharpeningText(c.sharp, c.area)) : null]);
+  return el("span", { class: "perf-marks" }, [perfSizeMark(c), c.sharp ? perfMark(ICON_SHARP, "m-sharp", sharpeningText(c.sharp), sharpeningText(c.sharp, c.area)) : null,
+    c.driver || c.deviceDriver ? perfMark(ICON_CHIP, c.driver ? "m-driver" : "m-same", driverName(c.driver || "device"), L("Graphics driver: ", "Pilote graphique : ") + driverName(c.driver || "device")) : null]);
 }
 
 /** The colour of a share of the frame rate asked for, as the app colours it: green (an experience with nothing to notice) from 95 %, orange from 80 %, red under. */

@@ -111,8 +111,6 @@ function wantedFiles(g?: any) {
   ]);
 }
 
-/** The drivers the app carries (GpuDrivers in the app): a new one is added here with it. */
-var DRIVERS = [["device", "System driver", "Pilote système"], ["turnip-26.3.0-r9", "Turnip 26.3.0 R9", "Turnip 26.3.0 R9"], ["dd-turnip-1.4.0", "DD-Turnip 1.4.0", "DD-Turnip 1.4.0"], ["dd-turnip-1.8.0", "DD-Turnip 1.8.0", "DD-Turnip 1.8.0"], ["turnip-purple-t26", "Turnip Purple T26", "Turnip Purple T26"]];
 /** Where a rule can be given: a family of headsets, or one model, which comes before its family. */
 var DRIVER_SCOPES = [["meta", "All Quest", "Tous les Quest"], ["Quest 3", "Quest 3", "Quest 3"], ["Quest 3S", "Quest 3S", "Quest 3S"], ["pico", "All Pico", "Tous les Pico"], ["A9210", "Pico 4 Ultra", "Pico 4 Ultra"], ["openxr", "Other headsets", "Autres casques"]];
 
@@ -121,7 +119,6 @@ function driverRules(g?: any) {
   var value = (state.defaults[g.appid] || {}).gpu_driver;
   var rules: any = {};
   (value ? value.split(";") : []).forEach(function (rule?: any) { var parts = rule.split("="); rules[parts[0]] = parts[1]; });
-  var driverName = function (id?: any) { var found = DRIVERS.filter(function (d?: any) { return d[0] === id; })[0]; return found ? L(found[1], found[2]) : id; };
   var scopeName = function (key?: any) { var found = DRIVER_SCOPES.filter(function (s?: any) { return s[0] === key; })[0]; return found ? L(found[1], found[2]) : key; };
   var list = el("select", { class: "field", "aria-label": L("Graphics driver", "Pilote graphique") }, DRIVERS.map(function (d?: any) { return el("option", { value: d[0], text: L(d[1], d[2]) }); }));
   var used = Object.keys(rules).map(function (key?: any) { return rules[key]; });

@@ -10,7 +10,9 @@ function perfPill(v?: any) {
   var shown = run.fpsMedian ? shownFps(run, run.fpsMedian) + " fps" : held !== null ? held + " %" : "";
   var parts = [iconSvg(ICON_GAUGE, 22, "ico-perf-" + level), el("span", { class: "perf-fps", text: shown })];
   if (drawn) parts.push(el("span", { class: "perf-size", text: drawn.replace("x", "×") }));
-  var summary = [shown, drawn ? drawn.replace("x", " x ") : "", share === null ? "" : share + " % " + (run.fpsMedian && target ? L("of the target", "de la cible") : L("of the time at target", "du temps à la cible"))].filter(Boolean).join(", ");
+  var driver = driverOf(v);
+  if (driver) parts.push(el("span", { class: "perf-driver", text: driverName(driver) }));
+  var summary = [shown, drawn ? drawn.replace("x", " x ") : "", driver ? driverName(driver) : "", share === null ? "" : share + " % " + (run.fpsMedian && target ? L("of the target", "de la cible") : L("of the time at target", "du temps à la cible"))].filter(Boolean).join(", ");
   var badge = el("span", { class: "perf-badge", tabindex: "0", "data-tip": summary, "aria-label": summary }, parts);
   badge.again = function () { return perfPill(v); };
   badge.tipRich = function () { return perfTip(v, run, share, held, target, level); };
